@@ -1,6 +1,6 @@
 import {Component, OnInit, inject, signal} from '@angular/core';
 import {FormBuilder, Validators} from '@angular/forms';
-import {ActivatedRoute} from '@angular/router';
+import {ActivatedRoute, Router} from '@angular/router';
 import {Store} from '@ngrx/store';
 import {FORM_IMPORTS, NAV_IMPORTS} from '../../shared/shared-imports';
 import {AuthActions} from '../../store/auth/auth.actions';
@@ -19,13 +19,17 @@ export class Register implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly store = inject(Store);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
-  // Preset from the Login page's "Register Club" / "Register Player"
-  // links (?type=club|player); defaults to player otherwise.
+  // One toggle, at the top of the page — preset from the Login page's
+  // "Register Club" / "Register Player" links (?type=club|player), and
+  // switchable in place from here without a full navigation.
   protected readonly type = signal<'club' | 'player'>('player');
 
   protected readonly form = this.fb.nonNullable.group({
-    name: ['', [Validators.required]],
+    firstName: ['', [Validators.required]],
+    middleName: [''],
+    lastName: ['', [Validators.required]],
     email: ['', [Validators.required, Validators.email]],
     phone: ['', [Validators.required]],
     password: ['', [Validators.required, Validators.minLength(8)]],
@@ -41,6 +45,7 @@ export class Register implements OnInit {
 
   protected setType(type: 'club' | 'player'): void {
     this.type.set(type);
+    this.router.navigate([], {relativeTo: this.route, queryParams: {type}, queryParamsHandling: 'merge'});
   }
 
   protected submit(): void {
@@ -50,9 +55,13 @@ export class Register implements OnInit {
       return;
     }
 
+    const {firstName, middleName, lastName, email, phone, password, password_confirmation} =
+      this.form.getRawValue();
+    const name = [firstName, middleName, lastName].filter((part) => part.trim().length > 0).join(' ');
+
     this.store.dispatch(
       AuthActions.register({
-        payload: {...this.form.getRawValue(), type: this.type()},
+        payload: {name, email, phone, password, password_confirmation, type: this.type()},
       }),
     );
   }

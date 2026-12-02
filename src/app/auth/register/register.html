@@ -5,11 +5,20 @@
   </aside>
 
   <main class="auth-shell__panel">
-    <div class="auth-card">
+    <div class="auth-card auth-card--wide">
       <nav class="auth-tabs">
         <a class="auth-tabs__item" routerLink="/auth/login">Login</a>
-        <span class="auth-tabs__item" [class.active]="type() === 'club'">Club Registration</span>
-        <span class="auth-tabs__item" [class.active]="type() === 'player'">Player Registration</span>
+        <button type="button" class="auth-tabs__item" [class.active]="type() === 'club'" (click)="setType('club')">
+          Club Registration
+        </button>
+        <button
+          type="button"
+          class="auth-tabs__item"
+          [class.active]="type() === 'player'"
+          (click)="setType('player')"
+        >
+          Player Registration
+        </button>
       </nav>
 
       <h2>Create your account</h2>
@@ -17,38 +26,47 @@
         Already have an account? <a routerLink="/auth/login">Sign in</a>
       </p>
 
-      <div class="type-toggle">
-        <button type="button" [class.active]="type() === 'player'" (click)="setType('player')">
-          Player Registration
-        </button>
-        <button type="button" [class.active]="type() === 'club'" (click)="setType('club')">Club Registration</button>
-      </div>
-
       <form [formGroup]="form" (ngSubmit)="submit()">
-        <label>
-          Full Name <span class="required">*</span>
-          <input type="text" formControlName="name" placeholder="Jane Doe" />
-        </label>
+        <div class="field-row field-row--3">
+          <label>
+            First Name <span class="required">*</span>
+            <input type="text" formControlName="firstName" placeholder="Jane" />
+          </label>
 
-        <label>
-          Email Address <span class="required">*</span>
-          <input type="email" formControlName="email" placeholder="you@example.com" />
-        </label>
+          <label>
+            Middle Name
+            <input type="text" formControlName="middleName" placeholder="Optional" />
+          </label>
 
-        <label>
-          Phone Number <span class="required">*</span>
-          <input type="tel" formControlName="phone" placeholder="+234..." />
-        </label>
+          <label>
+            Last Name <span class="required">*</span>
+            <input type="text" formControlName="lastName" placeholder="Doe" />
+          </label>
+        </div>
 
-        <label>
-          Password <span class="required">*</span>
-          <input type="password" formControlName="password" placeholder="At least 8 characters, with a number" />
-        </label>
+        <div class="field-row field-row--2">
+          <label>
+            Email Address <span class="required">*</span>
+            <input type="email" formControlName="email" placeholder="you@example.com" />
+          </label>
 
-        <label>
-          Confirm Password <span class="required">*</span>
-          <input type="password" formControlName="password_confirmation" />
-        </label>
+          <label>
+            Phone Number <span class="required">*</span>
+            <input type="tel" formControlName="phone" placeholder="+234..." />
+          </label>
+        </div>
+
+        <div class="field-row field-row--2">
+          <label>
+            Password <span class="required">*</span>
+            <input type="password" formControlName="password" placeholder="At least 8 characters, with a number" />
+          </label>
+
+          <label>
+            Confirm Password <span class="required">*</span>
+            <input type="password" formControlName="password_confirmation" />
+          </label>
+        </div>
 
         <button type="submit" class="btn-primary">Next</button>
       </form>
