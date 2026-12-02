@@ -47,6 +47,7 @@
     "@angular/cli": "^21.1.1",
     "@angular/compiler-cli": "^21.1.0",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.48.0",
     "@spartan-ng/cli": "^1.11.2",
     "angular-eslint": "21.4.0",
     "eslint": "^10.3.0",
