@@ -1,0 +1,51 @@
+<div class="auth-shell">
+  <aside class="auth-shell__hero">
+    <h1>Join ABCIN</h1>
+    <p>Register as a player or a club and compete in official tournaments.</p>
+  </aside>
+
+  <main class="auth-shell__panel">
+    <div class="auth-card">
+      <h2>Create your account</h2>
+      <p class="auth-card__subtitle">
+        Already have an account? <a routerLink="/auth/login">Sign in</a>
+      </p>
+
+      <div class="type-toggle">
+        <button type="button" [class.active]="type() === 'player'" (click)="setType('player')">
+          Player Registration
+        </button>
+        <button type="button" [class.active]="type() === 'club'" (click)="setType('club')">Club Registration</button>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        <label>
+          Full Name <span class="required">*</span>
+          <input type="text" formControlName="name" placeholder="Jane Doe" />
+        </label>
+
+        <label>
+          Email Address <span class="required">*</span>
+          <input type="email" formControlName="email" placeholder="you@example.com" />
+        </label>
+
+        <label>
+          Phone Number <span class="required">*</span>
+          <input type="tel" formControlName="phone" placeholder="+234..." />
+        </label>
+
+        <label>
+          Password <span class="required">*</span>
+          <input type="password" formControlName="password" placeholder="At least 8 characters, with a number" />
+        </label>
+
+        <label>
+          Confirm Password <span class="required">*</span>
+          <input type="password" formControlName="password_confirmation" />
+        </label>
+
+        <button type="submit" class="btn-primary">Next</button>
+      </form>
+    </div>
+  </main>
+</div>

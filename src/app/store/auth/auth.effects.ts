@@ -1,0 +1,118 @@
+import {inject} from '@angular/core';
+import {Router} from '@angular/router';
+import {Actions, createEffect, ofType} from '@ngrx/effects';
+import {catchError, exhaustMap, map, of, tap} from 'rxjs';
+import {AuthEndpoint} from '../../api/endpoints/auth.endpoint';
+import {ROLE_HOME} from '../../auth/role';
+import {NotificationActions} from '../notification/notification.actions';
+import {AuthActions} from './auth.actions';
+
+export const login$ = createEffect(
+  (actions$ = inject(Actions), authEndpoint = inject(AuthEndpoint)) =>
+    actions$.pipe(
+      ofType(AuthActions.login),
+      exhaustMap(({payload}) =>
+        authEndpoint.login(payload).pipe(
+          map(({token, user}) => AuthActions.setUser({user, token})),
+          catchError((err) =>
+            of(AuthActions.authFailure({message: err.error?.message ?? 'Login failed. Please try again.'})),
+          ),
+        ),
+      ),
+    ),
+  {functional: true},
+);
+
+export const loginSuccessRedirect$ = createEffect(
+  (actions$ = inject(Actions), router = inject(Router)) =>
+    actions$.pipe(
+      ofType(AuthActions.setUser),
+      tap(({user}) => {
+        router.navigateByUrl(ROLE_HOME[user.role]);
+      }),
+    ),
+  {functional: true, dispatch: false},
+);
+
+export const register$ = createEffect(
+  (actions$ = inject(Actions), authEndpoint = inject(AuthEndpoint)) =>
+    actions$.pipe(
+      ofType(AuthActions.register),
+      exhaustMap(({payload}) =>
+        authEndpoint.register(payload).pipe(
+          map((user) => AuthActions.registerSuccess({userId: user.id})),
+          catchError((err) =>
+            of(AuthActions.authFailure({message: err.error?.message ?? 'Registration failed. Please try again.'})),
+          ),
+        ),
+      ),
+    ),
+  {functional: true},
+);
+
+export const registerSuccessRedirect$ = createEffect(
+  (actions$ = inject(Actions), router = inject(Router)) =>
+    actions$.pipe(
+      ofType(AuthActions.registerSuccess),
+      tap(({userId}) => {
+        router.navigate(['/auth/otp-verify'], {queryParams: {userId}});
+      }),
+    ),
+  {functional: true, dispatch: false},
+);
+
+export const verifyOtp$ = createEffect(
+  (actions$ = inject(Actions), authEndpoint = inject(AuthEndpoint)) =>
+    actions$.pipe(
+      ofType(AuthActions.verifyOtp),
+      exhaustMap(({payload}) =>
+        authEndpoint.verifyOtp(payload).pipe(
+          map(() => AuthActions.verifyOtpSuccess()),
+          catchError((err) =>
+            of(AuthActions.authFailure({message: err.error?.message ?? 'That code is invalid or has expired.'})),
+          ),
+        ),
+      ),
+    ),
+  {functional: true},
+);
+
+export const verifyOtpSuccessRedirect$ = createEffect(
+  (actions$ = inject(Actions), router = inject(Router)) =>
+    actions$.pipe(
+      ofType(AuthActions.verifyOtpSuccess),
+      tap(() => {
+        router.navigate(['/auth/login']);
+      }),
+    ),
+  {functional: true, dispatch: false},
+);
+
+export const authFailureToast$ = createEffect(
+  (actions$ = inject(Actions)) =>
+    actions$.pipe(
+      ofType(AuthActions.authFailure),
+      map(({message}) => NotificationActions.show({level: 'error', message})),
+    ),
+  {functional: true},
+);
+
+export const logout$ = createEffect(
+  (actions$ = inject(Actions), authEndpoint = inject(AuthEndpoint), router = inject(Router)) =>
+    actions$.pipe(
+      ofType(AuthActions.logout),
+      exhaustMap(() =>
+        authEndpoint.logout().pipe(
+          tap(() => router.navigateByUrl('/auth/login')),
+          map(() => AuthActions.clearUser()),
+          catchError(() => {
+            // Even if the server call fails, drop the local session.
+            router.navigateByUrl('/auth/login');
+
+            return of(AuthActions.clearUser());
+          }),
+        ),
+      ),
+    ),
+  {functional: true},
+);

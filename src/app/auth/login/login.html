@@ -1,0 +1,42 @@
+<div class="auth-shell">
+  <aside class="auth-shell__hero">
+    <h1>Welcome to ABCIN</h1>
+    <p>Association of Badminton Clubs in Nigeria</p>
+  </aside>
+
+  <main class="auth-shell__panel">
+    <div class="auth-card">
+      <h2>Sign in to your account</h2>
+      <p class="auth-card__subtitle">
+        New to ABCIN? <a routerLink="/auth/register">Register a club or player</a>
+      </p>
+
+      <div class="type-toggle">
+        <button type="button" [class.active]="type() === 'club'" (click)="setType('club')">Club Login</button>
+        <button type="button" [class.active]="type() === 'player'" (click)="setType('player')">Player Login</button>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        <label>
+          Email Address <span class="required">*</span>
+          <input type="email" formControlName="identifier" placeholder="you@example.com" />
+        </label>
+
+        <label>
+          Password <span class="required">*</span>
+          <input type="password" formControlName="password" placeholder="Enter your password" />
+        </label>
+
+        <a class="forgot-link" routerLink="/auth/forgot-password">Forgot password?</a>
+
+        <button type="submit" class="btn-primary">Sign In</button>
+      </form>
+
+      @if (type() === 'player') {
+        <button type="button" class="btn-secondary" style="margin-top: 0.75rem" (click)="continueWithGoogle()">
+          Continue with Google
+        </button>
+      }
+    </div>
+  </main>
+</div>

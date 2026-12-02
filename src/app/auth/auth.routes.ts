@@ -1,11 +1,24 @@
 import {Routes} from '@angular/router';
 
-// M1 replaces these with Login (Club/Player tabs), Register Club,
-// Register Player, OTP Verify, Forgot/Reset Password.
 export const AUTH_ROUTES: Routes = [
   {
     path: 'login',
-    loadComponent: () => import('../shared/placeholder-page/placeholder-page').then((m) => m.PlaceholderPage),
-    data: {title: 'Login'},
+    loadComponent: () => import('./login/login').then((m) => m.Login),
+  },
+  {
+    path: 'register',
+    loadComponent: () => import('./register/register').then((m) => m.Register),
+  },
+  {
+    path: 'otp-verify',
+    loadComponent: () => import('./otp-verify/otp-verify').then((m) => m.OtpVerify),
+  },
+  {
+    path: 'forgot-password',
+    loadComponent: () => import('./forgot-password/forgot-password').then((m) => m.ForgotPassword),
+  },
+  {
+    path: 'reset-password',
+    loadComponent: () => import('./reset-password/reset-password').then((m) => m.ResetPassword),
   },
 ];

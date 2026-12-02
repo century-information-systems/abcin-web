@@ -1,11 +1,5 @@
-import {Role} from '../../auth/role';
+import {UserResource} from '../../api/models/auth.model';
 
-// The slice of AuthResource (api/models/auth.model.ts, added in M1) that
-// the rest of the app actually needs to read synchronously — not the full
-// API response shape.
-export interface CurrentUser {
-  id: number;
-  name: string;
-  email: string;
-  role: Role;
-}
+// The slice of AuthResource (api/models/auth.model.ts) that the rest of
+// the app needs to read synchronously from the store.
+export type CurrentUser = UserResource;

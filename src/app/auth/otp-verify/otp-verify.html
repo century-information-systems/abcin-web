@@ -1,0 +1,40 @@
+<div class="auth-shell">
+  <aside class="auth-shell__hero">
+    <h1>Verify your account</h1>
+    <p>Enter the 6-digit code we emailed you to finish setting up your ABCIN account.</p>
+  </aside>
+
+  <main class="auth-shell__panel">
+    <div class="auth-card">
+      <h2>Verify Your Account</h2>
+      <p class="auth-card__subtitle">Enter the 6-digit code sent to your email.</p>
+
+      <div class="otp-boxes">
+        @for (digit of digits(); track $index) {
+          <input
+            [id]="'otp-' + $index"
+            type="text"
+            inputmode="numeric"
+            maxlength="1"
+            [value]="digit"
+            (input)="onDigitInput($index, $event)"
+          />
+        }
+      </div>
+
+      <button type="button" class="btn-primary" (click)="submit()">Verify OTP</button>
+
+      <p class="auth-card__subtitle" style="text-align: center; margin-top: 1rem">
+        @if (secondsLeft() > 0) {
+          Resend code in {{ secondsLeft() }}s
+        } @else {
+          <button type="button" class="link-button" (click)="resend()">Resend code</button>
+        }
+      </p>
+
+      <p class="auth-card__subtitle" style="text-align: center">
+        <a routerLink="/auth/login">&larr; Back to login</a>
+      </p>
+    </div>
+  </main>
+</div>
