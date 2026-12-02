@@ -1,4 +1,9 @@
 // Global styles
+//
+// Tailwind's own `@import "tailwindcss";` lives in styles.css (plain CSS,
+// alongside this file in angular.json's "styles" array) — Tailwind v4
+// ships no .scss partial, so Sass can't resolve an `@import`/`@use` of it
+// from inside a .scss file.
 
 @use './app/shared/design-tokens.scss';
 
