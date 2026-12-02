@@ -68,6 +68,10 @@
           </label>
         </div>
 
+        @if (form.hasError('passwordMismatch') && form.controls.password_confirmation.touched) {
+          <p class="field-error">Passwords do not match.</p>
+        }
+
         <button type="submit" class="btn-primary">Next</button>
       </form>
     </div>

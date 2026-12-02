@@ -1,5 +1,5 @@
 <div class="toast-stack" role="region" aria-label="Notifications">
-  @for (toast of toasts; track toast.id) {
+  @for (toast of toasts$ | async; track toast.id) {
     <div class="toast" [class]="'toast--' + toast.level" role="alert">
       <span class="toast__message">{{ toast.message }}</span>
       <button type="button" class="toast__dismiss" (click)="dismiss(toast.id)" aria-label="Dismiss">&times;</button>

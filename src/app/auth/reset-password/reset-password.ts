@@ -5,6 +5,7 @@ import {Store} from '@ngrx/store';
 import {AuthEndpoint} from '../../api/endpoints/auth.endpoint';
 import {FORM_IMPORTS, NAV_IMPORTS} from '../../shared/shared-imports';
 import {NotificationActions} from '../../store/notification/notification.actions';
+import {passwordsMatch} from '../../shared/validators/password-match.validator';
 
 @Component({
   selector: 'app-reset-password',
@@ -23,10 +24,13 @@ export class ResetPassword implements OnInit {
   private email = '';
   private token = '';
 
-  protected readonly form = this.fb.nonNullable.group({
-    password: ['', [Validators.required, Validators.minLength(8)]],
-    password_confirmation: ['', [Validators.required]],
-  });
+  protected readonly form = this.fb.nonNullable.group(
+    {
+      password: ['', [Validators.required, Validators.minLength(8)]],
+      password_confirmation: ['', [Validators.required]],
+    },
+    {validators: [passwordsMatch('password', 'password_confirmation')]},
+  );
 
   ngOnInit(): void {
     this.email = this.route.snapshot.queryParamMap.get('email') ?? '';

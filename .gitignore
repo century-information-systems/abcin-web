@@ -43,3 +43,9 @@ __screenshots__/
 .DS_Store
 Thumbs.db
 /.nx
+
+# Playwright
+/test-results/
+/playwright-report/
+/playwright/.cache/
+/e2e/screenshots/

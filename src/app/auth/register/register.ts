@@ -4,6 +4,7 @@ import {ActivatedRoute, Router} from '@angular/router';
 import {Store} from '@ngrx/store';
 import {FORM_IMPORTS, NAV_IMPORTS} from '../../shared/shared-imports';
 import {AuthActions} from '../../store/auth/auth.actions';
+import {passwordsMatch} from '../../shared/validators/password-match.validator';
 
 // M1 stub: creates the User account shell + sends the OTP. M3/M4 add the
 // full Club/Player profile payload (logo/CAC upload, chairman, dual-club
@@ -26,15 +27,18 @@ export class Register implements OnInit {
   // switchable in place from here without a full navigation.
   protected readonly type = signal<'club' | 'player'>('player');
 
-  protected readonly form = this.fb.nonNullable.group({
-    firstName: ['', [Validators.required]],
-    middleName: [''],
-    lastName: ['', [Validators.required]],
-    email: ['', [Validators.required, Validators.email]],
-    phone: ['', [Validators.required]],
-    password: ['', [Validators.required, Validators.minLength(8)]],
-    password_confirmation: ['', [Validators.required]],
-  });
+  protected readonly form = this.fb.nonNullable.group(
+    {
+      firstName: ['', [Validators.required]],
+      middleName: [''],
+      lastName: ['', [Validators.required]],
+      email: ['', [Validators.required, Validators.email]],
+      phone: ['', [Validators.required]],
+      password: ['', [Validators.required, Validators.minLength(8)]],
+      password_confirmation: ['', [Validators.required]],
+    },
+    {validators: [passwordsMatch('password', 'password_confirmation')]},
+  );
 
   ngOnInit(): void {
     const queryType = this.route.snapshot.queryParamMap.get('type');
