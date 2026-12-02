@@ -1,5 +1,6 @@
-import {Component, inject, signal} from '@angular/core';
+import {Component, OnInit, inject, signal} from '@angular/core';
 import {FormBuilder, Validators} from '@angular/forms';
+import {ActivatedRoute} from '@angular/router';
 import {Store} from '@ngrx/store';
 import {FORM_IMPORTS, NAV_IMPORTS} from '../../shared/shared-imports';
 import {AuthActions} from '../../store/auth/auth.actions';
@@ -14,10 +15,13 @@ import {AuthActions} from '../../store/auth/auth.actions';
   templateUrl: './register.html',
   styleUrl: './register.scss',
 })
-export class Register {
+export class Register implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly store = inject(Store);
+  private readonly route = inject(ActivatedRoute);
 
+  // Preset from the Login page's "Register Club" / "Register Player"
+  // links (?type=club|player); defaults to player otherwise.
   protected readonly type = signal<'club' | 'player'>('player');
 
   protected readonly form = this.fb.nonNullable.group({
@@ -27,6 +31,13 @@ export class Register {
     password: ['', [Validators.required, Validators.minLength(8)]],
     password_confirmation: ['', [Validators.required]],
   });
+
+  ngOnInit(): void {
+    const queryType = this.route.snapshot.queryParamMap.get('type');
+    if (queryType === 'club' || queryType === 'player') {
+      this.type.set(queryType);
+    }
+  }
 
   protected setType(type: 'club' | 'player'): void {
     this.type.set(type);

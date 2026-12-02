@@ -162,6 +162,9 @@
 }
 
 .btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 0.75rem;
   border: 1px solid var(--abcin-brand);
   border-radius: var(--abcin-radius-sm);
@@ -171,6 +174,124 @@
   font-size: var(--abcin-font-size-base);
   cursor: pointer;
   font-family: inherit;
+  text-decoration: none;
+  width: 100%;
+}
+
+.auth-tabs {
+  display: flex;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid #e5e7eb;
+  padding-bottom: 0.75rem;
+
+  &__item {
+    font-size: var(--abcin-font-size-sm);
+    font-weight: 600;
+    color: var(--abcin-bg-light);
+    text-decoration: none;
+    cursor: pointer;
+
+    &.active {
+      color: var(--abcin-brand);
+    }
+  }
+}
+
+.hero-features {
+  list-style: none;
+  padding: 0;
+  margin: 2rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  div {
+    display: flex;
+    flex-direction: column;
+  }
+
+  strong {
+    font-size: var(--abcin-font-size-base);
+  }
+
+  span {
+    font-size: var(--abcin-font-size-sm);
+    opacity: 0.75;
+  }
+
+  &__icon {
+    flex: 0 0 auto;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+.row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--abcin-font-size-sm);
+}
+
+.checkbox-label {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 400 !important;
+
+  input {
+    width: auto;
+  }
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  text-align: center;
+  color: var(--abcin-bg-light);
+  font-size: var(--abcin-font-size-sm);
+  margin: 1.25rem 0;
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  span {
+    padding: 0 0.75rem;
+  }
+}
+
+.button-row {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+
+  .btn-secondary {
+    flex: 1;
+  }
+}
+
+.secure-footer {
+  text-align: center;
+  margin-top: 1.5rem;
+  font-size: var(--abcin-font-size-sm);
+  color: var(--abcin-bg-light);
 }
 
 .otp-boxes {

@@ -2,19 +2,35 @@
   <aside class="auth-shell__hero">
     <h1>Welcome to ABCIN</h1>
     <p>Association of Badminton Clubs in Nigeria</p>
+
+    <ul class="hero-features">
+      <li>
+        <span class="hero-features__icon">&#128737;</span>
+        <div>
+          <strong>Secure Registration</strong>
+          <span>Safe and verified process</span>
+        </div>
+      </li>
+      <li>
+        <span class="hero-features__icon">&#8594;</span>
+        <div>
+          <strong>Easy Access</strong>
+          <span>Quick login for clubs and players</span>
+        </div>
+      </li>
+    </ul>
   </aside>
 
   <main class="auth-shell__panel">
     <div class="auth-card">
-      <h2>Sign in to your account</h2>
-      <p class="auth-card__subtitle">
-        New to ABCIN? <a routerLink="/auth/register">Register a club or player</a>
-      </p>
+      <nav class="auth-tabs">
+        <span class="auth-tabs__item active">Login</span>
+        <a class="auth-tabs__item" routerLink="/auth/register" [queryParams]="{type: 'club'}">Club Registration</a>
+        <a class="auth-tabs__item" routerLink="/auth/register" [queryParams]="{type: 'player'}">Player Registration</a>
+      </nav>
 
-      <div class="type-toggle">
-        <button type="button" [class.active]="type() === 'club'" (click)="setType('club')">Club Login</button>
-        <button type="button" [class.active]="type() === 'player'" (click)="setType('player')">Player Login</button>
-      </div>
+      <h2>Welcome Back</h2>
+      <p class="auth-card__subtitle">Sign in to your ABCIN account</p>
 
       <form [formGroup]="form" (ngSubmit)="submit()">
         <label>
@@ -27,16 +43,29 @@
           <input type="password" formControlName="password" placeholder="Enter your password" />
         </label>
 
-        <a class="forgot-link" routerLink="/auth/forgot-password">Forgot password?</a>
+        <div class="row-between">
+          <label class="checkbox-label">
+            <input type="checkbox" formControlName="remember" />
+            Remember me
+          </label>
+          <a class="forgot-link" routerLink="/auth/forgot-password">Forgot password?</a>
+        </div>
 
-        <button type="submit" class="btn-primary">Sign In</button>
+        <button type="submit" class="btn-primary">Sign in</button>
       </form>
 
-      @if (type() === 'player') {
-        <button type="button" class="btn-secondary" style="margin-top: 0.75rem" (click)="continueWithGoogle()">
-          Continue with Google
-        </button>
-      }
+      <p class="divider"><span>Or continue with</span></p>
+
+      <button type="button" class="btn-secondary" (click)="continueWithGoogle()">Continue with Google</button>
+
+      <p class="auth-card__subtitle" style="text-align: center; margin-top: 1.5rem">New to ABCIN?</p>
+
+      <div class="button-row">
+        <a class="btn-secondary" routerLink="/auth/register" [queryParams]="{type: 'club'}">Register Club</a>
+        <a class="btn-secondary" routerLink="/auth/register" [queryParams]="{type: 'player'}">Register Player</a>
+      </div>
+
+      <p class="secure-footer">&#128274; Secure login powered by ABCIN</p>
     </div>
   </main>
 </div>

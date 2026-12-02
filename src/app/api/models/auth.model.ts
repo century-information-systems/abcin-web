@@ -24,7 +24,6 @@ export interface RegisterRequest {
 export interface LoginRequest {
   identifier: string;
   password: string;
-  type: 'club' | 'player';
 }
 
 export interface LoginResponseData {

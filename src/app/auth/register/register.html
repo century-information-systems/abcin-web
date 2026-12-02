@@ -6,6 +6,12 @@
 
   <main class="auth-shell__panel">
     <div class="auth-card">
+      <nav class="auth-tabs">
+        <a class="auth-tabs__item" routerLink="/auth/login">Login</a>
+        <span class="auth-tabs__item" [class.active]="type() === 'club'">Club Registration</span>
+        <span class="auth-tabs__item" [class.active]="type() === 'player'">Player Registration</span>
+      </nav>
+
       <h2>Create your account</h2>
       <p class="auth-card__subtitle">
         Already have an account? <a routerLink="/auth/login">Sign in</a>

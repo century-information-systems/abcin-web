@@ -1,10 +1,13 @@
-import {Component, inject, signal} from '@angular/core';
+import {Component, inject} from '@angular/core';
 import {FormBuilder, Validators} from '@angular/forms';
 import {Store} from '@ngrx/store';
 import {AuthEndpoint} from '../../api/endpoints/auth.endpoint';
 import {FORM_IMPORTS, NAV_IMPORTS} from '../../shared/shared-imports';
 import {AuthActions} from '../../store/auth/auth.actions';
 
+// Matches the current Figma login (General page, "Group 38") exactly: a
+// single generic sign-in form — no Club/Player toggle. The toggle only
+// exists on Register, where it picks which kind of account to create.
 @Component({
   selector: 'app-login',
   standalone: true,
@@ -17,16 +20,11 @@ export class Login {
   private readonly store = inject(Store);
   private readonly authEndpoint = inject(AuthEndpoint);
 
-  protected readonly type = signal<'club' | 'player'>('player');
-
   protected readonly form = this.fb.nonNullable.group({
     identifier: ['', [Validators.required]],
     password: ['', [Validators.required]],
+    remember: [false],
   });
-
-  protected setType(type: 'club' | 'player'): void {
-    this.type.set(type);
-  }
 
   protected submit(): void {
     if (this.form.invalid) {
@@ -35,11 +33,8 @@ export class Login {
       return;
     }
 
-    this.store.dispatch(
-      AuthActions.login({
-        payload: {...this.form.getRawValue(), type: this.type()},
-      }),
-    );
+    const {identifier, password} = this.form.getRawValue();
+    this.store.dispatch(AuthActions.login({payload: {identifier, password}}));
   }
 
   protected continueWithGoogle(): void {
