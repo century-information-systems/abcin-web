@@ -1,1 +1,16 @@
-/* You can add global styles to this file, and also import other style files */
+// Global styles
+
+@use './app/shared/design-tokens.scss';
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--abcin-font-family);
+  font-size: var(--abcin-font-size-base);
+  background: var(--abcin-panel);
+  color: var(--abcin-bg);
+}

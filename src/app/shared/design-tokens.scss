@@ -1,0 +1,36 @@
+// ABCIN design tokens — extracted from the Figma file
+// (DESIGN STYLE/COLORS page) · see §11 of the Requirements doc.
+// Imported once into src/styles.scss; every component reads these
+// CSS custom properties rather than hard-coding hex values.
+
+:root {
+  // Colors
+  --abcin-bg: #111827; // Background color
+  --abcin-bg-light: #1f2937; // Lighter background (cards/panels on dark)
+  --abcin-brand: #16a34a; // Secondary / brand green — primary actions, active nav, success
+  --abcin-white: #ffffff;
+  --abcin-panel: #f9fafb; // Light panel background
+
+  // Status colors (pill badges: Active/Approved/Verified/Completed,
+  // Pending, Rejected/Live)
+  --abcin-status-success: #16a34a;
+  --abcin-status-success-bg: #dcfce7;
+  --abcin-status-warning: #ca8a04;
+  --abcin-status-warning-bg: #fef9c3;
+  --abcin-status-danger: #dc2626;
+  --abcin-status-danger-bg: #fee2e2;
+
+  // Typography — Inter, modular scale ~1.25, base 16px
+  --abcin-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --abcin-font-size-base: 1rem; // 16px
+  --abcin-font-size-sm: 0.8rem; // 12.8px
+  --abcin-font-size-lg: 1.25rem; // 20px
+  --abcin-font-size-xl: 1.5625rem; // ~25px
+  --abcin-font-size-2xl: 1.953rem; // ~31px
+  --abcin-font-size-3xl: 2.441rem; // ~39px
+
+  // Radius / spacing (rounded cards, 8–12px per the Figma components)
+  --abcin-radius-sm: 8px;
+  --abcin-radius-md: 12px;
+  --abcin-space-unit: 4px;
+}
