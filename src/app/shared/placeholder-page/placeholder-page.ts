@@ -4,8 +4,8 @@ import {toSignal} from '@angular/core/rxjs-interop';
 import {map} from 'rxjs';
 
 // M0 wiring proof only — each module replaces its section's route(s) with
-// real page components as it lands (see the Technical Build Plan). Not
-// meant to still be referenced once a module is actually built out.
+// real page components as it lands. Not meant to be referenced after a
+// module is built out.
 @Component({
   selector: 'app-placeholder-page',
   template: `
@@ -27,7 +27,8 @@ import {map} from 'rxjs';
 export class PlaceholderPage {
   private readonly route = inject(ActivatedRoute);
 
-  protected readonly title = toSignal(this.route.data.pipe(map((data) => (data['title'] as string) ?? 'ABCIN')), {
-    initialValue: 'ABCIN',
-  });
+  protected readonly title = toSignal(
+    this.route.data.pipe(map((data) => (data['title'] as string) ?? 'ABCIN')),
+    {initialValue: 'ABCIN'},
+  );
 }
