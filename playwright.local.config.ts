@@ -6,11 +6,13 @@ import {defineConfig, devices} from '@playwright/test';
 // workers: 1 because PHP's built-in server (abcin-api on :8010) handles one
 // request at a time, and this workspace sits on a OneDrive-synced path where
 // each boot takes seconds. Parallel workers just queue and hit the timeouts.
+// The 15s expect timeout covers a single round trip on that same server.
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
   workers: 1,
   timeout: 60_000,
+  expect: {timeout: 15_000},
   retries: 0,
   reporter: [['list']],
   use: {

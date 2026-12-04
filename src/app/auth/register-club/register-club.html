@@ -100,11 +100,11 @@
         </div>
       </div>
 
-      @if (cacError()) {
-        <em class="err">{{ cacError() }}</em>
+      @if (cacError() || serverError('cac_document')) {
+        <em class="err" role="alert">{{ cacError() || serverError('cac_document') }}</em>
       }
-      @if (logoError()) {
-        <em class="err">{{ logoError() }}</em>
+      @if (logoError() || serverError('logo')) {
+        <em class="err" role="alert">{{ logoError() || serverError('logo') }}</em>
       }
 
       <p class="note">
@@ -173,17 +173,23 @@
 
       <div class="field">
         <label for="email">Email address</label>
-        <input id="email" type="email" formControlName="email" placeholder="you@example.com" />
+        <input id="email" type="email" formControlName="email" placeholder="you@example.com" (input)="clearServerErrors()" />
         @if (accountForm.controls.email.touched && accountForm.controls.email.invalid) {
           <em class="err">Enter a valid email address.</em>
+        }
+        @if (serverError('email')) {
+          <em class="err" role="alert">{{ serverError('email') }}</em>
         }
       </div>
 
       <div class="field">
         <label for="phone">Phone number</label>
-        <input id="phone" type="tel" formControlName="phone" placeholder="0803 000 0000" />
+        <input id="phone" type="tel" formControlName="phone" placeholder="0803 000 0000" (input)="clearServerErrors()" />
         @if (accountForm.controls.phone.touched && accountForm.controls.phone.invalid) {
           <em class="err">A phone number is required.</em>
+        }
+        @if (serverError('phone')) {
+          <em class="err" role="alert">{{ serverError('phone') }}</em>
         }
       </div>
 

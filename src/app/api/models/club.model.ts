@@ -1,39 +1,91 @@
+// Mirrors the M3 club resources on abcin-api exactly:
+// App\Http\Resources\{ClubResource, ClubOfficialResource, MemberResource,
+// PlayerResource} and ClubService::stats().
+
 export type ClubStatus = 'pending' | 'active' | 'suspended';
 export type MemberCategory = 'active' | 'veteran' | 'junior';
 export type MemberStatus = 'pending' | 'approved' | 'rejected';
+export type MembershipType = 'primary' | 'secondary';
 
-/**
- * Mirrors the `clubs` table in the M3 spec: club_id is the generated public
- * identifier (e.g. LBC-001), not the database key.
- */
+export interface ClubOfficialResource {
+  id: number;
+  name: string;
+  role: string;
+  phone: string | null;
+  address: string | null;
+  has_id_document: boolean;
+}
+
+/** `club_code` is the generated public identifier (e.g. LBC-001), not the key. */
 export interface ClubResource {
-  id: string;
-  clubId: string;
+  id: number;
+  club_code: string;
   name: string;
   address: string;
-  logoUrl: string | null;
-  cacDocumentUrl: string | null;
-  chairmanName: string;
-  registrationDate: string;
+  state: string | null;
   status: ClubStatus;
+  chairman_name: string | null;
+  registration_date: string | null;
+  logo_url: string | null;
+  has_cac_document: boolean;
+  members_count?: number;
+  officials?: ClubOfficialResource[];
+  created_at: string;
+  updated_at: string;
 }
 
+export interface ClubPlayerResource {
+  id: number;
+  player_code: string | null;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  gender: 'male' | 'female' | null;
+  date_of_birth: string | null;
+  category: MemberCategory | null;
+  status: string;
+}
+
+/** One roster row. `id` is the membership id used by PATCH/DELETE …/members/{id}. */
 export interface ClubMemberResource {
-  id: string;
-  playerId: string;
-  name: string;
-  initials: string;
-  category: MemberCategory;
+  id: number;
+  type: MembershipType;
   status: MemberStatus;
+  approved_at: string | null;
+  joined_at: string | null;
+  player: ClubPlayerResource;
 }
 
-export interface RegisterClubDto {
-  name: string;
-  address: string;
-  chairmanName: string;
+/** GET /clubs/{club}/stats — the dashboard stat tiles. */
+export interface ClubStats {
+  total_players: number;
+  active_events: number;
+  upcoming_tournaments: number;
+  pending_approvals: number;
 }
 
+export interface ListClubsParams {
+  search?: string;
+  status?: ClubStatus | '';
+  page?: number;
+  per_page?: number;
+}
+
+/** Field names match StoreMemberRequest / UpdateMemberRequest. */
 export interface SaveClubMemberDto {
   name: string;
-  category: MemberCategory;
+  category?: MemberCategory | null;
+  email?: string | null;
+  phone?: string | null;
+  type?: MembershipType;
+}
+
+/** Field names match UpdateClubRequest. */
+export interface UpdateClubDto {
+  name?: string;
+  address?: string;
+  state?: string | null;
+  chairman_name?: string;
+  logo?: File | null;
+  cac_document?: File | null;
 }

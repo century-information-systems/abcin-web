@@ -1,110 +1,146 @@
-import {Injectable} from '@angular/core';
-import {Observable, of} from 'rxjs';
+import {HttpClient, HttpParams} from '@angular/common/http';
+import {Injectable, inject} from '@angular/core';
+import {Observable, map} from 'rxjs';
+import {environment} from '../../../environments/environment';
+import {ApiEnvelope, PaginationMeta} from '../models/api-envelope.model';
 import {
   ClubMemberResource,
   ClubResource,
-  RegisterClubDto,
+  ClubStats,
+  ListClubsParams,
   SaveClubMemberDto,
+  UpdateClubDto,
 } from '../models/club.model';
 
-// TODO(M3): every method below returns of(...) per the working agreement.
-// Swap each one for an HttpClient call once abcin-api ships
-// POST /clubs, GET /clubs, GET|PATCH /clubs/{id} and
-// GET|POST|PATCH|DELETE /clubs/{id}/members.
-
-let club: ClubResource = {
-  id: '1',
-  clubId: 'LBC-001',
-  name: 'Lagos Badminton Club',
-  address: '12 Awolowo Road, Ikoyi, Lagos',
-  logoUrl: null,
-  cacDocumentUrl: null,
-  chairmanName: 'Adeleke Okonkwo',
-  registrationDate: '2026-01-18',
-  status: 'active',
-};
-
-let members: ClubMemberResource[] = [
-  {id: 'm1', playerId: 'P-2026-014', name: 'Fatima Nwosu', initials: 'FN', category: 'active', status: 'approved'},
-  {id: 'm2', playerId: 'P-2026-021', name: 'Taiwo Musa', initials: 'TM', category: 'active', status: 'approved'},
-  {id: 'm3', playerId: 'P-2026-037', name: 'Chinedu Ibe', initials: 'CI', category: 'junior', status: 'pending'},
-  {id: 'm4', playerId: 'P-2026-042', name: 'Ngozi Eze', initials: 'NE', category: 'veteran', status: 'approved'},
-];
-
-let memberSeq = 100;
-
-function initialsOf(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('');
-}
-
+/**
+ * M3 club endpoints on abcin-api. Registering a club is not here: it goes
+ * through POST /auth/register (type=club) so the account and the club are
+ * created in one multipart request — see AuthEndpoint.register().
+ */
 @Injectable({providedIn: 'root'})
 export class ClubEndpoint {
-  list(): Observable<{data: ClubResource[]}> {
-    return of({data: [club]});
-  }
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = `${environment.apiBaseUrl}/clubs`;
 
-  details(id: string): Observable<{data: ClubResource | null}> {
-    return of({data: id === club.id ? club : null});
-  }
+  /** GET /clubs — Super Admin / Secretary listing (search, status, paginated). */
+  list(params: ListClubsParams = {}): Observable<{data: ClubResource[]; meta: PaginationMeta}> {
+    let query = new HttpParams();
 
-  register(dto: RegisterClubDto): Observable<{data: ClubResource}> {
-    club = {
-      ...club,
-      name: dto.name,
-      address: dto.address,
-      chairmanName: dto.chairmanName,
-      status: 'pending',
-      clubId: 'LBC-002',
-      registrationDate: new Date().toISOString().slice(0, 10),
-    };
-    return of({data: club});
-  }
-
-  update(id: string, dto: Partial<RegisterClubDto>): Observable<{data: ClubResource}> {
-    club = {...club, ...dto, id};
-    return of({data: club});
-  }
-
-  members(clubId: string): Observable<{data: ClubMemberResource[]}> {
-    return of({data: clubId === club.id ? members : []});
-  }
-
-  addMember(clubId: string, dto: SaveClubMemberDto): Observable<{data: ClubMemberResource}> {
-    const member: ClubMemberResource = {
-      id: `m${++memberSeq}`,
-      playerId: `P-2026-${memberSeq}`,
-      name: dto.name,
-      initials: initialsOf(dto.name),
-      category: dto.category,
-      status: 'pending',
-    };
-    members = [...members, member];
-    return of({data: member});
-  }
-
-  updateMember(
-    clubId: string,
-    memberId: string,
-    dto: SaveClubMemberDto,
-  ): Observable<{data: ClubMemberResource | null}> {
-    let updated: ClubMemberResource | null = null;
-    members = members.map((member) => {
-      if (member.id !== memberId) {
-        return member;
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== null && value !== '') {
+        query = query.set(key, String(value));
       }
-      updated = {...member, name: dto.name, initials: initialsOf(dto.name), category: dto.category};
-      return updated;
-    });
-    return of({data: updated});
+    }
+
+    return this.http.get<ApiEnvelope<ClubResource[]>>(this.baseUrl, {params: query}).pipe(
+      map((res) => ({
+        data: res.data ?? [],
+        meta: res.meta ?? {current_page: 1, per_page: res.data?.length ?? 0, total: res.data?.length ?? 0, last_page: 1},
+      })),
+    );
   }
 
-  removeMember(clubId: string, memberId: string): Observable<{data: {removed: boolean}}> {
-    members = members.filter((member) => member.id !== memberId);
-    return of({data: {removed: true}});
+  /** GET /clubs/{club} */
+  details(id: number): Observable<ClubResource> {
+    return this.http
+      .get<ApiEnvelope<ClubResource>>(`${this.baseUrl}/${id}`)
+      .pipe(map((res) => res.data!));
+  }
+
+  /** GET /clubs/{club}/stats */
+  stats(id: number): Observable<ClubStats> {
+    return this.http
+      .get<ApiEnvelope<ClubStats>>(`${this.baseUrl}/${id}/stats`)
+      .pipe(map((res) => res.data!));
+  }
+
+  /**
+   * PATCH /clubs/{club}. PHP only parses multipart bodies on POST, so when a
+   * new logo or CAC certificate travels along the request it is sent as a POST
+   * carrying `_method=PATCH` (the API route comment asks for exactly that).
+   */
+  update(id: number, dto: UpdateClubDto): Observable<ClubResource> {
+    const hasFiles = Boolean(dto.logo ?? dto.cac_document);
+
+    if (!hasFiles) {
+      return this.http
+        .patch<ApiEnvelope<ClubResource>>(`${this.baseUrl}/${id}`, dto)
+        .pipe(map((res) => res.data!));
+    }
+
+    const form = new FormData();
+    form.append('_method', 'PATCH');
+
+    for (const [key, value] of Object.entries(dto)) {
+      if (key === 'logo' || key === 'cac_document') {
+        const file = value as File | null | undefined;
+        if (file) {
+          form.append(key, file, file.name);
+        }
+
+        continue;
+      }
+
+      if (value !== undefined && value !== null && value !== '') {
+        form.append(key, String(value));
+      }
+    }
+
+    return this.http
+      .post<ApiEnvelope<ClubResource>>(`${this.baseUrl}/${id}`, form)
+      .pipe(map((res) => res.data!));
+  }
+
+  /** POST /clubs/{club}/approve — also reinstates a suspended club. */
+  approve(id: number): Observable<ClubResource> {
+    return this.http
+      .post<ApiEnvelope<ClubResource>>(`${this.baseUrl}/${id}/approve`, {})
+      .pipe(map((res) => res.data!));
+  }
+
+  /** POST /clubs/{club}/suspend */
+  suspend(id: number): Observable<ClubResource> {
+    return this.http
+      .post<ApiEnvelope<ClubResource>>(`${this.baseUrl}/${id}/suspend`, {})
+      .pipe(map((res) => res.data!));
+  }
+
+  /** GET /clubs/{club}/members */
+  members(clubId: number): Observable<ClubMemberResource[]> {
+    return this.http
+      .get<ApiEnvelope<ClubMemberResource[]>>(`${this.baseUrl}/${clubId}/members`)
+      .pipe(map((res) => res.data ?? []));
+  }
+
+  /** POST /clubs/{club}/members */
+  addMember(clubId: number, dto: SaveClubMemberDto): Observable<ClubMemberResource> {
+    return this.http
+      .post<ApiEnvelope<ClubMemberResource>>(`${this.baseUrl}/${clubId}/members`, dto)
+      .pipe(map((res) => res.data!));
+  }
+
+  /** PATCH /clubs/{club}/members/{memberId} */
+  updateMember(
+    clubId: number,
+    memberId: number,
+    dto: SaveClubMemberDto,
+  ): Observable<ClubMemberResource> {
+    return this.http
+      .patch<ApiEnvelope<ClubMemberResource>>(`${this.baseUrl}/${clubId}/members/${memberId}`, dto)
+      .pipe(map((res) => res.data!));
+  }
+
+  /** DELETE /clubs/{club}/members/{memberId} */
+  removeMember(clubId: number, memberId: number): Observable<void> {
+    return this.http
+      .delete<ApiEnvelope<null>>(`${this.baseUrl}/${clubId}/members/${memberId}`)
+      .pipe(map(() => undefined));
+  }
+
+  /** GET /clubs/{club}/media/cac/base64 — the private CAC certificate as a data URL. */
+  cacDocument(clubId: number): Observable<string> {
+    return this.http
+      .get<ApiEnvelope<string>>(`${this.baseUrl}/${clubId}/media/cac/base64`)
+      .pipe(map((res) => res.data!));
   }
 }

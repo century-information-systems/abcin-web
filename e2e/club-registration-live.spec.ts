@@ -68,3 +68,40 @@ test('club registration creates a real club account and verifies the emailed OTP
   // verifyOtpSuccess redirects to the login screen.
   await expect(page).toHaveURL(/\/auth\/login/, {timeout: 30_000});
 });
+
+/**
+ * A file the API rejects must come back as a readable message on the upload
+ * field (M3 DoD), not just a generic toast.
+ */
+test('a CAC certificate the API rejects is reported on the field', async ({page}) => {
+  const email = uniqueEmail('e2e.badupload');
+
+  await page.goto('/auth/register-club');
+  await page.getByLabel('Club Name').fill('Bad Upload Badminton Club');
+  await page.getByLabel('Club Address').fill('9 Marina Road, Lagos');
+  // setInputFiles bypasses the input's accept filter; the .txt then fails the
+  // API's mimes:pdf,jpg,jpeg,png rule for cac_document.
+  await page.locator('#cac-document').setInputFiles({
+    name: 'cac.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('not a certificate'),
+  });
+  await page.getByRole('button', {name: 'Create Club Account'}).click();
+  await page.getByRole('button', {name: 'Next Step'}).click();
+
+  await page.getByLabel('First name').fill('Ada');
+  await page.getByLabel('Last name').fill('Obi');
+  await page.getByLabel('Email address').fill(email);
+  await page.getByLabel('Phone number').fill(uniquePhone());
+  await page.getByLabel('Password', {exact: true}).fill('password123');
+  await page.getByLabel('Confirm password').fill('password123');
+  await page.getByRole('button', {name: 'Create Club Account'}).click();
+
+  // 422 → the server's message lands on the upload, and the wizard reopens step one.
+  // Scoped to em.err: the same text also appears in the failure toast.
+  await expect(
+    page.locator('em.err', {hasText: 'The CAC certificate must be a PDF, JPG or PNG file.'}),
+  ).toBeVisible({timeout: 30_000});
+  await expect(page.getByLabel('Club Name')).toBeVisible();
+  await page.screenshot({path: 'e2e/screenshots/22-cac-rejected.png', fullPage: true});
+});

@@ -1,4 +1,3 @@
-import {isDevMode} from '@angular/core';
 import {Routes} from '@angular/router';
 import {authGuard} from './auth/guards/auth.guard';
 import {
@@ -53,17 +52,4 @@ export const routes: Routes = [
     canActivate: [authGuard, financialSecretaryRouteGuard],
     loadChildren: () => import('./finance/finance.routes').then((m) => m.FINANCE_ROUTES),
   },
-  // Dev-only design previews for screens that normally sit behind a role guard.
-  // While the API is mocked there is no real club/player login, so these let the
-  // screens be reviewed in a browser. isDevMode() is false in production builds,
-  // so none of this ships.
-  ...(isDevMode()
-    ? [
-        {
-          path: 'design/club-dashboard',
-          loadComponent: () =>
-            import('./club/club-dashboard.component').then((m) => m.ClubDashboardComponent),
-        },
-      ]
-    : []),
 ];

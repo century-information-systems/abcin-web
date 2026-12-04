@@ -43,6 +43,11 @@
   letter-spacing: 0.02em;
 }
 
+img.hero__crest {
+  object-fit: cover;
+  background: #fff;
+}
+
 .hero__copy {
   min-width: 0;
 }
@@ -160,6 +165,24 @@
   border: 1px solid #e5e7eb;
   border-radius: 12px;
   background: #fff;
+}
+
+.card--error {
+  border-color: #fecaca;
+  background: #fef2f2;
+}
+
+.card--error h2 {
+  margin: 0 0 6px;
+  color: #991b1b;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.card--error p {
+  margin: 0;
+  color: #b91c1c;
+  font-size: 0.86rem;
 }
 
 .card__head {

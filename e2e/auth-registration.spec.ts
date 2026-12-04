@@ -88,7 +88,7 @@ test.describe('Club registration happy path', () => {
 
     await page.waitForURL(/\/club/);
     // The M3 dashboard heads itself with the club that just registered.
-    await expect(page.locator('h1')).toHaveText('Lagos Badminton Club');
+    await expect(page.locator('h1')).toHaveText('Lagos Badminton Club', {timeout: 30_000});
     await page.screenshot({path: 'e2e/screenshots/08-club-dashboard.png', fullPage: true});
   });
 });

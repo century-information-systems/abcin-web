@@ -1,9 +1,19 @@
 import {Component, ElementRef, HostListener, OnInit, inject, signal, viewChild} from '@angular/core';
 import {FormControl, FormGroup, Validators} from '@angular/forms';
+import {Store} from '@ngrx/store';
+import {Observable, forkJoin, map, of, switchMap, take, throwError} from 'rxjs';
+import {AuthEndpoint} from '../api/endpoints/auth.endpoint';
 import {ClubEndpoint} from '../api/endpoints/club.endpoint';
-import {ClubMemberResource, ClubResource, MemberCategory} from '../api/models/club.model';
+import {ClubMemberResource, ClubResource, ClubStats, MemberCategory} from '../api/models/club.model';
 import {FORM_IMPORTS, NAV_IMPORTS} from '../shared/shared-imports';
+import {NotificationActions} from '../store/notification/notification.actions';
+import {selectUser} from '../store/auth/auth.reducer';
 
+/**
+ * M3 Club dashboard. The club is resolved from the logged-in account
+ * (POST /auth/login does not embed it, GET /auth/me does), then the details,
+ * stat tiles and roster all come from the club endpoints.
+ */
 @Component({
   selector: 'app-club-dashboard',
   standalone: true,
@@ -12,15 +22,21 @@ import {FORM_IMPORTS, NAV_IMPORTS} from '../shared/shared-imports';
     <section class="dash">
       <header class="hero">
         <div class="hero__id">
-          <span class="hero__crest" aria-hidden="true">{{ initials }}</span>
+          @if (club()?.logo_url) {
+            <img class="hero__crest" [src]="club()?.logo_url" alt="" aria-hidden="true" />
+          } @else {
+            <span class="hero__crest" aria-hidden="true">{{ initials }}</span>
+          }
           <div class="hero__copy">
             <p class="eyebrow">Club portal</p>
             <h1>{{ club()?.name ?? 'Club Dashboard' }}</h1>
             @if (club(); as club) {
               <div class="hero__meta">
-                <span class="tag">{{ club.clubId }}</span>
+                <span class="tag">{{ club.club_code }}</span>
                 <span class="pill" [attr.data-status]="club.status">{{ club.status }}</span>
-                <span class="hero__since">Registered {{ club.registrationDate }}</span>
+                @if (club.registration_date) {
+                  <span class="hero__since">Registered {{ club.registration_date }}</span>
+                }
               </div>
             }
           </div>
@@ -32,14 +48,21 @@ import {FORM_IMPORTS, NAV_IMPORTS} from '../shared/shared-imports';
         }
       </header>
 
+      @if (loadError()) {
+        <section class="card card--error" role="alert">
+          <h2>This dashboard could not load</h2>
+          <p>{{ loadError() }}</p>
+        </section>
+      }
+
       <div class="stats">
         <article class="stat">
-          <strong>{{ members().length }}</strong>
+          <strong>{{ stats()?.total_players ?? '—' }}</strong>
           <span>Total players</span>
           <em>Across all categories</em>
         </article>
         <article class="stat">
-          <strong>{{ pendingCount }}</strong>
+          <strong>{{ stats()?.pending_approvals ?? '—' }}</strong>
           <span>Pending approvals</span>
           <em>Awaiting ABCIN sign-off</em>
         </article>
@@ -59,7 +82,7 @@ import {FORM_IMPORTS, NAV_IMPORTS} from '../shared/shared-imports';
         <section class="card">
           <div class="card__head">
             <h2>Club information</h2>
-            <button type="button" class="ghost" disabled title="Arrives with the club update endpoint">
+            <button type="button" class="ghost" [disabled]="!club()" (click)="openClubEdit()">
               Edit
             </button>
           </div>
@@ -67,7 +90,7 @@ import {FORM_IMPORTS, NAV_IMPORTS} from '../shared/shared-imports';
             <dl class="info">
               <div>
                 <dt>Chairman</dt>
-                <dd>{{ club.chairmanName }}</dd>
+                <dd>{{ club.chairman_name ?? '—' }}</dd>
               </div>
               <div>
                 <dt>Address</dt>
@@ -75,7 +98,7 @@ import {FORM_IMPORTS, NAV_IMPORTS} from '../shared/shared-imports';
               </div>
               <div>
                 <dt>Club ID</dt>
-                <dd class="mono">{{ club.clubId }}</dd>
+                <dd class="mono">{{ club.club_code }}</dd>
               </div>
               <div>
                 <dt>Status</dt>
@@ -116,7 +139,12 @@ import {FORM_IMPORTS, NAV_IMPORTS} from '../shared/shared-imports';
             Club members
             <span class="count">{{ members().length }}</span>
           </h2>
-          <button type="button" class="btn btn--primary btn--sm" (click)="openAdd()">
+          <button
+            type="button"
+            class="btn btn--primary btn--sm"
+            [disabled]="!club()"
+            (click)="openAdd()"
+          >
             Add member
           </button>
         </div>
@@ -136,11 +164,11 @@ import {FORM_IMPORTS, NAV_IMPORTS} from '../shared/shared-imports';
               @for (member of members(); track member.id) {
                 <tr>
                   <td>
-                    <span class="avatar" aria-hidden="true">{{ member.initials }}</span>
-                    <span class="who">{{ member.name }}</span>
+                    <span class="avatar" aria-hidden="true">{{ initialsOf(member.player.name) }}</span>
+                    <span class="who">{{ member.player.name }}</span>
                   </td>
-                  <td class="mono">{{ member.playerId }}</td>
-                  <td class="cap">{{ member.category }}</td>
+                  <td class="mono">{{ member.player.player_code ?? '—' }}</td>
+                  <td class="cap">{{ member.player.category ?? '—' }}</td>
                   <td>
                     <span class="pill" [attr.data-status]="member.status">{{ member.status }}</span>
                   </td>
@@ -154,7 +182,11 @@ import {FORM_IMPORTS, NAV_IMPORTS} from '../shared/shared-imports';
               } @empty {
                 <tr>
                   <td colspan="5" class="empty">
-                    No members yet — add the first player to get started.
+                    @if (loading()) {
+                      Loading members…
+                    } @else {
+                      No members yet — add the first player to get started.
+                    }
                   </td>
                 </tr>
               }
@@ -203,9 +235,57 @@ import {FORM_IMPORTS, NAV_IMPORTS} from '../shared/shared-imports';
 
             <div class="modal__actions">
               <button type="button" class="btn" (click)="closeDialog()">Cancel</button>
-              <button type="submit" class="btn btn--primary">
+              <button type="submit" class="btn btn--primary" [disabled]="saving()">
                 {{ editingId() ? 'Save changes' : 'Add member' }}
               </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    }
+
+    @if (clubDialogOpen()) {
+      <div class="modal">
+        <button
+          type="button"
+          class="modal__scrim"
+          aria-label="Close dialog"
+          (click)="closeClubDialog()"
+        ></button>
+
+        <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="club-dialog-title">
+          <div class="modal__head">
+            <h2 id="club-dialog-title">Edit club information</h2>
+            <button type="button" class="modal__close" aria-label="Close" (click)="closeClubDialog()">
+              ×
+            </button>
+          </div>
+
+          <form [formGroup]="clubForm" (ngSubmit)="saveClub()">
+            <label>
+              <span>Club name</span>
+              <input type="text" formControlName="name" />
+              @if (clubForm.controls.name.touched && clubForm.controls.name.invalid) {
+                <em class="err">A club name is required.</em>
+              }
+            </label>
+
+            <label>
+              <span>Address</span>
+              <input type="text" formControlName="address" placeholder="Street, city, state" />
+              @if (clubForm.controls.address.touched && clubForm.controls.address.invalid) {
+                <em class="err">A club address is required.</em>
+              }
+            </label>
+
+            <label>
+              <span>Chairman</span>
+              <input type="text" formControlName="chairman_name" placeholder="e.g. Adeleke Okonkwo" />
+            </label>
+
+            <div class="modal__actions">
+              <button type="button" class="btn" (click)="closeClubDialog()">Cancel</button>
+              <button type="submit" class="btn btn--primary" [disabled]="saving()">Save changes</button>
             </div>
           </form>
         </div>
@@ -216,21 +296,36 @@ import {FORM_IMPORTS, NAV_IMPORTS} from '../shared/shared-imports';
 })
 export class ClubDashboardComponent implements OnInit {
   private readonly clubEndpoint = inject(ClubEndpoint);
+  private readonly authEndpoint = inject(AuthEndpoint);
+  private readonly store = inject(Store);
   private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
 
   protected readonly club = signal<ClubResource | null>(null);
+  protected readonly stats = signal<ClubStats | null>(null);
   protected readonly members = signal<ClubMemberResource[]>([]);
+  protected readonly loading = signal(true);
+  protected readonly loadError = signal('');
+  protected readonly saving = signal(false);
   protected readonly dialogOpen = signal(false);
-  protected readonly editingId = signal<string | null>(null);
+  protected readonly editingId = signal<number | null>(null);
+  protected readonly clubDialogOpen = signal(false);
 
   protected readonly memberForm = new FormGroup({
     name: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
     category: new FormControl<MemberCategory>('active', {nonNullable: true}),
   });
 
-  protected get initials(): string {
-    const name = this.club()?.name ?? 'ABCIN';
+  protected readonly clubForm = new FormGroup({
+    name: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
+    address: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
+    chairman_name: new FormControl('', {nonNullable: true}),
+  });
 
+  protected get initials(): string {
+    return this.initialsOf(this.club()?.name ?? 'ABCIN');
+  }
+
+  protected initialsOf(name: string): string {
     return name
       .split(/\s+/)
       .filter(Boolean)
@@ -239,19 +334,57 @@ export class ClubDashboardComponent implements OnInit {
       .join('');
   }
 
-  protected get pendingCount(): number {
-    return this.members().filter((member) => member.status === 'pending').length;
+  ngOnInit(): void {
+    this.loading.set(true);
+
+    this.clubId$()
+      .pipe(
+        switchMap((clubId) =>
+          forkJoin({
+            club: this.clubEndpoint.details(clubId),
+            stats: this.clubEndpoint.stats(clubId),
+            members: this.clubEndpoint.members(clubId),
+          }),
+        ),
+      )
+      .subscribe({
+        next: ({club, stats, members}) => {
+          this.club.set(club);
+          this.stats.set(stats);
+          this.members.set(members);
+          this.loading.set(false);
+        },
+        error: (err) => {
+          this.loading.set(false);
+          this.loadError.set(
+            err.error?.message ?? 'Check your connection and reload the page.',
+          );
+        },
+      });
   }
 
-  ngOnInit(): void {
-    this.clubEndpoint.list().subscribe(({data}) => {
-      const club = data[0] ?? null;
-      this.club.set(club);
+  /**
+   * The club id comes off the logged-in account; GET /auth/me is the one
+   * endpoint that embeds it (login only returns the account itself).
+   */
+  private clubId$(): Observable<number> {
+    return this.store.select(selectUser).pipe(
+      take(1),
+      switchMap((user) => {
+        if (user?.club?.id) {
+          return of(user.club.id);
+        }
 
-      if (club) {
-        this.clubEndpoint.members(club.id).subscribe(({data: members}) => this.members.set(members));
-      }
-    });
+        return this.authEndpoint
+          .me()
+          .pipe(map(({user: account}) => account.club?.id ?? null));
+      }),
+      switchMap((clubId) =>
+        clubId
+          ? of(clubId)
+          : throwError(() => ({error: {message: 'No club is linked to this account yet.'}})),
+      ),
+    );
   }
 
   @HostListener('document:keydown.escape')
@@ -259,6 +392,7 @@ export class ClubDashboardComponent implements OnInit {
     this.dialogOpen.set(false);
     this.editingId.set(null);
     this.memberForm.reset({name: '', category: 'active'});
+    this.clubDialogOpen.set(false);
   }
 
   protected openAdd(): void {
@@ -270,7 +404,7 @@ export class ClubDashboardComponent implements OnInit {
 
   protected openEdit(member: ClubMemberResource): void {
     this.editingId.set(member.id);
-    this.memberForm.setValue({name: member.name, category: member.category});
+    this.memberForm.setValue({name: member.player.name, category: member.player.category ?? 'active'});
     this.dialogOpen.set(true);
     this.focusName();
   }
@@ -291,22 +425,28 @@ export class ClubDashboardComponent implements OnInit {
     const dto = {name: name.trim(), category};
     const editingId = this.editingId();
 
-    if (editingId) {
-      this.clubEndpoint.updateMember(club.id, editingId, dto).subscribe(({data}) => {
-        if (data) {
-          this.members.update((members) =>
-            members.map((member) => (member.id === data.id ? data : member)),
-          );
-        }
+    this.saving.set(true);
+
+    const request = editingId
+      ? this.clubEndpoint.updateMember(club.id, editingId, dto)
+      : this.clubEndpoint.addMember(club.id, dto);
+
+    request.subscribe({
+      next: (member) => {
+        this.members.update((members) =>
+          editingId
+            ? members.map((item) => (item.id === member.id ? member : item))
+            : [member, ...members],
+        );
+        this.saving.set(false);
         this.closeDialog();
-      });
-
-      return;
-    }
-
-    this.clubEndpoint.addMember(club.id, dto).subscribe(({data}) => {
-      this.members.update((members) => [...members, data]);
-      this.closeDialog();
+        this.refreshStats();
+        this.notify('success', editingId ? 'Member updated.' : 'Member added.');
+      },
+      error: (err) => {
+        this.saving.set(false);
+        this.notify('error', err.error?.message ?? 'That member could not be saved.');
+      },
     });
   }
 
@@ -316,8 +456,72 @@ export class ClubDashboardComponent implements OnInit {
       return;
     }
 
-    this.clubEndpoint.removeMember(club.id, member.id).subscribe(() => {
-      this.members.update((members) => members.filter((item) => item.id !== member.id));
+    this.clubEndpoint.removeMember(club.id, member.id).subscribe({
+      next: () => {
+        this.members.update((members) => members.filter((item) => item.id !== member.id));
+        this.refreshStats();
+        this.notify('success', 'Member removed.');
+      },
+      error: (err) => this.notify('error', err.error?.message ?? 'That member could not be removed.'),
     });
+  }
+
+  protected openClubEdit(): void {
+    const club = this.club();
+    if (!club) {
+      return;
+    }
+
+    this.clubForm.setValue({
+      name: club.name,
+      address: club.address,
+      chairman_name: club.chairman_name ?? '',
+    });
+    this.clubDialogOpen.set(true);
+  }
+
+  protected closeClubDialog(): void {
+    this.clubDialogOpen.set(false);
+  }
+
+  protected saveClub(): void {
+    const club = this.club();
+    if (this.clubForm.invalid || !club) {
+      this.clubForm.markAllAsTouched();
+
+      return;
+    }
+
+    const {name, address, chairman_name} = this.clubForm.getRawValue();
+    this.saving.set(true);
+
+    this.clubEndpoint
+      .update(club.id, {name: name.trim(), address: address.trim(), chairman_name: chairman_name.trim()})
+      .subscribe({
+        next: (updated) => {
+          this.club.set(updated);
+          this.saving.set(false);
+          this.closeClubDialog();
+          this.notify('success', 'Club updated.');
+        },
+        error: (err) => {
+          this.saving.set(false);
+          this.notify('error', err.error?.message ?? 'The club could not be updated.');
+        },
+      });
+  }
+
+  /** Totals and pending approvals move with every roster change. */
+  private refreshStats(): void {
+    const club = this.club();
+    if (!club) {
+      return;
+    }
+
+    this.clubEndpoint.stats(club.id).subscribe((stats) => this.stats.set(stats));
+  }
+
+  private notify(level: 'success' | 'error' | 'info', message: string): void {
+    this.store.dispatch(NotificationActions.show({level, message}));
   }
 }
