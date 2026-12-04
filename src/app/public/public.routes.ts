@@ -18,6 +18,58 @@ export const PUBLIC_ROUTES: Routes = [
         path: 'news/:slug',
         loadComponent: () => import('./news/news-details.component').then((m) => m.NewsDetailsComponent),
       },
+      // M2 stubs — the header links to these; each is replaced by its real
+      // page as it lands.
+      {
+        path: 'players',
+        loadComponent: () =>
+          import('../shared/placeholder-page/placeholder-page').then((m) => m.PlaceholderPage),
+        data: {title: 'Players'},
+      },
+      {
+        path: 'ranking',
+        loadComponent: () =>
+          import('../shared/placeholder-page/placeholder-page').then((m) => m.PlaceholderPage),
+        data: {title: 'Ranking'},
+      },
+      {
+        path: 'calendar',
+        loadComponent: () =>
+          import('../shared/placeholder-page/placeholder-page').then((m) => m.PlaceholderPage),
+        data: {title: 'Calendar'},
+      },
+      {
+        path: 'match-centre',
+        loadComponent: () =>
+          import('../shared/placeholder-page/placeholder-page').then((m) => m.PlaceholderPage),
+        data: {title: 'Match Centre'},
+      },
+      {
+        path: 'highlights',
+        loadComponent: () =>
+          import('../shared/placeholder-page/placeholder-page').then((m) => m.PlaceholderPage),
+        data: {title: 'Video Highlights'},
+      },
+      // List route for the tournaments/:slug stem below.
+      {
+        path: 'tournaments',
+        loadComponent: () =>
+          import('../shared/placeholder-page/placeholder-page').then((m) => m.PlaceholderPage),
+        data: {title: 'Tournaments'},
+      },
+      // Legal pages linked from the footer.
+      {
+        path: 'policies',
+        loadComponent: () =>
+          import('../shared/placeholder-page/placeholder-page').then((m) => m.PlaceholderPage),
+        data: {title: 'Policies'},
+      },
+      {
+        path: 'policies/:slug',
+        loadComponent: () =>
+          import('../shared/placeholder-page/placeholder-page').then((m) => m.PlaceholderPage),
+        data: {title: 'Policies'},
+      },
       {
         path: 'tournaments/:slug',
         loadComponent: () => import('./tournaments/tournament-details.component').then((m) => m.TournamentDetailsComponent),

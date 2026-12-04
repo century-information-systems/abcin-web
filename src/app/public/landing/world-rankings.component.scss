@@ -1,0 +1,218 @@
+.rankings-board {
+  padding: 82px 5vw;
+  background: var(--abcin-white);
+}
+
+.band-title {
+  margin: 0 0 26px;
+  font-size: clamp(1.35rem, 2.4vw, 1.9rem);
+  letter-spacing: 0.14em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.band-title--dark {
+  color: var(--abcin-bg);
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 34px;
+}
+
+.chip {
+  padding: 9px 20px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.chip--dark {
+  border-color: #d1d5db;
+  color: #374151;
+}
+
+.chip--dark:hover {
+  border-color: var(--abcin-brand);
+}
+
+.chip--dark.is-active {
+  border-color: var(--abcin-brand);
+  background: var(--abcin-brand);
+  color: var(--abcin-white);
+}
+
+.rank-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+.rank-card {
+  padding: 20px;
+  border-radius: var(--abcin-radius-md);
+  background: var(--abcin-bg);
+  color: var(--abcin-white);
+}
+
+.rank-event {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 16px;
+  color: #9ca3af;
+  font-size: 0.66rem;
+  font-style: italic;
+  font-weight: 600;
+}
+
+.rank-event::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--abcin-brand);
+}
+
+.rank-who {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.rank-avatar {
+  flex: 0 0 auto;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #dcfce7;
+}
+
+.rank-avatar--empty {
+  display: grid;
+  place-items: center;
+  color: #166534;
+  font-size: 0.8rem;
+  font-weight: 900;
+}
+
+.rank-identity {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.rank-identity h3 {
+  margin: 0;
+  font-size: 1.02rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.rank-identity p {
+  margin: 5px 0 0;
+  color: #9ca3af;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Nigeria's flag drawn in CSS, so no image request is needed. */
+.rank-flag {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 15px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #008751 0 33.33%, #fff 33.33% 66.66%, #008751 66.66%);
+}
+
+.rank-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 18px 0;
+}
+
+.rank-stats > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: var(--abcin-brand);
+}
+
+.rank-stats strong {
+  font-size: 1.15rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.rank-stats small {
+  font-size: 0.62rem;
+  font-weight: 800;
+}
+
+.rank-moves {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rank-moves li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 2px;
+  border-top: 1px solid rgb(255 255 255 / 7%);
+  color: #d1d5db;
+  font-size: 0.76rem;
+}
+
+.rank-moves li:first-child {
+  border-top: 0;
+}
+
+.rank-moves strong {
+  color: #4ade80;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.rank-moves strong.is-down {
+  color: #f87171;
+}
+
+.band-empty {
+  grid-column: 1 / -1;
+  padding: 34px;
+  color: #6b7280;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .rank-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .rankings-board {
+    padding: 56px 6vw;
+  }
+}
