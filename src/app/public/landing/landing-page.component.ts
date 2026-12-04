@@ -58,7 +58,7 @@ import {TournamentsGridComponent} from './tournaments-grid.component';
 
     <section class="highlights" aria-labelledby="highlights-title">
       <span class="highlights__badge">
-        <img src="images/abcin-crest.png" alt="" width="56" height="59" />
+        <img src="images/abcin-logo.png" alt="" width="56" height="56" />
       </span>
       <h2 id="highlights-title">All Video Highlights</h2>
       <a class="highlights__cta" routerLink="/highlights">View all</a>

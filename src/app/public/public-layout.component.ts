@@ -68,7 +68,7 @@ import {NAV_IMPORTS} from '../shared/shared-imports';
       <div class="masthead">
         <div class="masthead__inner">
           <a class="brand" routerLink="/" aria-label="ABCIN home">
-            <img src="images/abcin-crest.png" alt="" width="71" height="75" />
+            <img src="images/abcin-logo.png" alt="" width="71" height="71" />
           </a>
 
           <nav class="primary" aria-label="Primary navigation">
@@ -206,7 +206,7 @@ import {NAV_IMPORTS} from '../shared/shared-imports';
 
       <div class="footer__base">
         <div class="footer__marks">
-          <img src="images/abcin-crest.png" alt="" width="34" height="36" />
+          <img src="images/abcin-logo.png" alt="" width="34" height="34" />
           <strong>ABCIN</strong>
         </div>
 

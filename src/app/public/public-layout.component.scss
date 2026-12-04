@@ -145,7 +145,10 @@
   img {
     display: block;
     width: 71px;
-    height: 75px;
+    height: 71px;
+    /* The ABCIN roundel ships on a white square; clipping it to the circle
+       drops the corners so it sits on the masthead green without a tile. */
+    border-radius: 50%;
   }
 }
 
@@ -452,7 +455,8 @@
 .footer__marks img {
   display: block;
   width: 34px;
-  height: 36px;
+  height: 34px;
+  border-radius: 50%;
 }
 
 .footer__marks strong {
@@ -498,7 +502,7 @@
 
   .brand img {
     width: 58px;
-    height: 61px;
+    height: 58px;
   }
 
   .primary {
