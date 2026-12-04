@@ -1,4 +1,9 @@
 .hero {
+  // Extend the dark hero up behind the floating header (vars come from
+  // PublicLayoutComponent) so the header floats over it rather than sitting
+  // on a light strip.
+  margin-top: calc(-1 * var(--topbar-space, 0px));
+  padding-top: var(--topbar-space, 0px);
   min-height: 620px;
   display: grid;
   grid-template-columns: 52% 48%;
