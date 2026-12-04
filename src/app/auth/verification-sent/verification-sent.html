@@ -1,0 +1,45 @@
+<app-auth-shell [bare]="true">
+  <div class="verify">
+    <span class="verify__badge" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3l7 3v6c0 4.4-2.9 7.5-7 9-4.1-1.5-7-4.6-7-9V6l7-3z" />
+        <path d="M9 12l2 2 4-4" />
+      </svg>
+    </span>
+
+    <h1>Verification Code Sent</h1>
+    <p class="verify__lede">
+      We have emailed you a six-digit code to finish setting up your club account.
+      Enter it on the next screen to activate your club.
+    </p>
+
+    <p class="verify__pill">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="14" rx="2" />
+        <path d="M3 7l9 6 9-6" />
+      </svg>
+      {{ email() }}
+    </p>
+
+    <div class="verify__actions">
+      <a class="btn btn--primary" [href]="'mailto:' + email()">Open Email App</a>
+      <button type="button" class="btn" [disabled]="secondsLeft() > 0" (click)="resend()">
+        {{ secondsLeft() > 0 ? 'Resend in ' + secondsLeft() + 's' : 'Resend Code' }}
+      </button>
+    </div>
+
+    @if (userId()) {
+      <a
+        class="verify__link"
+        routerLink="/auth/otp-verify"
+        [queryParams]="{userId: userId()}"
+        >I have the code — enter it now</a
+      >
+    }
+  </div>
+
+  <p class="support">
+    Need help? ABCIN Support at
+    <a href="https://abcin.com.ng" target="_blank" rel="noopener">abcin.com.ng</a>
+  </p>
+</app-auth-shell>

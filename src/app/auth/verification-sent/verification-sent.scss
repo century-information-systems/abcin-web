@@ -1,0 +1,154 @@
+:host {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+}
+
+.verify {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 24px 40px;
+  text-align: center;
+}
+
+.verify__badge {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  margin-bottom: 26px;
+  border-radius: 50%;
+  background: #dcfce7;
+  box-shadow: 0 0 0 10px rgb(5 150 105 / 5%);
+  color: #059669;
+}
+
+.verify h1 {
+  margin: 0 0 14px;
+  color: #111827;
+  font-size: clamp(1.8rem, 2.6vw, 2.35rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.verify__lede {
+  max-width: 480px;
+  margin: 0 0 26px;
+  color: #6b7280;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+/* Grey pill holding the address the code went to. */
+.verify__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 30px;
+  padding: 12px 22px;
+  border-radius: 999px;
+  background: #f3f4f6;
+  color: #374151;
+  font-size: 0.92rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.verify__actions {
+  display: flex;
+  gap: 12px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 190px;
+  height: 48px;
+  padding: 0 22px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  color: #374151;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.btn:hover {
+  border-color: #9ca3af;
+  background: #f9fafb;
+}
+
+.btn:disabled {
+  color: #9ca3af;
+  cursor: not-allowed;
+}
+
+.btn--primary {
+  border-color: #059669;
+  background: #059669;
+  color: #fff;
+}
+
+.btn--primary:hover {
+  border-color: #047857;
+  background: #047857;
+  color: #fff;
+}
+
+.verify__link {
+  margin-top: 20px;
+  color: #059669;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.verify__link:hover {
+  text-decoration: underline;
+}
+
+.support {
+  width: 100%;
+  margin: auto 0 0;
+  padding: 18px 24px;
+  border-top: 1px solid #e5e7eb;
+  background: #eceef1;
+  color: #6b7280;
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.support a {
+  color: #374151;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.support a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 560px) {
+  .verify__actions {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .btn {
+    width: 100%;
+    min-width: 0;
+  }
+}

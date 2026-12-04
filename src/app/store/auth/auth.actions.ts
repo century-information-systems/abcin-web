@@ -12,7 +12,13 @@ export const AuthActions = createActionGroup({
 
     // Register
     Register: props<{payload: RegisterRequest}>(),
-    'Register Success': props<{userId: number}>(),
+    // `landing` picks the post-registration screen: clubs get the
+    // "verification code sent" page, players go straight to the OTP form.
+    'Register Success': props<{
+      userId: number;
+      email: string;
+      landing: 'otp' | 'verification-sent';
+    }>(),
 
     // OTP
     'Verify Otp': props<{payload: VerifyOtpRequest}>(),

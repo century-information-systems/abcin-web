@@ -25,8 +25,8 @@
     <div class="auth-card auth-card--wide">
       <nav class="auth-tabs">
         <span class="auth-tabs__item active">Login</span>
-        <a class="auth-tabs__item" routerLink="/auth/register" [queryParams]="{type: 'club'}">Club Registration</a>
-        <a class="auth-tabs__item" routerLink="/auth/register" [queryParams]="{type: 'player'}">Player Registration</a>
+        <a class="auth-tabs__item" routerLink="/auth/register-club">Club Registration</a>
+        <a class="auth-tabs__item" routerLink="/auth/register">Player Registration</a>
       </nav>
 
       <h2>Welcome Back</h2>
@@ -61,8 +61,8 @@
       <p class="auth-card__subtitle" style="text-align: center; margin-top: 1.5rem">New to ABCIN?</p>
 
       <div class="button-row">
-        <a class="btn-secondary" routerLink="/auth/register" [queryParams]="{type: 'club'}">Register Club</a>
-        <a class="btn-secondary" routerLink="/auth/register" [queryParams]="{type: 'player'}">Register Player</a>
+        <a class="btn-secondary" routerLink="/auth/register-club">Register Club</a>
+        <a class="btn-secondary" routerLink="/auth/register">Register Player</a>
       </div>
 
       <p class="secure-footer">&#128274; Secure login powered by ABCIN</p>

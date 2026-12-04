@@ -10,6 +10,35 @@ export interface UserResource {
   status: 'pending' | 'active' | 'suspended';
   created_at: string;
   updated_at: string;
+  club?: ClubSummary | null;
+}
+
+// The nested club object RegisterResponse/Me return for club accounts.
+export interface ClubSummary {
+  id: number;
+  club_code: string;
+  name: string;
+  address: string;
+  state: string | null;
+  status: string;
+  chairman_name: string | null;
+  registration_date: string | null;
+  logo_url: string | null;
+  has_cac_document: boolean;
+}
+
+/**
+ * Club half of a registration. POST /auth/register takes it as multipart, so
+ * the files travel with the same request that creates the User and Club.
+ */
+export interface RegisterClubDetails {
+  name: string;
+  address: string;
+  cacDocument: File;
+  logo?: File | null;
+  chairmanName: string;
+  chairmanPhone?: string;
+  chairmanAddress?: string;
 }
 
 export interface RegisterRequest {
@@ -19,6 +48,7 @@ export interface RegisterRequest {
   password: string;
   password_confirmation: string;
   type: 'club' | 'player';
+  club?: RegisterClubDetails;
 }
 
 export interface LoginRequest {
