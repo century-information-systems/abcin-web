@@ -8,7 +8,7 @@ export default defineConfig({
   retries: 0,
   reporter: [['list']],
   use: {
-    baseURL: 'http://localhost:4210',
+    baseURL: process.env['PW_BASE_URL'] ?? 'http://localhost:4210',
     trace: 'off',
     screenshot: 'off',
     channel: 'chrome',
