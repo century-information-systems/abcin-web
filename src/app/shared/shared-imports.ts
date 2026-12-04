@@ -9,7 +9,7 @@
 // genuinely reusable *your-own* component needs spreading into several
 // pages (e.g. a hand-built DIALOG_IMPORTS once a modal component exists).
 
-import {CommonModule, CurrencyPipe, DatePipe, TitleCasePipe} from '@angular/common';
+import {CommonModule, CurrencyPipe, DatePipe} from '@angular/common';
 import {ReactiveFormsModule} from '@angular/forms';
 import {RouterLink, RouterLinkActive} from '@angular/router';
 
@@ -17,7 +17,10 @@ export const FORM_IMPORTS = [ReactiveFormsModule, CommonModule];
 
 export const NAV_IMPORTS = [RouterLink, RouterLinkActive];
 
-export const FORMAT_IMPORTS = [DatePipe, CurrencyPipe, TitleCasePipe];
+// TitleCasePipe is not in this list deliberately: @angular/common 21 no longer
+// ships it at runtime, so `| titleCase` fails to compile with NG8004. Capitalise
+// with CSS `text-transform` instead.
+export const FORMAT_IMPORTS = [DatePipe, CurrencyPipe];
 
 export const TABLE_IMPORTS = [CommonModule, ...FORMAT_IMPORTS];
 

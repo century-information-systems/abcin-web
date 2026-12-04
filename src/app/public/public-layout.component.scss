@@ -1,0 +1,546 @@
+:host {
+  // Header palette measured off the Figma header frame. These are
+  // header-specific on purpose: the masthead green is a deeper shade than
+  // --abcin-brand (#16a34a), which stays the action/CTA colour site-wide.
+  --header-strip-bg: #f3f4f6;
+  --header-strip-text: #333333;
+  --header-strip-divider: #e5e7eb;
+  --header-green: #157d3e;
+  --header-green-accent: #22c55e;
+  --header-ticker-bg: #000000;
+  --header-gutter: 20px;
+
+  display: block;
+  min-height: 100vh;
+  background: var(--abcin-panel);
+}
+
+/* Band 1 — utility strip: featured tournaments, More, social */
+.strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 8px var(--header-gutter);
+  border-bottom: 1px solid var(--header-strip-divider);
+  background: var(--header-strip-bg);
+  color: var(--header-strip-text);
+}
+
+.strip__links {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 132px));
+  gap: 22px;
+
+  a {
+    color: inherit;
+    font-size: 11px;
+    line-height: 1.45;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--header-green);
+    }
+  }
+}
+
+.strip__end {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-left: auto;
+}
+
+.more {
+  position: relative;
+
+  &__button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 11px;
+    cursor: pointer;
+  }
+
+  &__caret {
+    width: 14px;
+    height: 14px;
+  }
+
+  &__menu {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    min-width: 180px;
+    padding: 8px;
+    border-radius: var(--abcin-radius-sm);
+    background: var(--abcin-white);
+    box-shadow: 0 12px 28px rgb(0 0 0 / 18%);
+
+    a {
+      padding: 8px 10px;
+      border-radius: 6px;
+      color: var(--abcin-bg);
+      font-size: var(--abcin-font-size-sm);
+      text-decoration: none;
+
+      &:hover {
+        background: var(--abcin-panel);
+        color: var(--header-green);
+      }
+    }
+  }
+}
+
+.social {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  a {
+    display: grid;
+    place-items: center;
+    color: #111827;
+
+    &:hover {
+      color: var(--header-green);
+    }
+  }
+
+  svg {
+    width: 15px;
+    height: 15px;
+    fill: currentColor;
+  }
+}
+
+/* Band 2 — masthead: crest, primary nav, search + menu */
+.masthead {
+  background: var(--header-green);
+}
+
+.masthead__inner {
+  display: flex;
+  align-items: center;
+  gap: 38px;
+  height: 86px;
+  padding: 0 var(--header-gutter);
+}
+
+.brand {
+  display: flex;
+  flex: 0 0 auto;
+
+  img {
+    display: block;
+    width: 71px;
+    height: 75px;
+  }
+}
+
+.primary {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 34px;
+  min-width: 0;
+
+  a {
+    position: relative;
+    padding: 6px 0;
+    color: var(--abcin-white);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-decoration: none;
+    white-space: nowrap;
+
+    // Active/hover marker sits under the word, as in the Figma header.
+    &::after {
+      content: '';
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      height: 3px;
+      background: transparent;
+    }
+
+    &:hover::after,
+    &.is-active::after {
+      background: var(--abcin-white);
+    }
+  }
+}
+
+.masthead__tools {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-left: auto;
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--abcin-white);
+    cursor: pointer;
+
+    &:hover {
+      color: rgb(255 255 255 / 75%);
+    }
+  }
+
+  svg {
+    width: 21px;
+    height: 21px;
+  }
+}
+
+.search {
+  display: flex;
+  gap: 8px;
+  padding: 0 var(--header-gutter) 14px;
+
+  input {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 9px 12px;
+    border: 1px solid rgb(255 255 255 / 30%);
+    border-radius: var(--abcin-radius-sm);
+    background: rgb(255 255 255 / 10%);
+    color: var(--abcin-white);
+    font: inherit;
+    font-size: var(--abcin-font-size-sm);
+
+    &::placeholder {
+      color: rgb(255 255 255 / 60%);
+    }
+
+    &:focus {
+      outline: 2px solid var(--abcin-white);
+      outline-offset: 1px;
+    }
+  }
+
+  button {
+    padding: 9px 16px;
+    border: 0;
+    border-radius: var(--abcin-radius-sm);
+    background: var(--abcin-white);
+    color: var(--header-green);
+    font: inherit;
+    font-size: var(--abcin-font-size-sm);
+    font-weight: 700;
+    cursor: pointer;
+  }
+}
+
+/* Band 3 — live ticker */
+.ticker {
+  background: var(--header-ticker-bg);
+  color: var(--abcin-white);
+}
+
+.ticker__inner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 38px;
+  padding: 0 var(--header-gutter);
+  overflow: hidden;
+}
+
+.ticker__label {
+  flex: 0 0 auto;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.ticker__badge {
+  flex: 0 0 auto;
+  padding: 3px 12px;
+  border-radius: 4px;
+  background: var(--header-green-accent);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.ticker__text {
+  overflow: hidden;
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Slide-in menu — the design's hamburger stays visible at every width */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  padding: 0;
+  border: 0;
+  background: rgb(0 0 0 / 45%);
+  cursor: pointer;
+}
+
+.drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  width: min(360px, 86vw);
+  padding: 26px 22px;
+  overflow-y: auto;
+  background: var(--abcin-bg);
+  color: var(--abcin-white);
+  box-shadow: -18px 0 40px rgb(0 0 0 / 30%);
+
+  h2 {
+    margin: 18px 0 6px;
+    color: rgb(255 255 255 / 55%);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+
+    &:first-of-type {
+      margin-top: 0;
+    }
+  }
+
+  a {
+    padding: 11px 0;
+    border-bottom: 1px solid rgb(255 255 255 / 8%);
+    color: var(--abcin-white);
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover,
+    &.is-active {
+      color: var(--header-green-accent);
+    }
+  }
+}
+
+.drawer__close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--abcin-white);
+  cursor: pointer;
+
+  svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+.footer {
+  padding: 64px 5vw 0;
+  background: var(--abcin-bg);
+  color: var(--abcin-white);
+}
+
+.footer__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 32px;
+  padding-bottom: 48px;
+}
+
+.footer__col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 11px;
+}
+
+.footer__col h3 {
+  margin: 0 0 6px;
+  color: var(--abcin-white);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.footer__col a {
+  color: #9ca3af;
+  font-size: 0.78rem;
+  text-decoration: none;
+}
+
+.footer__col a:hover {
+  color: var(--abcin-brand);
+}
+
+.footer__social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.footer__social a {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 50%;
+  color: var(--abcin-white);
+}
+
+.footer__social a:hover {
+  border-color: var(--abcin-brand);
+  color: var(--abcin-brand);
+}
+
+.footer__social svg {
+  width: 14px;
+  height: 14px;
+  fill: currentcolor;
+}
+
+.footer__base {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 20px 0;
+  border-top: 1px solid rgb(255 255 255 / 10%);
+}
+
+.footer__marks {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.footer__marks img {
+  display: block;
+  width: 34px;
+  height: 36px;
+}
+
+.footer__marks strong {
+  font-size: 0.85rem;
+  letter-spacing: 0.16em;
+}
+
+.footer__legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px;
+}
+
+.footer__legal a {
+  color: #9ca3af;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.footer__legal a:hover {
+  color: var(--abcin-white);
+}
+
+.footer__copy {
+  margin: 0;
+  color: #6b7280;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+}
+
+@media (max-width: 960px) {
+  .strip__links {
+    display: none;
+  }
+
+  .masthead__inner {
+    gap: 16px;
+    height: 72px;
+  }
+
+  .brand img {
+    width: 58px;
+    height: 61px;
+  }
+
+  .primary {
+    display: none;
+  }
+
+  .social {
+    gap: 14px;
+  }
+
+  .ticker__inner {
+    gap: 10px;
+    height: 34px;
+  }
+
+  .ticker__text {
+    font-size: 0.8rem;
+  }
+}
+
+@media (max-width: 860px) {
+  .footer__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .social {
+    display: none;
+  }
+
+  .ticker__badge {
+    padding: 3px 9px;
+    font-size: 0.75rem;
+  }
+
+  .footer__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .footer__base {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
