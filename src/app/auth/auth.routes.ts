@@ -14,6 +14,11 @@ export const AUTH_ROUTES: Routes = [
     loadComponent: () => import('./register-club/register-club').then((m) => m.RegisterClub),
   },
   {
+    path: 'verification-sent',
+    loadComponent: () =>
+      import('./verification-sent/verification-sent').then((m) => m.VerificationSent),
+  },
+  {
     path: 'otp-verify',
     loadComponent: () => import('./otp-verify/otp-verify').then((m) => m.OtpVerify),
   },

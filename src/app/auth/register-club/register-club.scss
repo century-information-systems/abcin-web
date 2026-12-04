@@ -1,210 +1,321 @@
-.reg-club {
-  display: flex;
-  justify-content: center;
-  padding: 56px 5vw 96px;
-  background: var(--abcin-panel);
+/* Colours sampled from the M3 registration comps: #059669 brand, #eff6ff note,
+   #f9fafb review panel. Sizes follow the comp's 620px card. */
+
+/* ---------- Left panel: the pitch ---------- */
+.hero {
+  position: relative;
+  z-index: 1;
+  max-width: 470px;
 }
 
-.reg-club__card {
-  width: 100%;
-  max-width: 640px;
-  padding: 40px;
-  border-radius: var(--abcin-radius-md);
-  background: var(--abcin-white);
-  box-shadow: 0 20px 50px rgb(17 24 39 / 8%);
-}
-
-.back {
-  display: inline-block;
-  margin-bottom: 24px;
-  color: #6b7280;
-  font-size: 0.78rem;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.back:hover {
-  color: var(--abcin-brand);
-}
-
-.eyebrow {
-  margin: 0 0 8px;
-  color: var(--abcin-brand);
-  font-size: 0.68rem;
+.hero h1 {
+  margin: 0 0 12px;
+  font-size: clamp(2rem, 3vw, 2.7rem);
   font-weight: 800;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
 }
 
-h1 {
-  margin: 0 0 28px;
-  color: var(--abcin-bg);
-  font-size: clamp(1.4rem, 3vw, 1.9rem);
+.hero__sub {
+  margin: 0 0 38px;
+  color: #d1d5db;
+  font-size: clamp(0.92rem, 1.1vw, 1rem);
+  line-height: 1.55;
+}
+
+.hero__cards {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hero__card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 8%);
+  backdrop-filter: blur(8px);
+}
+
+.hero__icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 12%);
+  color: #a7f3d0;
+}
+
+.hero__card strong {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.hero__card span {
+  display: block;
+  margin-top: 4px;
+  color: #cbd5e1;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+/* ---------- Right panel: heading + card ---------- */
+.head {
+  width: 100%;
+  max-width: 620px;
+  margin: 6px 0 22px;
+  text-align: center;
+}
+
+.head h2 {
+  margin: 0 0 6px;
+  color: #111827;
+  font-size: var(--abcin-font-size-xl);
+  font-weight: 800;
   letter-spacing: -0.02em;
 }
 
-.stepper {
-  display: flex;
-  gap: 10px;
-  margin: 0 0 32px;
-  padding: 0;
-  list-style: none;
-}
-
-.stepper li {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 8px;
-  padding-top: 10px;
-  border-top: 2px solid #e5e7eb;
-  color: #9ca3af;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.stepper li.is-current {
-  border-top-color: var(--abcin-brand);
-  color: var(--abcin-bg);
-}
-
-.stepper li.is-done {
-  border-top-color: var(--abcin-brand);
-  color: var(--abcin-brand);
-}
-
-.stepper__dot {
-  display: inline-grid;
-  flex: 0 0 auto;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: #e5e7eb;
-  color: #374151;
-  font-size: 0.66rem;
-}
-
-.stepper li.is-current .stepper__dot,
-.stepper li.is-done .stepper__dot {
-  background: var(--abcin-brand);
-  color: var(--abcin-white);
-}
-
-form,
-.summary {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-label {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-label > span {
+.head p {
+  margin: 0;
   color: #6b7280;
-  font-size: 0.66rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.92rem;
 }
 
-input {
-  padding: 11px 13px;
+.card {
+  width: 100%;
+  max-width: 620px;
+  padding: 28px 30px 30px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgb(16 24 40 / 5%),
+    0 14px 40px rgb(16 24 40 / 7%);
+}
+
+.card__title {
+  margin: 0 0 20px;
+  color: #111827;
+  font-size: 1.12rem;
+  font-weight: 700;
+}
+
+.card__sub {
+  margin: -12px 0 20px;
+  color: #6b7280;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+/* ---------- Fields ---------- */
+form {
+  display: block;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 18px;
+}
+
+.field > label {
+  color: #374151;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+/* Required markers are CSS pseudo-content so they stay out of the label's text,
+   which is what Playwright's getByLabel() matches on. */
+.field > label::after {
+  color: #dc2626;
+  content: ' *';
+  font-weight: 400;
+}
+
+input[type='text'],
+input[type='email'],
+input[type='tel'],
+input[type='password'] {
+  height: 48px;
+  padding: 0 14px;
   border: 1px solid #d1d5db;
-  border-radius: 6px;
+  border-radius: 8px;
+  background: #fff;
+  color: #111827;
   font: inherit;
-  font-size: 0.88rem;
+  font-size: 0.92rem;
+}
+
+input::placeholder {
+  color: #9ca3af;
 }
 
 input:focus {
-  border-color: var(--abcin-brand);
-  outline: 2px solid rgb(22 163 74 / 18%);
-}
-
-input[type='file'] {
-  padding: 9px;
-  background: #fafafa;
-  font-size: 0.78rem;
-}
-
-em {
-  color: #b91c1c;
-  font-size: 0.72rem;
-  font-style: normal;
-  font-weight: 600;
-}
-
-small {
-  color: #166534;
-  font-size: 0.72rem;
-  font-weight: 600;
-}
-
-.uploads {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  border-color: #059669;
+  outline: 2px solid rgb(5 150 105 / 16%);
 }
 
 .pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 0 16px;
 }
 
-.summary {
-  display: grid;
-  grid-template-columns: 150px 1fr;
-  gap: 12px 18px;
-  margin: 0 0 28px;
-}
-
-.summary dt {
-  color: #6b7280;
-  font-size: 0.66rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.summary dd {
-  margin: 0;
-  color: var(--abcin-bg);
-  font-size: 0.88rem;
+.err {
+  color: #b91c1c;
+  font-size: 0.76rem;
+  font-style: normal;
   font-weight: 600;
 }
 
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-  margin-top: 8px;
+/* ---------- Upload tiles ---------- */
+.uploads {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 4px 0 18px;
 }
 
-.btn {
-  padding: 11px 20px;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--abcin-bg);
-  font: inherit;
-  font-size: 0.74rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+.upload {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.upload > label {
+  color: #374151;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.upload__box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 22px 16px;
+  border: 1.5px dashed #d1d5db;
+  border-radius: 10px;
+  background: #f9fafb;
+  color: #9ca3af;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.upload__box:hover {
+  border-color: #059669;
+  background: #f0fdf4;
+  color: #059669;
+}
+
+.upload__box.has-file {
+  border-color: #a7f3d0;
+  border-style: solid;
+  background: #f0fdf4;
+  color: #047857;
+}
+
+/* The native control is stretched invisibly over the tile so the whole box is
+   clickable while the copy stays ours. */
+.upload__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  opacity: 0;
   cursor: pointer;
 }
 
+.upload__box em {
+  max-width: 100%;
+  overflow: hidden;
+  color: #374151;
+  font-size: 0.84rem;
+  font-style: normal;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upload__box small {
+  color: #9ca3af;
+  font-size: 0.72rem;
+}
+
+/* ---------- Note ---------- */
+.note {
+  margin: 4px 0 0;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.note strong {
+  font-weight: 700;
+}
+
+/* ---------- Buttons ---------- */
+.actions {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  max-width: 620px;
+  margin-top: 20px;
+}
+
+.actions--inside {
+  margin-top: 22px;
+}
+
+.btn {
+  height: 48px;
+  padding: 0 22px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  color: #374151;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.btn:hover {
+  border-color: #9ca3af;
+  background: #f9fafb;
+}
+
 .btn--primary {
-  border-color: var(--abcin-brand);
-  background: var(--abcin-brand);
-  color: var(--abcin-white);
+  flex: 1;
+  border-color: #059669;
+  background: #059669;
+  color: #fff;
+}
+
+.btn--primary:hover {
+  border-color: #047857;
+  background: #047857;
+  color: #fff;
 }
 
 .btn--primary:disabled {
@@ -213,27 +324,66 @@ small {
   cursor: not-allowed;
 }
 
-.form-error {
-  padding: 10px 12px;
-  border-radius: 6px;
-  background: #fef2f2;
+/* Cancel reads as the secondary action of the pair, so it takes only its own
+   width while the primary fills the rest of the row. */
+.actions:not(.actions--inside) > .btn {
+  flex: 0 0 30%;
 }
 
-@media (max-width: 720px) {
-  .reg-club__card {
-    padding: 28px 20px;
+/* ---------- Review ---------- */
+.review {
+  padding: 20px;
+  border-radius: 10px;
+  background: #f9fafb;
+}
+
+.review__title {
+  margin: 0 0 16px;
+  color: #111827;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.review__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 20px;
+  margin: 0;
+}
+
+.review__grid dt {
+  margin-bottom: 4px;
+  color: #6b7280;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.review__grid dd {
+  margin: 0;
+  color: #111827;
+  font-size: 0.9rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .card {
+    padding: 22px 20px 24px;
   }
 
+  .pair,
   .uploads,
-  .pair {
-    grid-template-columns: 1fr;
+  .review__grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .stepper li {
-    font-size: 0.6rem;
+  .actions {
+    flex-direction: column-reverse;
+    gap: 10px;
   }
 
-  .stepper__label {
-    display: none;
+  .actions > .btn {
+    flex: none;
+    width: 100%;
   }
 }

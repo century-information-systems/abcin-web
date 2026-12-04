@@ -18,9 +18,49 @@ export class AuthEndpoint {
   private readonly baseUrl = `${environment.apiBaseUrl}/auth`;
 
   register(payload: RegisterRequest): Observable<UserResource> {
+    // Club registration carries the CAC certificate and logo, so the whole
+    // payload has to go as multipart instead of JSON.
+    const body = payload.club ? this.toFormData(payload) : payload;
+
     return this.http
-      .post<ApiEnvelope<UserResource>>(`${this.baseUrl}/register`, payload)
+      .post<ApiEnvelope<UserResource>>(`${this.baseUrl}/register`, body)
       .pipe(map((res) => res.data!));
+  }
+
+  /**
+   * Maps RegisterRequest onto the field names in App\Http\Requests\RegisterRequest.
+   * Optional values are omitted rather than sent empty, so `nullable` rules and
+   * required_if don't see blank strings.
+   */
+  private toFormData(payload: RegisterRequest): FormData {
+    const form = new FormData();
+    const append = (key: string, value: string | null | undefined): void => {
+      if (value !== null && value !== undefined && value !== '') {
+        form.append(key, value);
+      }
+    };
+
+    append('type', payload.type);
+    append('name', payload.name);
+    append('email', payload.email);
+    append('phone', payload.phone);
+    append('password', payload.password);
+    append('password_confirmation', payload.password_confirmation);
+
+    const club = payload.club;
+    if (club) {
+      append('club_name', club.name);
+      append('club_address', club.address);
+      append('chairman_name', club.chairmanName);
+      append('chairman_phone', club.chairmanPhone);
+      append('chairman_address', club.chairmanAddress);
+      form.append('cac_document', club.cacDocument, club.cacDocument.name);
+      if (club.logo) {
+        form.append('logo', club.logo, club.logo.name);
+      }
+    }
+
+    return form;
   }
 
   login(payload: LoginRequest): Observable<LoginResponseData> {

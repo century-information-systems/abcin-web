@@ -1,195 +1,49 @@
 import {Component, inject, signal} from '@angular/core';
 import {FormBuilder, Validators} from '@angular/forms';
 import {Router} from '@angular/router';
-import {ClubEndpoint} from '../../api/endpoints/club.endpoint';
-import {FORM_IMPORTS, NAV_IMPORTS} from '../../shared/shared-imports';
+import {Store} from '@ngrx/store';
+import {FORM_IMPORTS} from '../../shared/shared-imports';
 import {passwordsMatch} from '../../shared/validators/password-match.validator';
+import {AuthActions} from '../../store/auth/auth.actions';
+import {AuthShellComponent} from '../auth-shell/auth-shell';
 
 type Step = 'club' | 'review' | 'account';
 
+/** Mirrors App\Http\Requests\Concerns\UploadRules on the API. */
+const CAC_MAX_BYTES = 5 * 1024 * 1024;
+const LOGO_MAX_BYTES = 2 * 1024 * 1024;
+
 /**
- * M3 Club registration: Club Info → Review → Create Account → OTP.
- * The final OTP hand-off reuses the M1 /auth/otp-verify page.
+ * M3 Club registration — Club Information → Review → Account.
+ *
+ * One multipart POST /auth/register (type=club) does all of it on the API: the
+ * User, the Club record, the chairman official and the stored uploads. The
+ * chairman is the person registering, so their name/phone/address come from the
+ * account step rather than being asked for twice.
  */
 @Component({
   selector: 'app-register-club',
   standalone: true,
-  imports: [...FORM_IMPORTS, ...NAV_IMPORTS],
-  template: `
-    <section class="reg-club">
-      <div class="reg-club__card">
-        <a class="back" routerLink="/auth/login">← Back to sign in</a>
-        <p class="eyebrow">Club registration</p>
-        <h1>Register your club</h1>
-
-        <ol class="stepper">
-          @for (item of steps; track item.id; let i = $index) {
-            <li
-              [class.is-current]="step() === item.id"
-              [class.is-done]="indexOf(step()) > i"
-              [attr.aria-current]="step() === item.id ? 'step' : null"
-            >
-              <span class="stepper__dot">{{ i + 1 }}</span>
-              <span class="stepper__label">{{ item.label }}</span>
-            </li>
-          }
-        </ol>
-
-        @if (step() === 'club') {
-          <form [formGroup]="clubForm" (ngSubmit)="goReview()">
-            <label>
-              <span>Club name</span>
-              <input type="text" formControlName="name" placeholder="e.g. Lagos Badminton Club" />
-              @if (clubForm.controls.name.touched && clubForm.controls.name.invalid) {
-                <em>Club name is required.</em>
-              }
-            </label>
-
-            <label>
-              <span>Club address</span>
-              <input type="text" formControlName="address" placeholder="Street, city, state" />
-              @if (clubForm.controls.address.touched && clubForm.controls.address.invalid) {
-                <em>Club address is required.</em>
-              }
-            </label>
-
-            <label>
-              <span>Chairman's full name</span>
-              <input type="text" formControlName="chairmanName" placeholder="e.g. Adeleke Okonkwo" />
-              @if (
-                clubForm.controls.chairmanName.touched && clubForm.controls.chairmanName.invalid
-              ) {
-                <em>The chairman is required.</em>
-              }
-            </label>
-
-            <div class="uploads">
-              <label>
-                <span>Club logo</span>
-                <input type="file" accept="image/*" (change)="onFile($event, 'logoName')" />
-                @if (clubForm.controls.logoName.value) {
-                  <small>{{ clubForm.controls.logoName.value }}</small>
-                }
-              </label>
-
-              <label>
-                <span>CAC certificate</span>
-                <input type="file" accept="image/*,application/pdf" (change)="onFile($event, 'cacDocumentName')" />
-                @if (clubForm.controls.cacDocumentName.value) {
-                  <small>{{ clubForm.controls.cacDocumentName.value }}</small>
-                }
-              </label>
-            </div>
-
-            <button type="submit" class="btn btn--primary">Continue to review</button>
-          </form>
-        }
-
-        @if (step() === 'review') {
-          <dl class="summary">
-            <dt>Club name</dt>
-            <dd>{{ clubForm.controls.name.value }}</dd>
-            <dt>Address</dt>
-            <dd>{{ clubForm.controls.address.value }}</dd>
-            <dt>Chairman</dt>
-            <dd>{{ clubForm.controls.chairmanName.value }}</dd>
-            <dt>Logo</dt>
-            <dd>{{ clubForm.controls.logoName.value || 'Not uploaded' }}</dd>
-            <dt>CAC certificate</dt>
-            <dd>{{ clubForm.controls.cacDocumentName.value || 'Not uploaded' }}</dd>
-          </dl>
-
-          <div class="actions">
-            <button type="button" class="btn" (click)="step.set('club')">Edit details</button>
-            <button type="button" class="btn btn--primary" (click)="step.set('account')">
-              Looks correct
-            </button>
-          </div>
-        }
-
-        @if (step() === 'account') {
-          <form [formGroup]="accountForm" (ngSubmit)="finish()">
-            <div class="pair">
-              <label>
-                <span>First name</span>
-                <input type="text" formControlName="firstName" />
-              </label>
-              <label>
-                <span>Last name</span>
-                <input type="text" formControlName="lastName" />
-              </label>
-            </div>
-
-            <label>
-              <span>Email address</span>
-              <input type="email" formControlName="email" placeholder="chairman@club.org" />
-              @if (accountForm.controls.email.touched && accountForm.controls.email.invalid) {
-                <em>Enter a valid email address.</em>
-              }
-            </label>
-
-            <label>
-              <span>Phone number</span>
-              <input type="tel" formControlName="phone" placeholder="0803 000 0000" />
-              @if (accountForm.controls.phone.touched && accountForm.controls.phone.invalid) {
-                <em>A phone number is required.</em>
-              }
-            </label>
-
-            <div class="pair">
-              <label>
-                <span>Password</span>
-                <input type="password" formControlName="password" />
-                @if (
-                  accountForm.controls.password.touched && accountForm.controls.password.invalid
-                ) {
-                  <em>At least 8 characters.</em>
-                }
-              </label>
-              <label>
-                <span>Confirm password</span>
-                <input type="password" formControlName="password_confirmation" />
-              </label>
-            </div>
-
-            @if (accountForm.errors?.['passwordsMismatch'] && accountForm.touched) {
-              <em class="form-error">Passwords do not match.</em>
-            }
-
-            <div class="actions">
-              <button type="button" class="btn" (click)="step.set('review')">Back</button>
-              <button type="submit" class="btn btn--primary" [disabled]="submitting()">
-                {{ submitting() ? 'Creating…' : 'Create club account' }}
-              </button>
-            </div>
-          </form>
-        }
-      </div>
-    </section>
-  `,
+  imports: [...FORM_IMPORTS, AuthShellComponent],
+  templateUrl: './register-club.html',
   styleUrl: './register-club.scss',
 })
 export class RegisterClub {
   private readonly fb = inject(FormBuilder);
+  private readonly store = inject(Store);
   private readonly router = inject(Router);
-  private readonly clubEndpoint = inject(ClubEndpoint);
 
   protected readonly step = signal<Step>('club');
-  protected readonly submitting = signal(false);
-
-  protected readonly steps = [
-    {id: 'club', label: 'Club details'},
-    {id: 'review', label: 'Review'},
-    {id: 'account', label: 'Create account'},
-  ] as const;
 
   protected readonly clubForm = this.fb.nonNullable.group({
-    name: ['', [Validators.required]],
-    address: ['', [Validators.required]],
-    chairmanName: ['', [Validators.required]],
-    logoName: [''],
-    cacDocumentName: [''],
+    name: ['', [Validators.required, Validators.maxLength(255)]],
+    address: ['', [Validators.required, Validators.maxLength(500)]],
   });
+
+  protected readonly cacFile = signal<File | null>(null);
+  protected readonly logoFile = signal<File | null>(null);
+  protected readonly cacError = signal('');
+  protected readonly logoError = signal('');
 
   protected readonly accountForm = this.fb.nonNullable.group(
     {
@@ -203,18 +57,31 @@ export class RegisterClub {
     {validators: [passwordsMatch('password', 'password_confirmation')]},
   );
 
-  protected indexOf(step: Step): number {
-    return this.steps.findIndex((item) => item.id === step);
+  protected cancel(): void {
+    void this.router.navigateByUrl('/auth/login');
   }
 
-  protected onFile(event: Event, control: 'logoName' | 'cacDocumentName'): void {
-    const input = event.target as HTMLInputElement;
-    this.clubForm.controls[control].setValue(input.files?.[0]?.name ?? '');
+  protected selectCac(event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
+    this.cacError.set(file && file.size > CAC_MAX_BYTES ? 'The CAC certificate must be 5MB or smaller.' : '');
+    this.cacFile.set(file);
+  }
+
+  protected selectLogo(event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
+    this.logoError.set(file && file.size > LOGO_MAX_BYTES ? 'The logo must be 2MB or smaller.' : '');
+    this.logoFile.set(file);
   }
 
   protected goReview(): void {
     if (this.clubForm.invalid) {
       this.clubForm.markAllAsTouched();
+
+      return;
+    }
+
+    if (!this.cacFile()) {
+      this.cacError.set('Upload your CAC certificate to continue.');
 
       return;
     }
@@ -229,16 +96,39 @@ export class RegisterClub {
       return;
     }
 
-    const club = this.clubForm.getRawValue();
-    this.submitting.set(true);
+    const cacDocument = this.cacFile();
+    if (!cacDocument) {
+      this.step.set('club');
+      this.cacError.set('Upload your CAC certificate to continue.');
 
-    // TODO(M3): the real flow creates the User account first and uploads the
-    // logo/CAC, then posts the club; this mock returns the club immediately.
-    this.clubEndpoint
-      .register({name: club.name, address: club.address, chairmanName: club.chairmanName})
-      .subscribe(({data}) => {
-        this.submitting.set(false);
-        this.router.navigate(['/auth/otp-verify'], {queryParams: {userId: Number(data.id)}});
-      });
+      return;
+    }
+
+    const {firstName, lastName, email, phone, password, password_confirmation} =
+      this.accountForm.getRawValue();
+    const club = this.clubForm.getRawValue();
+    const holder = `${firstName.trim()} ${lastName.trim()}`.trim();
+
+    this.store.dispatch(
+      AuthActions.register({
+        payload: {
+          name: holder,
+          email: email.trim(),
+          phone: phone.trim(),
+          password,
+          password_confirmation,
+          type: 'club',
+          club: {
+            name: club.name.trim(),
+            address: club.address.trim(),
+            cacDocument,
+            logo: this.logoFile(),
+            chairmanName: holder,
+            chairmanPhone: phone.trim(),
+            chairmanAddress: club.address.trim(),
+          },
+        },
+      }),
+    );
   }
 }

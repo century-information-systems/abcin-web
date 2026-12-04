@@ -8,17 +8,8 @@
     <div class="auth-card auth-card--wide">
       <nav class="auth-tabs">
         <a class="auth-tabs__item" routerLink="/auth/login">Login</a>
-        <button type="button" class="auth-tabs__item" [class.active]="type() === 'club'" (click)="setType('club')">
-          Club Registration
-        </button>
-        <button
-          type="button"
-          class="auth-tabs__item"
-          [class.active]="type() === 'player'"
-          (click)="setType('player')"
-        >
-          Player Registration
-        </button>
+        <a class="auth-tabs__item" routerLink="/auth/register-club">Club Registration</a>
+        <span class="auth-tabs__item active">Player Registration</span>
       </nav>
 
       <h2>Create your account</h2>

@@ -22,10 +22,9 @@ export class Register implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
-  // One toggle, at the top of the page — preset from the Login page's
-  // "Register Club" / "Register Player" links (?type=club|player), and
-  // switchable in place from here without a full navigation.
-  protected readonly type = signal<'club' | 'player'>('player');
+  // Players only: club registration has its own page because the API expects
+  // the club record and CAC/logo uploads alongside the account.
+  protected readonly type = signal<'player'>('player');
 
   protected readonly form = this.fb.nonNullable.group(
     {
@@ -41,15 +40,12 @@ export class Register implements OnInit {
   );
 
   ngOnInit(): void {
-    const queryType = this.route.snapshot.queryParamMap.get('type');
-    if (queryType === 'club' || queryType === 'player') {
-      this.type.set(queryType);
+    // Old links to /auth/register?type=club still exist in bookmarks and in the
+    // M1 login page, so hand them to the M3 club form instead of failing on the
+    // club-only API rules.
+    if (this.route.snapshot.queryParamMap.get('type') === 'club') {
+      void this.router.navigateByUrl('/auth/register-club', {replaceUrl: true});
     }
-  }
-
-  protected setType(type: 'club' | 'player'): void {
-    this.type.set(type);
-    this.router.navigate([], {relativeTo: this.route, queryParams: {type}, queryParamsHandling: 'merge'});
   }
 
   protected submit(): void {

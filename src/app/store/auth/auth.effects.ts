@@ -40,7 +40,13 @@ export const register$ = createEffect(
       ofType(AuthActions.register),
       exhaustMap(({payload}) =>
         authEndpoint.register(payload).pipe(
-          map((user) => AuthActions.registerSuccess({userId: user.id})),
+          map((user) =>
+            AuthActions.registerSuccess({
+              userId: user.id,
+              email: user.email,
+              landing: payload.type === 'club' ? 'verification-sent' : 'otp',
+            }),
+          ),
           catchError((err) =>
             of(AuthActions.authFailure({message: err.error?.message ?? 'Registration failed. Please try again.'})),
           ),
@@ -54,7 +60,13 @@ export const registerSuccessRedirect$ = createEffect(
   (actions$ = inject(Actions), router = inject(Router)) =>
     actions$.pipe(
       ofType(AuthActions.registerSuccess),
-      tap(({userId}) => {
+      tap(({userId, email, landing}) => {
+        if (landing === 'verification-sent') {
+          router.navigate(['/auth/verification-sent'], {queryParams: {userId, email}});
+
+          return;
+        }
+
         router.navigate(['/auth/otp-verify'], {queryParams: {userId}});
       }),
     ),

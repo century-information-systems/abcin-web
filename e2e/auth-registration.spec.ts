@@ -1,5 +1,5 @@
 import {expect, test} from '@playwright/test';
-import {latestOtpFor, uniqueEmail} from './helpers';
+import {SAMPLE_UPLOAD, latestOtpFor, uniqueEmail, uniquePhone} from './helpers';
 
 const PASSWORD = 'Password123!';
 
@@ -14,7 +14,7 @@ test.describe('Player registration happy path', () => {
     await page.fill('input[formcontrolname="firstName"]', 'Jane');
     await page.fill('input[formcontrolname="lastName"]', 'Doe');
     await page.fill('input[formcontrolname="email"]', email);
-    await page.fill('input[formcontrolname="phone"]', '+2348012345678');
+    await page.fill('input[formcontrolname="phone"]', uniquePhone());
     await page.fill('input[formcontrolname="password"]', PASSWORD);
     await page.fill('input[formcontrolname="password_confirmation"]', PASSWORD);
     await page.screenshot({path: 'e2e/screenshots/02-register-player-filled.png', fullPage: true});
@@ -51,18 +51,30 @@ test.describe('Club registration happy path', () => {
   test('register -> otp verify -> login -> club dashboard', async ({page}) => {
     const email = uniqueEmail('e2e.club');
 
-    await page.goto('/auth/register?type=club');
-    await expect(page.locator('.auth-tabs__item.active')).toHaveText('Club Registration');
+    // Clubs register on their own page: the API needs the club record and the
+    // CAC certificate in the same multipart request as the account.
+    await page.goto('/auth/register-club');
+    await expect(page.locator('.tabs__item.is-active')).toHaveText('Club Registration');
 
-    await page.fill('input[formcontrolname="firstName"]', 'Lagos');
-    await page.fill('input[formcontrolname="lastName"]', 'Badminton Club');
-    await page.fill('input[formcontrolname="email"]', email);
-    await page.fill('input[formcontrolname="phone"]', '+2348012345679');
-    await page.fill('input[formcontrolname="password"]', PASSWORD);
-    await page.fill('input[formcontrolname="password_confirmation"]', PASSWORD);
-    await page.click('button[type="submit"]');
+    await page.getByLabel('Club Name').fill('Lagos Badminton Club');
+    await page.getByLabel('Club Address').fill('12 Marina Road, Lagos Island');
+    await page.locator('#cac-document').setInputFiles(SAMPLE_UPLOAD);
+    await page.getByRole('button', {name: 'Create Club Account'}).click();
+    await page.getByRole('button', {name: 'Next Step'}).click();
 
+    await page.getByLabel('First name').fill('Lagos');
+    await page.getByLabel('Last name').fill('Badminton Club');
+    await page.getByLabel('Email address').fill(email);
+    await page.getByLabel('Phone number').fill(uniquePhone());
+    await page.getByLabel('Password', {exact: true}).fill(PASSWORD);
+    await page.getByLabel('Confirm password').fill(PASSWORD);
+    await page.getByRole('button', {name: 'Create Club Account'}).click();
+
+    // Verification screen, then the code entry form behind it.
+    await page.waitForURL(/\/auth\/verification-sent/);
+    await page.getByRole('link', {name: /enter it now/i}).click();
     await page.waitForURL(/\/auth\/otp-verify/);
+
     const code = latestOtpFor(email);
     for (let i = 0; i < 6; i++) {
       await page.fill(`#otp-${i}`, code[i]);
@@ -75,7 +87,8 @@ test.describe('Club registration happy path', () => {
     await page.click('button:has-text("Sign in")');
 
     await page.waitForURL(/\/club/);
-    await expect(page.locator('h1')).toHaveText('Club Portal');
+    // The M3 dashboard heads itself with the club that just registered.
+    await expect(page.locator('h1')).toHaveText('Lagos Badminton Club');
     await page.screenshot({path: 'e2e/screenshots/08-club-dashboard.png', fullPage: true});
   });
 });
@@ -88,7 +101,7 @@ test.describe('Error paths surface a visible toast', () => {
     await page.fill('input[formcontrolname="firstName"]', 'Jane');
     await page.fill('input[formcontrolname="lastName"]', 'Doe');
     await page.fill('input[formcontrolname="email"]', email);
-    await page.fill('input[formcontrolname="phone"]', '+2348012345680');
+    await page.fill('input[formcontrolname="phone"]', uniquePhone());
     await page.fill('input[formcontrolname="password"]', PASSWORD);
     await page.fill('input[formcontrolname="password_confirmation"]', PASSWORD);
     await page.click('button[type="submit"]');
@@ -105,13 +118,16 @@ test.describe('Error paths surface a visible toast', () => {
 
   test('duplicate email on register shows an error toast', async ({page}) => {
     const email = uniqueEmail('e2e.dupe');
+    // Both attempts submit identical details, so this has to stay stable across
+    // the two calls — the API should reject the second on the duplicate email.
+    const phone = uniquePhone();
 
     const registerOnce = async () => {
       await page.goto('/auth/register?type=player');
       await page.fill('input[formcontrolname="firstName"]', 'Jane');
       await page.fill('input[formcontrolname="lastName"]', 'Doe');
       await page.fill('input[formcontrolname="email"]', email);
-      await page.fill('input[formcontrolname="phone"]', '+2348012345681');
+      await page.fill('input[formcontrolname="phone"]', phone);
       await page.fill('input[formcontrolname="password"]', PASSWORD);
       await page.fill('input[formcontrolname="password_confirmation"]', PASSWORD);
       await page.click('button[type="submit"]');
@@ -133,7 +149,7 @@ test.describe('Error paths surface a visible toast', () => {
     await page.fill('input[formcontrolname="firstName"]', 'Jane');
     await page.fill('input[formcontrolname="lastName"]', 'Doe');
     await page.fill('input[formcontrolname="email"]', email);
-    await page.fill('input[formcontrolname="phone"]', '+2348012345682');
+    await page.fill('input[formcontrolname="phone"]', uniquePhone());
     await page.fill('input[formcontrolname="password"]', PASSWORD);
     await page.fill('input[formcontrolname="password_confirmation"]', PASSWORD);
     await page.click('button[type="submit"]');
@@ -159,7 +175,7 @@ test.describe('Error paths surface a visible toast', () => {
     await page.fill('input[formcontrolname="firstName"]', 'Jane');
     await page.fill('input[formcontrolname="lastName"]', 'Doe');
     await page.fill('input[formcontrolname="email"]', uniqueEmail('e2e.mismatch'));
-    await page.fill('input[formcontrolname="phone"]', '+2348012345683');
+    await page.fill('input[formcontrolname="phone"]', uniquePhone());
     await page.fill('input[formcontrolname="password"]', PASSWORD);
     await page.fill('input[formcontrolname="password_confirmation"]', 'SomethingElse123!');
     await page.locator('input[formcontrolname="password_confirmation"]').blur();
