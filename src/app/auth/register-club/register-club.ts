@@ -1,11 +1,12 @@
-import {Component, inject, signal} from '@angular/core';
+import {Component, Signal, effect, inject, signal} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {FormBuilder, Validators} from '@angular/forms';
 import {Router} from '@angular/router';
 import {Store} from '@ngrx/store';
-import {FORM_IMPORTS} from '../../shared/shared-imports';
+import {FORM_IMPORTS, NAV_IMPORTS} from '../../shared/shared-imports';
 import {passwordsMatch} from '../../shared/validators/password-match.validator';
 import {AuthActions} from '../../store/auth/auth.actions';
-import {AuthShellComponent} from '../auth-shell/auth-shell';
+import {selectAuthErrors} from '../../store/auth/auth.reducer';
 
 type Step = 'club' | 'review' | 'account';
 
@@ -24,7 +25,7 @@ const LOGO_MAX_BYTES = 2 * 1024 * 1024;
 @Component({
   selector: 'app-register-club',
   standalone: true,
-  imports: [...FORM_IMPORTS, AuthShellComponent],
+  imports: [...FORM_IMPORTS, ...NAV_IMPORTS],
   templateUrl: './register-club.html',
   styleUrl: './register-club.scss',
 })
@@ -34,6 +35,15 @@ export class RegisterClub {
   private readonly router = inject(Router);
 
   protected readonly step = signal<Step>('club');
+
+  /** 422 field bag from the API — errors.cac_document, errors.logo, errors.email… */
+  private readonly serverErrors: Signal<Record<string, string[]>> = toSignal(
+    this.store.select(selectAuthErrors),
+    {initialValue: {}},
+  );
+
+  /** Hidden again as soon as the user edits that field or picks a new file. */
+  private readonly showServerErrors = signal(true);
 
   protected readonly clubForm = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(255)]],
@@ -57,20 +67,43 @@ export class RegisterClub {
     {validators: [passwordsMatch('password', 'password_confirmation')]},
   );
 
+  constructor() {
+    // A rejected upload belongs to step one, so jump back there to show it.
+    effect(() => {
+      const errors = this.serverErrors();
+
+      if (errors['cac_document'] || errors['logo']) {
+        this.showServerErrors.set(true);
+        this.step.set('club');
+      }
+    });
+  }
+
   protected cancel(): void {
     void this.router.navigateByUrl('/auth/login');
   }
 
   protected selectCac(event: Event): void {
     const file = (event.target as HTMLInputElement).files?.[0] ?? null;
+    this.showServerErrors.set(false);
     this.cacError.set(file && file.size > CAC_MAX_BYTES ? 'The CAC certificate must be 5MB or smaller.' : '');
     this.cacFile.set(file);
   }
 
   protected selectLogo(event: Event): void {
     const file = (event.target as HTMLInputElement).files?.[0] ?? null;
+    this.showServerErrors.set(false);
     this.logoError.set(file && file.size > LOGO_MAX_BYTES ? 'The logo must be 2MB or smaller.' : '');
     this.logoFile.set(file);
+  }
+
+  /** The API's message for a field, suppressed once the user edits that field. */
+  protected serverError(field: string): string {
+    return this.showServerErrors() ? (this.serverErrors()[field]?.[0] ?? '') : '';
+  }
+
+  protected clearServerErrors(): void {
+    this.showServerErrors.set(false);
   }
 
   protected goReview(): void {

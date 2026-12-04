@@ -1,14 +1,14 @@
 // Matches the Century Laravel conventions response envelope used by every
-// ABCIN API endpoint: {success, message, data?, meta?}.
+// ABCIN API endpoint: {success, message, data?}. Paginated endpoints add
+// `meta` alongside the page of items.
 export interface ApiEnvelope<T> {
   success: boolean;
   message?: string;
   data?: T;
-  meta?: ApiMeta;
+  meta?: PaginationMeta;
 }
 
-/** Pagination info alongside a paginated `data` array. */
-export interface ApiMeta {
+export interface PaginationMeta {
   current_page: number;
   per_page: number;
   total: number;

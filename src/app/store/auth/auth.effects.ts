@@ -48,7 +48,12 @@ export const register$ = createEffect(
             }),
           ),
           catchError((err) =>
-            of(AuthActions.authFailure({message: err.error?.message ?? 'Registration failed. Please try again.'})),
+            of(
+              AuthActions.authFailure({
+                message: err.error?.message ?? 'Registration failed. Please try again.',
+                errors: err.error?.errors,
+              }),
+            ),
           ),
         ),
       ),

@@ -24,8 +24,10 @@ export const AuthActions = createActionGroup({
     'Verify Otp': props<{payload: VerifyOtpRequest}>(),
     'Verify Otp Success': emptyProps(),
 
-    // Shared failure path for login/register/verify
-    'Auth Failure': props<{message: string}>(),
+    // Shared failure path for login/register/verify. `errors` is the 422 field
+    // bag (errors.cac_document, errors.logo, …) so forms can render the server's
+    // message against the input that caused it.
+    'Auth Failure': props<{message: string; errors?: Record<string, string[]>}>(),
 
     Logout: emptyProps(),
   },
