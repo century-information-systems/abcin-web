@@ -17,14 +17,14 @@ export class AuthEndpoint {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiBaseUrl}/auth`;
 
-  register(payload: RegisterRequest): Observable<UserResource> {
+  register(payload: RegisterRequest): Observable<{user: UserResource; devOtp?: string}> {
     // Club registration carries the CAC certificate and logo, so the whole
     // payload has to go as multipart instead of JSON.
     const body = payload.club ? this.toFormData(payload) : payload;
 
     return this.http
       .post<ApiEnvelope<UserResource>>(`${this.baseUrl}/register`, body)
-      .pipe(map((res) => res.data!));
+      .pipe(map((res) => ({user: res.data!, devOtp: res.dev_otp})));
   }
 
   /**
@@ -75,10 +75,10 @@ export class AuthEndpoint {
       .pipe(map((res) => res.data!));
   }
 
-  resendOtp(userId: number): Observable<void> {
+  resendOtp(userId: number): Observable<{devOtp?: string}> {
     return this.http
       .post<ApiEnvelope<null>>(`${this.baseUrl}/otp/resend`, {user_id: userId})
-      .pipe(map(() => undefined));
+      .pipe(map((res) => ({devOtp: res.dev_otp})));
   }
 
   me(): Observable<MeResponseData> {

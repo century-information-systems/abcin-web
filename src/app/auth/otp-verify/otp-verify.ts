@@ -27,8 +27,10 @@ export class OtpVerify implements OnInit, OnDestroy {
   private intervalId?: ReturnType<typeof setInterval>;
 
   ngOnInit(): void {
-    const userId = Number(this.route.snapshot.queryParamMap.get('userId'));
+    const params = this.route.snapshot.queryParamMap;
+    const userId = Number(params.get('userId'));
     this.userId.set(Number.isFinite(userId) && userId > 0 ? userId : null);
+    this.prefillDevOtp(params.get('devOtp'));
     this.startCountdown();
   }
 
@@ -70,12 +72,20 @@ export class OtpVerify implements OnInit, OnDestroy {
     }
 
     this.authEndpoint.resendOtp(userId).subscribe({
-      next: () => {
+      next: ({devOtp}) => {
         this.store.dispatch(NotificationActions.show({level: 'success', message: 'A new code has been sent.'}));
         this.secondsLeft.set(RESEND_COOLDOWN_SECONDS);
         this.startCountdown();
+        this.prefillDevOtp(devOtp);
       },
     });
+  }
+
+  /** Local dev only — see AuthService::devOtpCodeFor on the API. */
+  private prefillDevOtp(code: string | null | undefined): void {
+    if (code?.length === 6) {
+      this.digits.set(code.split(''));
+    }
   }
 
   private startCountdown(): void {

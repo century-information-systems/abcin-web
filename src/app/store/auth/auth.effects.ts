@@ -40,11 +40,12 @@ export const register$ = createEffect(
       ofType(AuthActions.register),
       exhaustMap(({payload}) =>
         authEndpoint.register(payload).pipe(
-          map((user) =>
+          map(({user, devOtp}) =>
             AuthActions.registerSuccess({
               userId: user.id,
               email: user.email,
               landing: payload.type === 'club' ? 'verification-sent' : 'otp',
+              devOtp,
             }),
           ),
           catchError((err) =>
@@ -65,14 +66,14 @@ export const registerSuccessRedirect$ = createEffect(
   (actions$ = inject(Actions), router = inject(Router)) =>
     actions$.pipe(
       ofType(AuthActions.registerSuccess),
-      tap(({userId, email, landing}) => {
+      tap(({userId, email, landing, devOtp}) => {
         if (landing === 'verification-sent') {
-          router.navigate(['/auth/verification-sent'], {queryParams: {userId, email}});
+          router.navigate(['/auth/verification-sent'], {queryParams: {userId, email, devOtp}});
 
           return;
         }
 
-        router.navigate(['/auth/otp-verify'], {queryParams: {userId}});
+        router.navigate(['/auth/otp-verify'], {queryParams: {userId, devOtp}});
       }),
     ),
   {functional: true, dispatch: false},

@@ -28,6 +28,9 @@ export class VerificationSent implements OnInit, OnDestroy {
   protected readonly userId = signal<number | null>(null);
   protected readonly email = signal('');
   protected readonly secondsLeft = signal(RESEND_COOLDOWN_SECONDS);
+  // Local dev only — see AuthService::devOtpCodeFor on the API. Carried
+  // into the "enter it now" link's queryParams so otp-verify can prefill it.
+  protected readonly devOtp = signal<string | null>(null);
 
   private intervalId?: ReturnType<typeof setInterval>;
 
@@ -36,6 +39,7 @@ export class VerificationSent implements OnInit, OnDestroy {
     const userId = Number(params.get('userId'));
     this.userId.set(Number.isFinite(userId) && userId > 0 ? userId : null);
     this.email.set(params.get('email') ?? '');
+    this.devOtp.set(params.get('devOtp'));
     this.startCountdown();
   }
 
@@ -50,12 +54,15 @@ export class VerificationSent implements OnInit, OnDestroy {
     }
 
     this.authEndpoint.resendOtp(userId).subscribe({
-      next: () => {
+      next: ({devOtp}) => {
         this.store.dispatch(
           NotificationActions.show({level: 'success', message: 'A new code has been sent.'}),
         );
         this.secondsLeft.set(RESEND_COOLDOWN_SECONDS);
         this.startCountdown();
+        if (devOtp) {
+          this.devOtp.set(devOtp);
+        }
       },
     });
   }

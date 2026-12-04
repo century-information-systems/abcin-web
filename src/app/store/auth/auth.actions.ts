@@ -18,6 +18,8 @@ export const AuthActions = createActionGroup({
       userId: number;
       email: string;
       landing: 'otp' | 'verification-sent';
+      // Local dev only — see AuthService::devOtpCodeFor on the API.
+      devOtp?: string;
     }>(),
 
     // OTP
