@@ -1,4 +1,4 @@
-import {Component, inject, OnInit} from '@angular/core';
+import {Component, inject, OnInit, signal} from '@angular/core';
 import {NewsArticleResource} from '../../api/models/news.model';
 import {NewsEndpoint} from '../../api/endpoints/news.endpoint';
 import {NAV_IMPORTS} from '../../shared/shared-imports';
@@ -12,7 +12,7 @@ import {NAV_IMPORTS} from '../../shared/shared-imports';
       <p class="eyebrow">ABCIN News</p>
       <h1>All News</h1>
       <div class="news-grid">
-        @for (story of stories; track story.slug) {
+        @for (story of stories(); track story.slug) {
           <article>
             <div class="image">
               @if (story.coverImageUrl; as coverImageUrl) {
@@ -44,9 +44,12 @@ import {NAV_IMPORTS} from '../../shared/shared-imports';
 })
 export class AllNewsComponent implements OnInit {
   private readonly newsEndpoint = inject(NewsEndpoint);
-  protected stories: NewsArticleResource[] = [];
+  // A signal, not a plain field: this app runs zoneless, so a plain field
+  // mutated from an async HTTP subscribe never triggers a re-render — only
+  // a signal write does.
+  protected readonly stories = signal<NewsArticleResource[]>([]);
 
   ngOnInit(): void {
-    this.newsEndpoint.list().subscribe((response) => (this.stories = response.data));
+    this.newsEndpoint.list().subscribe((response) => this.stories.set(response.data));
   }
 }

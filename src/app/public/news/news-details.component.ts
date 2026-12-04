@@ -1,4 +1,4 @@
-import {Component, inject, OnInit} from '@angular/core';
+import {Component, inject, OnInit, signal} from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
 import {NewsArticleResource} from '../../api/models/news.model';
 import {NewsEndpoint} from '../../api/endpoints/news.endpoint';
@@ -9,15 +9,15 @@ import {NAV_IMPORTS} from '../../shared/shared-imports';
   selector: 'app-news-detail',
   imports: [...NAV_IMPORTS],
   template: `
-    @if (article) {
+    @if (article(); as story) {
       <article class="detail">
         <a routerLink="/news">← All news</a>
-        <p class="eyebrow">{{ article.category }} · {{ article.publishedAt }}</p>
-        <h1>{{ article.title }}</h1>
-        <p class="summary">{{ article.summary }}</p>
-        <p class="content">{{ article.content }}</p>
+        <p class="eyebrow">{{ story.category }} · {{ story.publishedAt }}</p>
+        <h1>{{ story.title }}</h1>
+        <p class="summary">{{ story.summary }}</p>
+        <p class="content">{{ story.content }}</p>
       </article>
-    } @else {
+    } @else if (article() === null) {
       <article class="detail">
         <a routerLink="/news">← All news</a>
         <h1>Story not found</h1>
@@ -37,10 +37,13 @@ import {NAV_IMPORTS} from '../../shared/shared-imports';
 export class NewsDetailsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly newsEndpoint = inject(NewsEndpoint);
-  protected article: NewsArticleResource | null = null;
+  // undefined = still loading, null = confirmed not found, else the article.
+  // A signal, not a plain field: this app runs zoneless, so a plain field
+  // mutated from an async HTTP subscribe never triggers a re-render.
+  protected readonly article = signal<NewsArticleResource | null | undefined>(undefined);
 
   ngOnInit(): void {
     const slug = this.route.snapshot.paramMap.get('slug') ?? '';
-    this.newsEndpoint.details(slug).subscribe((response) => (this.article = response.data));
+    this.newsEndpoint.details(slug).subscribe((response) => this.article.set(response.data));
   }
 }

@@ -1,0 +1,99 @@
+<div class="news-manager">
+  @if (view() === 'list') {
+    <header class="news-manager__header">
+      <div>
+        <h1>News</h1>
+        <p>Drafts and published stories for the public site.</p>
+      </div>
+      <button type="button" class="btn-primary" (click)="startCreate()">New Article</button>
+    </header>
+
+    <div class="filters">
+      <button type="button" [class.active]="statusFilter() === ''" (click)="setStatusFilter('')">All</button>
+      <button type="button" [class.active]="statusFilter() === 'draft'" (click)="setStatusFilter('draft')">
+        Draft
+      </button>
+      <button type="button" [class.active]="statusFilter() === 'published'" (click)="setStatusFilter('published')">
+        Published
+      </button>
+    </div>
+
+    @if (loading()) {
+      <p class="empty-state">Loading…</p>
+    } @else if (articles().length === 0) {
+      <p class="empty-state">No articles yet. Create the first one.</p>
+    } @else {
+      <table class="news-table">
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Category</th>
+            <th>Status</th>
+            <th>Published</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (article of articles(); track article.id) {
+            <tr>
+              <td>{{ article.title }}</td>
+              <td>{{ article.category || '—' }}</td>
+              <td><span class="status-pill" [class]="'status-pill--' + article.status">{{ article.status }}</span></td>
+              <td>{{ article.publishedAt ? (article.publishedAt | date: 'd MMM y') : '—' }}</td>
+              <td class="actions">
+                @if (confirmingDeleteId() === article.id) {
+                  <span class="confirm-delete">
+                    Delete this article?
+                    <button type="button" class="link-button link-button--danger" (click)="confirmRemove(article)">
+                      Yes, delete
+                    </button>
+                    <button type="button" class="link-button" (click)="cancelRemove()">Cancel</button>
+                  </span>
+                } @else {
+                  <button type="button" class="link-button" (click)="startEdit(article)">Edit</button>
+                  <button type="button" class="link-button" (click)="togglePublish(article)">
+                    {{ article.status === 'published' ? 'Unpublish' : 'Publish' }}
+                  </button>
+                  <button type="button" class="link-button link-button--danger" (click)="askRemove(article)">
+                    Delete
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  } @else {
+    <header class="news-manager__header">
+      <h1>{{ editingId() ? 'Edit Article' : 'New Article' }}</h1>
+    </header>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="news-form">
+      <label>
+        Title <span class="required">*</span>
+        <input type="text" formControlName="title" placeholder="Article title" />
+      </label>
+
+      <label>
+        Category
+        <input type="text" formControlName="category" placeholder="e.g. Tournament, Rankings" />
+      </label>
+
+      <label>
+        Cover Image
+        <input type="file" accept="image/*" (change)="onCoverImageSelected($event)" />
+      </label>
+
+      <label>
+        Body <span class="required">*</span>
+        <textarea formControlName="body" rows="10" placeholder="Write the story…"></textarea>
+      </label>
+
+      <div class="form-actions">
+        <button type="button" class="btn-secondary" (click)="cancelEdit()">Cancel</button>
+        <button type="submit" class="btn-primary">Save</button>
+      </div>
+    </form>
+  }
+</div>

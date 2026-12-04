@@ -1,4 +1,4 @@
-import {Component, inject, OnInit} from '@angular/core';
+import {Component, inject, OnInit, signal} from '@angular/core';
 import {NewsArticleResource} from '../../api/models/news.model';
 import {TournamentResource} from '../../api/models/tournament.model';
 import {NewsEndpoint} from '../../api/endpoints/news.endpoint';
@@ -48,7 +48,7 @@ import {TournamentsGridComponent} from './tournaments-grid.component';
       </div>
     </section>
 
-    <app-latest-stories id="news" [stories]="stories" />
+    <app-latest-stories id="news" [stories]="stories()" />
 
     <app-live-scores [matches]="matchCards" />
 
@@ -70,7 +70,12 @@ export class LandingPageComponent implements OnInit {
   private readonly newsEndpoint = inject(NewsEndpoint);
   private readonly tournamentEndpoint = inject(TournamentEndpoint);
 
-  protected stories: NewsArticleResource[] = [];
+  // `stories` is a signal, not a plain field: this app runs zoneless, so a
+  // plain field mutated from an async HTTP subscribe never triggers a
+  // re-render — only a signal write does. `tournaments`/`activeTournamentIndex`
+  // don't need this yet since TournamentEndpoint is still a synchronous mock
+  // (M10 will need the same fix once it becomes a real HTTP call).
+  protected readonly stories = signal<NewsArticleResource[]>([]);
   protected tournaments: TournamentResource[] = [];
   protected activeTournamentIndex = 0;
 
@@ -79,9 +84,7 @@ export class LandingPageComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.newsEndpoint.list().subscribe((response) => {
-      this.stories = response.data;
-    });
+    this.newsEndpoint.list().subscribe((response) => this.stories.set(response.data));
     this.tournamentEndpoint.list().subscribe((response) => {
       this.tournaments = response.data;
       this.activeTournamentIndex = 0;
