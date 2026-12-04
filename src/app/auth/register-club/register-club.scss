@@ -1,197 +1,47 @@
-/* Colours sampled from the M3 registration comps: #059669 brand, #eff6ff note,
-   #f9fafb review panel. Sizes follow the comp's 620px card. */
+// Same chrome as Login/Register (shell, card, tabs, fields, buttons) — see
+// shared/auth-shell.scss. Everything below is only what this wizard needs
+// that the other auth pages don't: a photo on the hero panel, file upload
+// tiles, the review step's summary grid, and the inline note banner.
+@use '../../shared/auth-shell';
 
-/* ---------- Left panel: the pitch ---------- */
-.hero {
-  position: relative;
-  z-index: 1;
-  max-width: 470px;
-}
-
-.hero h1 {
-  margin: 0 0 12px;
-  font-size: clamp(2rem, 3vw, 2.7rem);
-  font-weight: 800;
-  letter-spacing: -0.025em;
-  line-height: 1.1;
-}
-
-.hero__sub {
-  margin: 0 0 38px;
-  color: #d1d5db;
-  font-size: clamp(0.92rem, 1.1vw, 1rem);
-  line-height: 1.55;
-}
-
-.hero__cards {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.hero__card {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  padding: 18px 20px;
-  border: 1px solid rgb(255 255 255 / 14%);
-  border-radius: 12px;
-  background: rgb(255 255 255 / 8%);
-  backdrop-filter: blur(8px);
-}
-
-.hero__icon {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: rgb(255 255 255 / 12%);
-  color: #a7f3d0;
-}
-
-.hero__card strong {
-  display: block;
-  font-size: 0.95rem;
-  font-weight: 700;
-}
-
-.hero__card span {
-  display: block;
-  margin-top: 4px;
-  color: #cbd5e1;
-  font-size: 0.82rem;
-  line-height: 1.45;
-}
-
-/* ---------- Right panel: heading + card ---------- */
-.head {
-  width: 100%;
-  max-width: 620px;
-  margin: 6px 0 22px;
-  text-align: center;
-}
-
-.head h2 {
-  margin: 0 0 6px;
-  color: #111827;
-  font-size: var(--abcin-font-size-xl);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-
-.head p {
-  margin: 0;
-  color: #6b7280;
-  font-size: 0.92rem;
-}
-
-.card {
-  width: 100%;
-  max-width: 620px;
-  padding: 28px 30px 30px;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow:
-    0 1px 2px rgb(16 24 40 / 5%),
-    0 14px 40px rgb(16 24 40 / 7%);
-}
-
-.card__title {
-  margin: 0 0 20px;
-  color: #111827;
-  font-size: 1.12rem;
-  font-weight: 700;
-}
-
-.card__sub {
-  margin: -12px 0 20px;
-  color: #6b7280;
-  font-size: 0.9rem;
-  line-height: 1.5;
-}
-
-/* ---------- Fields ---------- */
-form {
-  display: block;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  margin-bottom: 18px;
-}
-
-.field > label {
-  color: #374151;
-  font-size: 0.84rem;
-  font-weight: 600;
-}
-
-/* Required markers are CSS pseudo-content so they stay out of the label's text,
-   which is what Playwright's getByLabel() matches on. */
-.field > label::after {
-  color: #dc2626;
+// Required markers are CSS pseudo-content, not DOM text, so the field's
+// accessible name stays exactly "Password" rather than "Password *" — the
+// existing Playwright spec matches labels with getByLabel(..., {exact: true}).
+.label-text--required::after {
   content: ' *';
+  color: var(--abcin-status-danger);
   font-weight: 400;
 }
 
-input[type='text'],
-input[type='email'],
-input[type='tel'],
-input[type='password'] {
-  height: 48px;
-  padding: 0 14px;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-  background: #fff;
-  color: #111827;
-  font: inherit;
-  font-size: 0.92rem;
+// ---------- Hero: same dark panel as Login/Register, with a photo ----------
+
+.auth-shell__hero--photo {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -10px;
+    background-image:
+      linear-gradient(180deg, rgb(17 24 39 / 55%) 0%, rgb(17 24 39 / 88%) 100%),
+      url('/images/news/all-stars-mixed-doubles-veterans.jpg');
+    background-position: center;
+    background-size: cover;
+    filter: blur(4px);
+    z-index: -1;
+  }
 }
 
-input::placeholder {
-  color: #9ca3af;
-}
-
-input:focus {
-  border-color: #059669;
-  outline: 2px solid rgb(5 150 105 / 16%);
-}
-
-.pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 16px;
-}
-
-.err {
-  color: #b91c1c;
-  font-size: 0.76rem;
-  font-style: normal;
-  font-weight: 600;
-}
-
-/* ---------- Upload tiles ---------- */
-.uploads {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  margin: 4px 0 18px;
-}
+// ---------- Upload tiles ----------
 
 .upload {
   display: flex;
   flex-direction: column;
-  gap: 7px;
-}
-
-.upload > label {
-  color: #374151;
-  font-size: 0.84rem;
-  font-weight: 600;
+  gap: 0.375rem;
+  flex: 1;
+  min-width: 0;
 }
 
 .upload__box {
@@ -199,35 +49,32 @@ input:focus {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 22px 16px;
+  gap: 0.4rem;
+  padding: 1.1rem 0.75rem;
   border: 1.5px dashed #d1d5db;
-  border-radius: 10px;
-  background: #f9fafb;
+  border-radius: var(--abcin-radius-sm);
+  background: var(--abcin-panel);
   color: #9ca3af;
   text-align: center;
   cursor: pointer;
-  transition:
-    border-color 0.15s ease,
-    background 0.15s ease,
-    color 0.15s ease;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    border-color: var(--abcin-brand);
+    background: #f0fdf4;
+    color: var(--abcin-brand);
+  }
+
+  &.has-file {
+    border-color: #a7f3d0;
+    border-style: solid;
+    background: #f0fdf4;
+    color: #047857;
+  }
 }
 
-.upload__box:hover {
-  border-color: #059669;
-  background: #f0fdf4;
-  color: #059669;
-}
-
-.upload__box.has-file {
-  border-color: #a7f3d0;
-  border-style: solid;
-  background: #f0fdf4;
-  color: #047857;
-}
-
-/* The native control is stretched invisibly over the tile so the whole box is
-   clickable while the copy stays ours. */
+// The native control is stretched invisibly over the tile so the whole box
+// is clickable while the copy stays ours.
 .upload__input {
   position: absolute;
   inset: 0;
@@ -255,135 +102,90 @@ input:focus {
   font-size: 0.72rem;
 }
 
-/* ---------- Note ---------- */
+// ---------- Note banner ----------
+
 .note {
-  margin: 4px 0 0;
-  padding: 12px 16px;
-  border-radius: 8px;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: var(--abcin-radius-sm);
   background: #eff6ff;
   color: #1d4ed8;
-  font-size: 0.84rem;
+  font-size: var(--abcin-font-size-sm);
   line-height: 1.5;
+
+  strong {
+    font-weight: 700;
+  }
 }
 
-.note strong {
-  font-weight: 700;
+// ---------- Step actions ----------
+
+// Unlike .button-row's two-equal-secondary-buttons case (Login's "Register
+// Club"/"Register Player"), each wizard step pairs a narrow secondary
+// action with a primary that should fill the rest of the row.
+.button-row {
+  .btn-primary {
+    flex: 1;
+  }
+
+  // .btn-secondary's base rule sets width: 100%, which — combined with a
+  // flex-basis of auto — wins out over flex-grow/shrink and makes it fill
+  // the row instead of the primary button. Reset the width explicitly.
+  .btn-secondary {
+    flex: 0 0 auto;
+    width: auto;
+  }
 }
 
-/* ---------- Buttons ---------- */
-.actions {
-  display: flex;
-  gap: 12px;
-  width: 100%;
-  max-width: 620px;
-  margin-top: 20px;
+@media (max-width: 640px) {
+  .button-row {
+    flex-direction: column-reverse;
+
+    .btn-secondary {
+      width: 100%;
+    }
+  }
 }
 
-.actions--inside {
-  margin-top: 22px;
-}
+// ---------- Review step ----------
 
-.btn {
-  height: 48px;
-  padding: 0 22px;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-  background: #fff;
-  color: #374151;
-  font: inherit;
-  font-size: 0.92rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
-}
-
-.btn:hover {
-  border-color: #9ca3af;
-  background: #f9fafb;
-}
-
-.btn--primary {
-  flex: 1;
-  border-color: #059669;
-  background: #059669;
-  color: #fff;
-}
-
-.btn--primary:hover {
-  border-color: #047857;
-  background: #047857;
-  color: #fff;
-}
-
-.btn--primary:disabled {
-  border-color: #d1d5db;
-  background: #d1d5db;
-  cursor: not-allowed;
-}
-
-/* Cancel reads as the secondary action of the pair, so it takes only its own
-   width while the primary fills the rest of the row. */
-.actions:not(.actions--inside) > .btn {
-  flex: 0 0 30%;
-}
-
-/* ---------- Review ---------- */
 .review {
-  padding: 20px;
-  border-radius: 10px;
-  background: #f9fafb;
+  padding: 1.25rem;
+  border-radius: var(--abcin-radius-sm);
+  background: var(--abcin-panel);
 }
 
 .review__title {
-  margin: 0 0 16px;
-  color: #111827;
-  font-size: 0.92rem;
+  margin: 0 0 1rem;
+  color: var(--abcin-bg);
+  font-size: var(--abcin-font-size-sm);
   font-weight: 700;
 }
 
 .review__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px 20px;
+  gap: 1.1rem 1.25rem;
   margin: 0;
-}
 
-.review__grid dt {
-  margin-bottom: 4px;
-  color: #6b7280;
-  font-size: 0.76rem;
-  font-weight: 600;
-}
+  dt {
+    margin-bottom: 0.25rem;
+    color: var(--abcin-bg-light);
+    font-size: 0.76rem;
+    font-weight: 600;
+  }
 
-.review__grid dd {
-  margin: 0;
-  color: #111827;
-  font-size: 0.9rem;
-  font-weight: 600;
-  overflow-wrap: anywhere;
+  dd {
+    margin: 0;
+    color: var(--abcin-bg);
+    font-size: 0.9rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
 }
 
 @media (max-width: 640px) {
-  .card {
-    padding: 22px 20px 24px;
-  }
-
-  .pair,
-  .uploads,
   .review__grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .actions {
-    flex-direction: column-reverse;
-    gap: 10px;
-  }
-
-  .actions > .btn {
-    flex: none;
-    width: 100%;
   }
 }

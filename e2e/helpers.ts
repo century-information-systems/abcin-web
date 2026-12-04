@@ -17,21 +17,38 @@ function escapeForRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+function sleepSync(ms: number): void {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
 export function latestOtpFor(email: string): string {
-  const log = readFileSync(LOG_FILE, 'utf8');
-  // The M3 mail is a Markdown template, so allow a generous window between the
-  // To:/Subject: headers and the code itself.
+  // resources/views/emails/otp.blade.php renders the code inside a
+  // `mail::panel` <div style="font-size: 28px; ..."> — not an <h1> (that tag
+  // is just the email's static "Verify your ABCIN account" heading). Match
+  // on the panel's distinctive font-size instead.
   const pattern = new RegExp(
-    `To: ${escapeForRegex(email)}\\s*\\r?\\nSubject: Your ABCIN verification code[\\s\\S]{0,3000}?<h1>(\\d{6})</h1>`,
+    `To: ${escapeForRegex(email)}\\s*\\r?\\nSubject: Your ABCIN verification code[\\s\\S]{0,20000}?font-size: 28px[\\s\\S]{0,200}?(\\d{6})`,
     'g',
   );
-  const matches = [...log.matchAll(pattern)];
 
-  if (matches.length === 0) {
-    throw new Error(`No OTP found for ${email} — check the backend created the user and sent one.`);
+  // OtpMail is queued (App\Mail\OtpMail implements ShouldQueue), so there's
+  // a real gap between the register/login call returning and the mail
+  // actually landing in the log — a queue worker has to pick the job up
+  // first. Poll instead of reading once, up to 5s total.
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const log = readFileSync(LOG_FILE, 'utf8');
+    const matches = [...log.matchAll(pattern)];
+
+    if (matches.length > 0) {
+      return matches[matches.length - 1][1];
+    }
+
+    sleepSync(250);
   }
 
-  return matches[matches.length - 1][1];
+  throw new Error(
+    `No OTP found for ${email} after waiting 5s — check the backend created the user, sent one, and a queue worker (php artisan queue:work) is running.`,
+  );
 }
 
 /**

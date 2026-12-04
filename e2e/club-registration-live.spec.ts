@@ -12,19 +12,40 @@ import {SAMPLE_UPLOAD, uniqueEmail, uniquePhone} from './helpers';
  */
 const LOG_FILE = join(__dirname, '..', '..', 'abcin-api', 'storage', 'logs', 'laravel.log');
 
+function sleepSync(ms: number): void {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
 /**
  * Reads the OTP out of the slice of the mail log written after `offset`, so a
  * code mailed by a test running in parallel can never be picked up.
+ *
+ * OtpMail is queued, so there's a real gap between the form submitting and
+ * the mail actually landing in the log once a queue worker picks the job
+ * up — poll instead of reading once, up to 5s total.
  */
 function otpCodeWrittenAfter(offset: number): string {
-  const chunk = readFileSync(LOG_FILE, 'utf8').slice(offset);
-  const matches = [...chunk.matchAll(/verification code is:<\/p>[\s\S]{0,80}?<h1>(\d{6})<\/h1>/g)];
+  // resources/views/emails/otp.blade.php renders the code inside a
+  // `mail::panel` <div style="font-size: 28px; ..."> — not an <h1> (that's
+  // just the email's static "Verify your ABCIN account" heading), and the
+  // intro text reads "Enter this code to verify your account:", not
+  // "verification code is:".
+  const pattern = /font-size: 28px[\s\S]{0,200}?(\d{6})/g;
 
-  if (matches.length === 0) {
-    throw new Error('No OTP code was written to the mail log after submitting the form');
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const chunk = readFileSync(LOG_FILE, 'utf8').slice(offset);
+    const matches = [...chunk.matchAll(pattern)];
+
+    if (matches.length > 0) {
+      return matches[matches.length - 1][1];
+    }
+
+    sleepSync(250);
   }
 
-  return matches[matches.length - 1][1];
+  throw new Error(
+    'No OTP code was written to the mail log after submitting the form (waited 5s) — check a queue worker (php artisan queue:work) is running.',
+  );
 }
 
 test('club registration creates a real club account and verifies the emailed OTP', async ({
@@ -98,9 +119,9 @@ test('a CAC certificate the API rejects is reported on the field', async ({page}
   await page.getByRole('button', {name: 'Create Club Account'}).click();
 
   // 422 → the server's message lands on the upload, and the wizard reopens step one.
-  // Scoped to em.err: the same text also appears in the failure toast.
+  // Scoped to .field-error: the same text also appears in the failure toast.
   await expect(
-    page.locator('em.err', {hasText: 'The CAC certificate must be a PDF, JPG or PNG file.'}),
+    page.locator('.field-error', {hasText: 'The CAC certificate must be a PDF, JPG or PNG file.'}),
   ).toBeVisible({timeout: 30_000});
   await expect(page.getByLabel('Club Name')).toBeVisible();
   await page.screenshot({path: 'e2e/screenshots/22-cac-rejected.png', fullPage: true});

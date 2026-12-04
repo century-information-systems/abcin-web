@@ -1,11 +1,11 @@
-<app-auth-shell active="club">
-  <div class="hero" hero>
+<div class="auth-shell">
+  <aside class="auth-shell__hero auth-shell__hero--photo">
     <h1>Register Your Club</h1>
-    <p class="hero__sub">Join the growing community of badminton clubs in Nigeria</p>
+    <p>Join the growing community of badminton clubs in Nigeria</p>
 
-    <div class="hero__cards">
-      <div class="hero__card">
-        <span class="hero__icon" aria-hidden="true">
+    <ul class="hero-features">
+      <li>
+        <span class="hero-features__icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4 6h6v6H4zM14 12h6v6h-6z" />
             <path d="M10 9h4v3M14 9V6" />
@@ -15,10 +15,10 @@
           <strong>Step-by-Step Process</strong>
           <span>Easy registration with clear steps to guide you through</span>
         </div>
-      </div>
+      </li>
 
-      <div class="hero__card">
-        <span class="hero__icon" aria-hidden="true">
+      <li>
+        <span class="hero-features__icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 3l7 3v6c0 4.4-2.9 7.5-7 9-4.1-1.5-7-4.6-7-9V6l7-3z" />
             <path d="M9 12l2 2 4-4" />
@@ -28,193 +28,196 @@
           <strong>Official Recognition</strong>
           <span>Get officially recognized by ABCIN</span>
         </div>
-      </div>
-    </div>
-  </div>
+      </li>
+    </ul>
+  </aside>
 
-  @if (step() !== 'review') {
-    <div class="head">
-      <h2>Club Registration</h2>
-      <p>Register your badminton club with ABCIN</p>
-    </div>
-  }
+  <main class="auth-shell__panel">
+    <div class="auth-card auth-card--wide">
+      <nav class="auth-tabs">
+        <a class="auth-tabs__item" routerLink="/auth/login">Login</a>
+        <span class="auth-tabs__item active">Club Registration</span>
+        <a class="auth-tabs__item" routerLink="/auth/register">Player Registration</a>
+      </nav>
 
-  @if (step() === 'club') {
-    <form class="card" [formGroup]="clubForm" (ngSubmit)="goReview()">
-      <h3 class="card__title">Club Information</h3>
-
-      <div class="field">
-        <label for="club-name">Club Name</label>
-        <input id="club-name" type="text" formControlName="name" placeholder="e.g. Lagos Badminton Club" />
-        @if (clubForm.controls.name.touched && clubForm.controls.name.invalid) {
-          <em class="err">Club name is required.</em>
-        }
-      </div>
-
-      <div class="field">
-        <label for="club-address">Club Address</label>
-        <input id="club-address" type="text" formControlName="address" placeholder="Street, city, state" />
-        @if (clubForm.controls.address.touched && clubForm.controls.address.invalid) {
-          <em class="err">Club address is required.</em>
-        }
-      </div>
-
-      <div class="uploads">
-        <div class="upload">
-          <label for="cac-document">Club CAC Certificate</label>
-          <span class="upload__box" [class.has-file]="cacFile()">
-            <input
-              id="cac-document"
-              class="upload__input"
-              type="file"
-              accept="application/pdf,image/png,image/jpeg"
-              (change)="selectCac($event)"
-            />
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 16V4M12 4L8 8M12 4l4 4" />
-              <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
-            </svg>
-            <em>{{ cacFile()?.name || 'Click to upload or drag and drop' }}</em>
-            <small>PDF or image up to 5MB</small>
-          </span>
-        </div>
-
-        <div class="upload">
-          <label for="club-logo">Club Logo</label>
-          <span class="upload__box" [class.has-file]="logoFile()">
-            <input
-              id="club-logo"
-              class="upload__input"
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              (change)="selectLogo($event)"
-            />
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="3" y="4" width="18" height="16" rx="2" />
-              <circle cx="8.5" cy="9.5" r="1.5" />
-              <path d="M21 16l-5-5-6 6" />
-            </svg>
-            <em>{{ logoFile()?.name || 'Click to upload or drag and drop' }}</em>
-            <small>PNG or JPG up to 2MB</small>
-          </span>
-        </div>
-      </div>
-
-      @if (cacError() || serverError('cac_document')) {
-        <em class="err" role="alert">{{ cacError() || serverError('cac_document') }}</em>
-      }
-      @if (logoError() || serverError('logo')) {
-        <em class="err" role="alert">{{ logoError() || serverError('logo') }}</em>
+      @if (step() !== 'review') {
+        <h2>Club Registration</h2>
+        <p class="auth-card__subtitle">Register your badminton club with ABCIN</p>
       }
 
-      <p class="note">
-        <strong>Next:</strong> create the account your club officials will sign in with, then
-        verify your email address.
-      </p>
-    </form>
-
-    <div class="actions">
-      <button type="button" class="btn" (click)="cancel()">Cancel</button>
-      <button type="button" class="btn btn--primary" (click)="goReview()">Create Club Account</button>
-    </div>
-  }
-
-  @if (step() === 'review') {
-    <div class="card">
-      <h3 class="card__title">Review Information</h3>
-      <p class="card__sub">Please review your club registration information</p>
-
-      <div class="review">
-        <h4 class="review__title">Club Information</h4>
-        <dl class="review__grid">
-          <div>
-            <dt>Club Name</dt>
-            <dd>{{ clubForm.controls.name.value }}</dd>
-          </div>
-          <div>
-            <dt>Club Address</dt>
-            <dd>{{ clubForm.controls.address.value }}</dd>
-          </div>
-          <div>
-            <dt>Club CAC Certificate</dt>
-            <dd>{{ cacFile()?.name }}</dd>
-          </div>
-          <div>
-            <dt>Club Logo</dt>
-            <dd>{{ logoFile()?.name || 'Not uploaded' }}</dd>
-          </div>
-        </dl>
-      </div>
-
-      <div class="actions actions--inside">
-        <button type="button" class="btn" (click)="step.set('club')">Previous</button>
-        <button type="button" class="btn btn--primary" (click)="step.set('account')">Next Step</button>
-      </div>
-    </div>
-  }
-
-  @if (step() === 'account') {
-    <form class="card" [formGroup]="accountForm" (ngSubmit)="finish()">
-      <h3 class="card__title">Account Details</h3>
-      <p class="card__sub">
-        These are the chairman's details — the account your club uses to sign in.
-      </p>
-
-      <div class="pair">
-        <div class="field">
-          <label for="first-name">First name</label>
-          <input id="first-name" type="text" formControlName="firstName" placeholder="Bola" />
-        </div>
-        <div class="field">
-          <label for="last-name">Last name</label>
-          <input id="last-name" type="text" formControlName="lastName" placeholder="Adeyemi" />
-        </div>
-      </div>
-
-      <div class="field">
-        <label for="email">Email address</label>
-        <input id="email" type="email" formControlName="email" placeholder="you@example.com" (input)="clearServerErrors()" />
-        @if (accountForm.controls.email.touched && accountForm.controls.email.invalid) {
-          <em class="err">Enter a valid email address.</em>
-        }
-        @if (serverError('email')) {
-          <em class="err" role="alert">{{ serverError('email') }}</em>
-        }
-      </div>
-
-      <div class="field">
-        <label for="phone">Phone number</label>
-        <input id="phone" type="tel" formControlName="phone" placeholder="0803 000 0000" (input)="clearServerErrors()" />
-        @if (accountForm.controls.phone.touched && accountForm.controls.phone.invalid) {
-          <em class="err">A phone number is required.</em>
-        }
-        @if (serverError('phone')) {
-          <em class="err" role="alert">{{ serverError('phone') }}</em>
-        }
-      </div>
-
-      <div class="pair">
-        <div class="field">
-          <label for="password">Password</label>
-          <input id="password" type="password" formControlName="password" placeholder="At least 8 characters, with a number" />
-          @if (accountForm.controls.password.touched && accountForm.controls.password.invalid) {
-            <em class="err">At least 8 characters.</em>
+      @if (step() === 'club') {
+        <form [formGroup]="clubForm" (ngSubmit)="goReview()">
+          <label>
+            <span class="label-text label-text--required">Club Name</span>
+            <input type="text" formControlName="name" placeholder="e.g. Lagos Badminton Club" />
+          </label>
+          @if (clubForm.controls.name.touched && clubForm.controls.name.invalid) {
+            <p class="field-error">Club name is required.</p>
           }
-        </div>
-        <div class="field">
-          <label for="password-confirmation">Confirm password</label>
-          <input id="password-confirmation" type="password" formControlName="password_confirmation" />
-        </div>
-      </div>
 
-      @if (accountForm.hasError('passwordMismatch') && accountForm.controls.password_confirmation.touched) {
-        <em class="err">Passwords do not match.</em>
+          <label>
+            <span class="label-text label-text--required">Club Address</span>
+            <input type="text" formControlName="address" placeholder="Street, city, state" />
+          </label>
+          @if (clubForm.controls.address.touched && clubForm.controls.address.invalid) {
+            <p class="field-error">Club address is required.</p>
+          }
+
+          <div class="field-row field-row--2">
+            <label class="upload">
+              <span class="label-text label-text--required">Club CAC Certificate</span>
+              <span class="upload__box" [class.has-file]="cacFile()">
+                <input
+                  id="cac-document"
+                  class="upload__input"
+                  type="file"
+                  accept="application/pdf,image/png,image/jpeg"
+                  (change)="selectCac($event)"
+                />
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 16V4M12 4L8 8M12 4l4 4" />
+                  <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+                </svg>
+                <em>{{ cacFile()?.name || 'Click to upload or drag and drop' }}</em>
+                <small>PDF or image up to 5MB</small>
+              </span>
+            </label>
+
+            <label class="upload">
+              <span class="label-text">Club Logo</span>
+              <span class="upload__box" [class.has-file]="logoFile()">
+                <input
+                  id="club-logo"
+                  class="upload__input"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  (change)="selectLogo($event)"
+                />
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="16" rx="2" />
+                  <circle cx="8.5" cy="9.5" r="1.5" />
+                  <path d="M21 16l-5-5-6 6" />
+                </svg>
+                <em>{{ logoFile()?.name || 'Click to upload or drag and drop' }}</em>
+                <small>PNG or JPG up to 2MB</small>
+              </span>
+            </label>
+          </div>
+
+          @if (cacError() || serverError('cac_document')) {
+            <p class="field-error" role="alert">{{ cacError() || serverError('cac_document') }}</p>
+          }
+          @if (logoError() || serverError('logo')) {
+            <p class="field-error" role="alert">{{ logoError() || serverError('logo') }}</p>
+          }
+
+          <p class="note">
+            <strong>Next:</strong> create the account your club officials will sign in with, then
+            verify your email address.
+          </p>
+
+          <div class="button-row">
+            <button type="button" class="btn-secondary" (click)="cancel()">Cancel</button>
+            <button type="button" class="btn-primary" (click)="goReview()">Create Club Account</button>
+          </div>
+        </form>
       }
 
-      <div class="actions actions--inside">
-        <button type="button" class="btn" (click)="step.set('review')">Previous</button>
-        <button type="submit" class="btn btn--primary">Create Club Account</button>
-      </div>
-    </form>
-  }
-</app-auth-shell>
+      @if (step() === 'review') {
+        <h2>Review Information</h2>
+        <p class="auth-card__subtitle">Please review your club registration information</p>
+
+        <div class="review">
+          <h3 class="review__title">Club Information</h3>
+          <dl class="review__grid">
+            <div>
+              <dt>Club Name</dt>
+              <dd>{{ clubForm.controls.name.value }}</dd>
+            </div>
+            <div>
+              <dt>Club Address</dt>
+              <dd>{{ clubForm.controls.address.value }}</dd>
+            </div>
+            <div>
+              <dt>Club CAC Certificate</dt>
+              <dd>{{ cacFile()?.name }}</dd>
+            </div>
+            <div>
+              <dt>Club Logo</dt>
+              <dd>{{ logoFile()?.name || 'Not uploaded' }}</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="button-row">
+          <button type="button" class="btn-secondary" (click)="step.set('club')">Previous</button>
+          <button type="button" class="btn-primary" (click)="step.set('account')">Next Step</button>
+        </div>
+      }
+
+      @if (step() === 'account') {
+        <form [formGroup]="accountForm" (ngSubmit)="finish()">
+          <h2>Account Details</h2>
+          <p class="auth-card__subtitle">
+            These are the chairman's details — the account your club uses to sign in.
+          </p>
+
+          <div class="field-row field-row--2">
+            <label>
+              <span class="label-text label-text--required">First name</span>
+              <input type="text" formControlName="firstName" placeholder="Bola" />
+            </label>
+            <label>
+              <span class="label-text label-text--required">Last name</span>
+              <input type="text" formControlName="lastName" placeholder="Adeyemi" />
+            </label>
+          </div>
+
+          <label>
+            <span class="label-text label-text--required">Email address</span>
+            <input type="email" formControlName="email" placeholder="you@example.com" (input)="clearServerErrors()" />
+          </label>
+          @if (accountForm.controls.email.touched && accountForm.controls.email.invalid) {
+            <p class="field-error">Enter a valid email address.</p>
+          }
+          @if (serverError('email')) {
+            <p class="field-error" role="alert">{{ serverError('email') }}</p>
+          }
+
+          <label>
+            <span class="label-text label-text--required">Phone number</span>
+            <input type="tel" formControlName="phone" placeholder="0803 000 0000" (input)="clearServerErrors()" />
+          </label>
+          @if (accountForm.controls.phone.touched && accountForm.controls.phone.invalid) {
+            <p class="field-error">A phone number is required.</p>
+          }
+          @if (serverError('phone')) {
+            <p class="field-error" role="alert">{{ serverError('phone') }}</p>
+          }
+
+          <div class="field-row field-row--2">
+            <label>
+              <span class="label-text label-text--required">Password</span>
+              <input type="password" formControlName="password" placeholder="At least 8 characters, with a number" />
+            </label>
+            <label>
+              <span class="label-text label-text--required">Confirm password</span>
+              <input type="password" formControlName="password_confirmation" />
+            </label>
+          </div>
+          @if (accountForm.controls.password.touched && accountForm.controls.password.invalid) {
+            <p class="field-error">At least 8 characters.</p>
+          }
+          @if (accountForm.hasError('passwordMismatch') && accountForm.controls.password_confirmation.touched) {
+            <p class="field-error">Passwords do not match.</p>
+          }
+
+          <div class="button-row">
+            <button type="button" class="btn-secondary" (click)="step.set('review')">Previous</button>
+            <button type="submit" class="btn-primary">Create Club Account</button>
+          </div>
+        </form>
+      }
+    </div>
+  </main>
+</div>

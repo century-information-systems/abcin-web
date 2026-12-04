@@ -54,7 +54,7 @@ test.describe('Club registration happy path', () => {
     // Clubs register on their own page: the API needs the club record and the
     // CAC certificate in the same multipart request as the account.
     await page.goto('/auth/register-club');
-    await expect(page.locator('.tabs__item.is-active')).toHaveText('Club Registration');
+    await expect(page.locator('.auth-tabs__item.active')).toHaveText('Club Registration');
 
     await page.getByLabel('Club Name').fill('Lagos Badminton Club');
     await page.getByLabel('Club Address').fill('12 Marina Road, Lagos Island');

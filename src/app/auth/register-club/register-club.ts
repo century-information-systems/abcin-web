@@ -3,11 +3,10 @@ import {toSignal} from '@angular/core/rxjs-interop';
 import {FormBuilder, Validators} from '@angular/forms';
 import {Router} from '@angular/router';
 import {Store} from '@ngrx/store';
-import {FORM_IMPORTS} from '../../shared/shared-imports';
+import {FORM_IMPORTS, NAV_IMPORTS} from '../../shared/shared-imports';
 import {passwordsMatch} from '../../shared/validators/password-match.validator';
 import {AuthActions} from '../../store/auth/auth.actions';
 import {selectAuthErrors} from '../../store/auth/auth.reducer';
-import {AuthShellComponent} from '../auth-shell/auth-shell';
 
 type Step = 'club' | 'review' | 'account';
 
@@ -26,7 +25,7 @@ const LOGO_MAX_BYTES = 2 * 1024 * 1024;
 @Component({
   selector: 'app-register-club',
   standalone: true,
-  imports: [...FORM_IMPORTS, AuthShellComponent],
+  imports: [...FORM_IMPORTS, ...NAV_IMPORTS],
   templateUrl: './register-club.html',
   styleUrl: './register-club.scss',
 })
