@@ -27,6 +27,10 @@ export class NewsManager implements OnInit {
   protected readonly editingId = signal<number | null>(null);
   protected readonly statusFilter = signal<NewsArticleStatus | ''>('');
   protected readonly confirmingDeleteId = signal<number | null>(null);
+  // Always unfiltered — shown as the stat row regardless of the active
+  // status filter, so it never implies "0 published" just because the
+  // Draft tab happens to be selected.
+  protected readonly stats = signal({published: 0, draft: 0});
   protected coverImageFile: File | null = null;
 
   protected readonly form = this.fb.nonNullable.group({
@@ -37,6 +41,7 @@ export class NewsManager implements OnInit {
 
   ngOnInit(): void {
     this.refresh();
+    this.refreshStats();
   }
 
   protected refresh(): void {
@@ -50,6 +55,15 @@ export class NewsManager implements OnInit {
         },
         error: () => this.loading.set(false),
       });
+  }
+
+  private refreshStats(): void {
+    this.newsEndpoint
+      .adminList({status: 'published', perPage: 1})
+      .subscribe((page) => this.stats.update((s) => ({...s, published: page.total})));
+    this.newsEndpoint
+      .adminList({status: 'draft', perPage: 1})
+      .subscribe((page) => this.stats.update((s) => ({...s, draft: page.total})));
   }
 
   protected setStatusFilter(status: NewsArticleStatus | ''): void {
@@ -99,6 +113,7 @@ export class NewsManager implements OnInit {
         );
         this.view.set('list');
         this.refresh();
+        this.refreshStats();
       },
       error: (err) => {
         this.store.dispatch(
@@ -116,7 +131,10 @@ export class NewsManager implements OnInit {
       article.status === 'published' ? this.newsEndpoint.unpublish(article.id) : this.newsEndpoint.publish(article.id);
 
     request$.subscribe({
-      next: () => this.refresh(),
+      next: () => {
+        this.refresh();
+        this.refreshStats();
+      },
       error: (err) => {
         this.store.dispatch(
           NotificationActions.show({level: 'error', message: err.error?.message ?? 'Could not update the article.'}),
@@ -140,6 +158,7 @@ export class NewsManager implements OnInit {
         this.confirmingDeleteId.set(null);
         this.store.dispatch(NotificationActions.show({level: 'success', message: 'Article deleted.'}));
         this.refresh();
+        this.refreshStats();
       },
       error: (err) => {
         this.confirmingDeleteId.set(null);

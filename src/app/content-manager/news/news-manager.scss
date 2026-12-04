@@ -1,183 +1,468 @@
 .news-manager {
-  padding: 2rem;
+  padding: 2rem 2.25rem 3rem;
   font-family: var(--abcin-font-family);
   color: var(--abcin-bg);
-  max-width: 960px;
+  max-width: 1040px;
 }
 
-.news-manager__header {
+// --- Page header -----------------------------------------------------------
+
+.page-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.75rem;
 
   h1 {
-    font-size: var(--abcin-font-size-2xl);
-    margin: 0 0 0.25rem;
+    font-size: 1.75rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    margin: 0.15rem 0 0.3rem;
+    text-wrap: balance;
   }
 
-  p {
-    margin: 0;
-    color: var(--abcin-bg-light);
+  &--editor {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
   }
 }
 
-.filters {
+.page-header__eyebrow {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--abcin-brand);
+}
+
+.page-header__subtitle {
+  margin: 0;
+  color: #6b7280;
+  font-size: 0.9rem;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: none;
+  border: none;
+  color: #6b7280;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0;
+  cursor: pointer;
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  &:hover {
+    color: var(--abcin-bg);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--abcin-brand);
+    outline-offset: 2px;
+  }
+}
+
+// --- Stat row ----------------------------------------------------------
+
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
+  margin-bottom: 1.5rem;
+}
+
+.stat-tile {
+  background: var(--abcin-white);
+  border: 1px solid #e5e7eb;
+  border-radius: var(--abcin-radius-md);
+  padding: 1rem 1.15rem;
   display: flex;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
+  flex-direction: column;
+  gap: 0.3rem;
+
+  &--muted {
+    background: transparent;
+    border-style: dashed;
+  }
+}
+
+.stat-tile__value {
+  font-size: 1.6rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.stat-tile__label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  color: #6b7280;
+  font-weight: 600;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+
+  &--published {
+    background: var(--abcin-status-success);
+  }
+
+  &--draft {
+    background: var(--abcin-status-warning);
+  }
+}
+
+// --- Filters -------------------------------------------------------------
+
+.filters {
+  display: inline-flex;
+  gap: 0.25rem;
+  margin-bottom: 1.25rem;
+  padding: 0.25rem;
+  background: var(--abcin-white);
+  border: 1px solid #e5e7eb;
+  border-radius: var(--abcin-radius-md);
 
   button {
-    border: 1px solid #e5e7eb;
-    background: var(--abcin-white);
-    border-radius: var(--abcin-radius-sm);
-    padding: 0.4rem 0.9rem;
-    font-size: var(--abcin-font-size-sm);
+    border: none;
+    background: none;
+    border-radius: calc(var(--abcin-radius-md) - 4px);
+    padding: 0.4rem 0.85rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #6b7280;
     cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
 
     &.active {
-      background: var(--abcin-brand);
-      border-color: var(--abcin-brand);
+      background: var(--abcin-bg);
       color: var(--abcin-white);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--abcin-brand);
+      outline-offset: 2px;
     }
   }
 }
 
-.empty-state {
-  color: var(--abcin-bg-light);
-  padding: 2rem 0;
+.filters__count {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.72rem;
+  // Was opacity: 0.75 on an already-muted color — dropped the pair below
+  // 4.5:1 against the white filter bar. Full-opacity, same color as the
+  // label it sits next to, stays legible and still reads as secondary
+  // next to the bold label.
 }
 
-.news-table {
-  width: 100%;
-  border-collapse: collapse;
+// --- Empty state -----------------------------------------------------------
+
+.empty-state {
+  text-align: center;
+  padding: 3.5rem 1rem;
+  color: #6b7280;
   background: var(--abcin-white);
+  border: 1px dashed #e5e7eb;
   border-radius: var(--abcin-radius-md);
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
 
-  th,
-  td {
-    text-align: left;
-    padding: 0.75rem 1rem;
-    border-bottom: 1px solid #e5e7eb;
-    font-size: var(--abcin-font-size-sm);
+  p {
+    margin: 0;
+  }
+}
+
+.empty-state__title {
+  font-weight: 700;
+  color: var(--abcin-bg);
+  font-size: 1rem;
+}
+
+// --- Article rows --------------------------------------------------------
+
+.article-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.article-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  background: var(--abcin-white);
+  border: 1px solid #e5e7eb;
+  border-left: 3px solid transparent;
+  border-radius: var(--abcin-radius-md);
+  padding: 0.95rem 1.15rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover {
+    box-shadow: 0 2px 10px rgb(17 24 39 / 6%);
+
+    .article-row__actions {
+      opacity: 1;
+    }
   }
 
-  th {
-    color: var(--abcin-bg-light);
-    text-transform: uppercase;
-    font-size: 0.7rem;
-    letter-spacing: 0.04em;
+  &--published {
+    border-left-color: var(--abcin-status-success);
   }
 
-  tr:last-child td {
-    border-bottom: none;
+  &--draft {
+    border-left-color: var(--abcin-status-warning);
   }
+}
+
+.article-row__title {
+  margin: 0 0 0.3rem;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.article-row__meta {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.78rem;
+  // #9ca3af here measured ~2.5:1 on the white card — below WCAG AA's
+  // 4.5:1 for normal text. #6b7280 (used everywhere else as the muted
+  // tone) measures ~4.8:1 and keeps this line visually secondary.
+  color: #6b7280;
+}
+
+.article-row__category {
+  &::before {
+    content: '·';
+    margin-right: 0.6rem;
+  }
+}
+
+.article-row__date::before {
+  content: '·';
+  margin-right: 0.6rem;
 }
 
 .status-pill {
   display: inline-block;
-  padding: 0.15rem 0.6rem;
+  padding: 0.1rem 0.55rem;
   border-radius: 999px;
-  font-size: 0.7rem;
+  font-size: 0.66rem;
   font-weight: 700;
   text-transform: uppercase;
+  letter-spacing: 0.03em;
 
+  // The shared --abcin-status-warning/success tokens are tuned for dots
+  // and icons, not small text on their own *-bg tints — paired that way
+  // they measure ~2.7:1 and ~3.0:1, both under WCAG AA's 4.5:1. These two
+  // darker shades keep the same backgrounds but pass at ~6.5:1 and ~6.5:1.
   &--draft {
     background: var(--abcin-status-warning-bg);
-    color: var(--abcin-status-warning);
+    color: #92400e;
   }
 
   &--published {
     background: var(--abcin-status-success-bg);
-    color: var(--abcin-status-success);
+    color: #166534;
   }
 }
 
-.actions {
+.article-row__actions {
   display: flex;
-  gap: 0.75rem;
+  gap: 1rem;
+  flex-shrink: 0;
+  opacity: 0.55;
+  transition: opacity 0.15s ease;
+
+  @media (hover: none) {
+    opacity: 1;
+  }
+}
+
+.icon-button {
+  background: none;
+  border: none;
+  // padding: 0 made the clickable area just the glyph's own box — well
+  // under WCAG 2.5.8's 24x24px minimum target size. This padding plus
+  // the negative margin keeps the larger hit area without widening the
+  // row's visual layout.
+  padding: 0.3rem 0.4rem;
+  margin: -0.3rem -0.4rem;
+  border-radius: var(--abcin-radius-sm);
+  color: var(--abcin-brand);
+  font-weight: 600;
+  font-size: 0.8rem;
+  font-family: inherit;
+  cursor: pointer;
   white-space: nowrap;
+
+  &--danger {
+    color: var(--abcin-status-danger);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--abcin-brand);
+    outline-offset: 1px;
+  }
 }
 
 .confirm-delete {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  font-size: var(--abcin-font-size-sm);
+  font-size: 0.8rem;
   color: var(--abcin-status-danger);
-}
-
-.link-button {
-  background: none;
-  border: none;
-  color: var(--abcin-brand);
   font-weight: 600;
-  font-size: var(--abcin-font-size-sm);
-  cursor: pointer;
-  padding: 0;
-
-  &--danger {
-    color: var(--abcin-status-danger);
-  }
+  opacity: 1;
 }
+
+// --- Form ------------------------------------------------------------------
 
 .news-form {
   display: flex;
   flex-direction: column;
   gap: 1.1rem;
   background: var(--abcin-white);
+  border: 1px solid #e5e7eb;
   border-radius: var(--abcin-radius-md);
-  padding: 1.5rem;
-  max-width: 640px;
+  padding: 1.75rem;
+  max-width: 720px;
+}
 
-  label {
-    display: flex;
-    flex-direction: column;
-    gap: 0.4rem;
-    font-size: var(--abcin-font-size-sm);
-    font-weight: 600;
+.news-form__row {
+  display: flex;
+  gap: 1rem;
+
+  .field--grow {
+    flex: 2;
   }
+
+  .field {
+    flex: 1;
+  }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  font-weight: 600;
 
   input,
   textarea {
     font-family: inherit;
-    font-size: var(--abcin-font-size-base);
+    font-size: 0.92rem;
+    font-weight: 400;
     padding: 0.6rem 0.75rem;
     border: 1px solid #e5e7eb;
     border-radius: var(--abcin-radius-sm);
     resize: vertical;
-  }
 
-  .required {
-    color: var(--abcin-status-danger);
+    &:focus-visible {
+      outline: 2px solid var(--abcin-brand);
+      outline-offset: 1px;
+    }
   }
+}
+
+.required {
+  color: var(--abcin-status-danger);
 }
 
 .form-actions {
   display: flex;
   justify-content: flex-end;
   gap: 0.75rem;
+  border-top: 1px solid #e5e7eb;
+  padding-top: 1.1rem;
 }
 
 .btn-primary,
 .btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   border-radius: var(--abcin-radius-sm);
   padding: 0.6rem 1.25rem;
   font-weight: 700;
-  font-size: var(--abcin-font-size-sm);
+  font-size: 0.85rem;
   cursor: pointer;
   border: 1px solid transparent;
+  font-family: inherit;
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--abcin-brand);
+    outline-offset: 2px;
+  }
 }
 
 .btn-primary {
   background: var(--abcin-brand);
   color: var(--abcin-white);
+
+  &:hover {
+    background: #128a3e;
+  }
 }
 
 .btn-secondary {
   background: var(--abcin-white);
   border-color: #e5e7eb;
   color: var(--abcin-bg);
+
+  &:hover {
+    background: #f3f4f6;
+  }
+}
+
+@media (max-width: 640px) {
+  .news-manager {
+    padding: 1.25rem;
+  }
+
+  .stat-row {
+    grid-template-columns: 1fr;
+  }
+
+  .article-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .article-row__actions {
+    opacity: 1;
+  }
+
+  .news-form__row {
+    flex-direction: column;
+  }
 }

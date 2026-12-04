@@ -1,0 +1,280 @@
+:host {
+  display: block;
+  height: 100vh;
+  font-family: var(--abcin-font-family);
+}
+
+.shell {
+  display: flex;
+  height: 100%;
+}
+
+// --- Sidebar ---------------------------------------------------------------
+
+.shell__sidebar {
+  width: 252px;
+  flex-shrink: 0;
+  background: var(--abcin-bg);
+  color: #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem 1rem;
+  gap: 1.75rem;
+}
+
+.shell__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0 0.25rem;
+}
+
+.shell__brand-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--abcin-radius-sm);
+  background: var(--abcin-brand);
+  color: var(--abcin-white);
+  font-weight: 800;
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+}
+
+.shell__brand-name {
+  margin: 0;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--abcin-white);
+  letter-spacing: 0.01em;
+}
+
+.shell__brand-sub {
+  margin: 0;
+  font-size: 0.68rem;
+  color: var(--abcin-brand);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+}
+
+.shell__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.6rem 0.65rem;
+  border-radius: var(--abcin-radius-sm);
+  color: #9ca3af;
+  text-decoration: none;
+  font-size: 0.86rem;
+  font-weight: 600;
+  border-left: 3px solid transparent;
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.04);
+    color: #e5e7eb;
+  }
+
+  &--active {
+    background: rgba(22, 163, 74, 0.14);
+    border-left-color: var(--abcin-brand);
+    color: var(--abcin-white);
+  }
+
+  &--soon {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  // The dark sidebar makes a browser's default focus ring easy to lose —
+  // an explicit, light, high-contrast ring instead.
+  &:focus-visible {
+    outline: 2px solid var(--abcin-white);
+    outline-offset: 2px;
+  }
+}
+
+.nav-item__icon {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.nav-item__label {
+  flex: 1;
+}
+
+.nav-item__tag {
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #9ca3af;
+}
+
+.nav-item__counts {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: #d1d5db;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  display: inline-block;
+
+  &--published {
+    background: var(--abcin-status-success);
+  }
+
+  &--draft {
+    background: var(--abcin-status-warning);
+    margin-left: 0.3rem;
+  }
+}
+
+.shell__signout {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.65rem;
+  background: none;
+  border: none;
+  color: #9ca3af;
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  border-radius: var(--abcin-radius-sm);
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.04);
+    color: #e5e7eb;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--abcin-white);
+    outline-offset: 2px;
+  }
+}
+
+// --- Main --------------------------------------------------------------
+
+.shell__main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.shell__topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 2rem;
+  background: var(--abcin-white);
+  border-bottom: 1px solid #e5e7eb;
+  flex-shrink: 0;
+}
+
+.shell__crumb {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--abcin-bg-light);
+}
+
+.shell__user {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.shell__avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--abcin-brand);
+  color: var(--abcin-white);
+  font-weight: 700;
+  font-size: 0.72rem;
+}
+
+.shell__user-text {
+  line-height: 1.25;
+}
+
+.shell__user-name {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--abcin-bg);
+}
+
+.shell__user-role {
+  margin: 0;
+  font-size: 0.68rem;
+  // #9ca3af measured ~2.5:1 on the white topbar — below WCAG AA's 4.5:1.
+  // #6b7280 measures ~4.8:1 here.
+  color: #6b7280;
+}
+
+.shell__content {
+  flex: 1;
+  overflow-y: auto;
+  background: var(--abcin-panel);
+}
+
+@media (max-width: 820px) {
+  .shell {
+    flex-direction: column;
+    height: auto;
+    min-height: 100vh;
+  }
+
+  .shell__sidebar {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    overflow-x: auto;
+    gap: 1rem;
+  }
+
+  .shell__nav {
+    flex-direction: row;
+  }
+
+  .shell__signout {
+    margin-top: 0;
+  }
+}
