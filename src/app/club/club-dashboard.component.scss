@@ -1,51 +1,106 @@
+/* ---------- Top bar ---------- */
+/* Mirrors the Content Studio shell's topbar (content-manager-shell.scss) so
+   the two signed-in areas read as the same product. */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 5vw;
+  border-bottom: 1px solid #e5e7eb;
+  background: var(--abcin-white);
+}
+
+.topbar__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.topbar__marks {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+
+  strong {
+    color: var(--abcin-bg);
+    font-size: 0.95rem;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+  }
+
+  em {
+    color: var(--abcin-brand);
+    font-size: 0.64rem;
+    font-style: normal;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+}
+
+.topbar__account {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.topbar__who {
+  overflow: hidden;
+  color: #6b7280;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topbar__signout {
+  padding: 7px 14px;
+  border: 1px solid #d1d5db;
+  border-radius: var(--abcin-radius-sm);
+  background: var(--abcin-white);
+  color: var(--abcin-bg);
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+
+  &:hover {
+    border-color: #9ca3af;
+    background: var(--abcin-panel);
+  }
+}
+
 .dash {
   display: flex;
   flex-direction: column;
   gap: 20px;
-  padding: 36px 5vw 96px;
-  background: var(--abcin-panel, #f9fafb);
+  padding: 28px 5vw 96px;
+  background: var(--abcin-panel);
 }
 
-/* ---------- Hero ---------- */
-.hero {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 32px 36px;
-  border-radius: 16px;
-  background:
-    radial-gradient(680px 220px at 88% -40%, rgb(22 163 74 / 38%), transparent 70%),
-    var(--abcin-bg, #111827);
+/* ---------- Club card ---------- */
+/* One card: a dark band carrying the club's identity, its details below on
+   white. The band is the only dark surface on the page — it anchors the club
+   the way the sidebar anchors the Content Studio. */
+.club {
+  border: 1px solid #e5e7eb;
+  border-radius: var(--abcin-radius-md);
+  background: var(--abcin-white);
   overflow: hidden;
 }
 
-.hero__id {
+.hero {
   display: flex;
-  align-items: center;
-  gap: 20px;
-  min-width: 0;
-}
-
-.hero__crest {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  width: 68px;
-  height: 68px;
-  border-radius: 16px;
-  background: linear-gradient(140deg, #22c55e, #15803d);
-  box-shadow: 0 10px 26px rgb(22 163 74 / 32%);
-  color: #fff;
-  font-size: 1.2rem;
-  font-weight: 900;
-  letter-spacing: 0.02em;
-}
-
-img.hero__crest {
-  object-fit: cover;
-  background: #fff;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 26px 28px;
+  background: var(--abcin-bg-light);
 }
 
 .hero__copy {
@@ -54,7 +109,7 @@ img.hero__crest {
 
 .eyebrow {
   margin: 0 0 6px;
-  color: #4ade80;
+  color: var(--abcin-brand);
   font-size: 0.64rem;
   font-weight: 800;
   letter-spacing: 0.18em;
@@ -63,10 +118,17 @@ img.hero__crest {
 
 .hero h1 {
   margin: 0;
-  color: #fff;
-  font-size: clamp(1.5rem, 2.6vw, 2.05rem);
+  color: var(--abcin-white);
+  font-size: clamp(1.35rem, 2.4vw, 1.85rem);
   letter-spacing: -0.02em;
   line-height: 1.15;
+}
+
+.hero__actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .hero__meta {
@@ -102,43 +164,34 @@ img.hero__crest {
 }
 
 .stat {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  padding: 22px 22px 20px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 12px;
+  padding: 18px 20px;
   border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  background: #fff;
-  overflow: hidden;
+  border-radius: var(--abcin-radius-md);
+  background: var(--abcin-white);
 }
 
-.stat::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 3px;
-  background: linear-gradient(90deg, #16a34a, #22c55e);
+.stat__icon {
+  grid-row: 1 / 3;
+  align-self: start;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--abcin-radius-sm);
+  background: #f0fdf4;
+  color: var(--abcin-brand);
+
+  svg {
+    width: 20px;
+    height: 20px;
+  }
 }
 
-.stat--muted::before {
-  background: #e5e7eb;
-}
-
-.stat strong {
-  color: #111827;
-  font-size: 2.05rem;
-  font-variant-numeric: tabular-nums;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1;
-}
-
-.stat--muted strong {
-  color: #9ca3af;
-}
-
-.stat span {
-  margin-top: 8px;
+.stat__label {
   color: #6b7280;
   font-size: 0.64rem;
   font-weight: 800;
@@ -146,20 +199,58 @@ img.hero__crest {
   text-transform: uppercase;
 }
 
-.stat em {
-  margin-top: 10px;
-  color: #9ca3af;
-  font-size: 0.72rem;
+.stat strong {
+  color: var(--abcin-bg);
+  font-size: 1.75rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+/* Tiles whose numbers aren't wired yet read as quiet placeholders rather than
+   a real zero, so nobody mistakes "not built" for "none". The dash is set
+   small and light: at the full stat size it reads as a loading bar. */
+.stat--muted {
+  .stat__icon {
+    background: var(--abcin-panel);
+    color: #9ca3af;
+  }
+
+  strong {
+    color: #6b7280;
+    font-size: 1.1rem;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+}
+
+.stat__link,
+.stat__note {
+  grid-column: 1 / -1;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #f3f4f6;
+  font-size: 0.74rem;
   font-style: normal;
 }
 
-/* ---------- Cards ---------- */
-.split {
-  display: grid;
-  grid-template-columns: 1.35fr 1fr;
-  gap: 20px;
+.stat__link {
+  color: var(--abcin-brand);
+  font-weight: 700;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
 }
 
+// #9ca3af measures ~2.5:1 on white — below WCAG AA. #6b7280 measures ~4.8:1.
+.stat__note {
+  color: #6b7280;
+}
+
+/* ---------- Cards ---------- */
 .card {
   padding: 24px;
   border: 1px solid #e5e7eb;
@@ -217,9 +308,10 @@ img.hero__crest {
 /* ---------- Club information ---------- */
 .info {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 18px 24px;
   margin: 0;
+  padding: 22px 28px 24px;
 }
 
 .info dt {
@@ -236,48 +328,6 @@ img.hero__crest {
   font-size: 0.9rem;
   font-weight: 600;
   line-height: 1.45;
-}
-
-/* ---------- Quick actions ---------- */
-.actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.actions a {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 15px 16px;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  color: #111827;
-  font-size: 0.82rem;
-  font-weight: 700;
-  text-decoration: none;
-  transition:
-    border-color 0.15s ease,
-    color 0.15s ease,
-    background 0.15s ease;
-}
-
-.actions a em {
-  color: #9ca3af;
-  font-style: normal;
-  transition: transform 0.15s ease;
-}
-
-.actions a:hover {
-  border-color: #16a34a;
-  background: #f0fdf4;
-  color: #15803d;
-}
-
-.actions a:hover em {
-  color: #16a34a;
-  transform: translateX(3px);
 }
 
 /* ---------- Members table ---------- */
@@ -608,26 +658,33 @@ select:focus {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .split {
-    grid-template-columns: 1fr;
+  .info {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 720px) {
   .dash {
-    padding: 24px 5vw 72px;
+    padding: 20px 5vw 72px;
+  }
+
+  .topbar {
+    padding: 10px 5vw;
+  }
+
+  .topbar__who {
+    display: none;
   }
 
   .hero {
     flex-direction: column;
     align-items: stretch;
-    padding: 26px 22px;
+    padding: 22px;
   }
 
-  .hero__crest {
-    width: 56px;
-    height: 56px;
-    border-radius: 14px;
+  .info {
+    grid-template-columns: 1fr;
+    padding: 20px 22px 22px;
   }
 
   .card {
@@ -697,14 +754,6 @@ select:focus {
 
   .members tbody tr:hover td {
     background: transparent;
-  }
-
-  .info {
-    grid-template-columns: 1fr;
-  }
-
-  .actions {
-    grid-template-columns: 1fr;
   }
 
   .modal__panel {
