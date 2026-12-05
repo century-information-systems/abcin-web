@@ -47,6 +47,43 @@
           </label>
         </div>
 
+        <div class="field-row">
+          <label>
+            <span class="label-text">Date of Birth <span class="required">*</span></span>
+            <input type="date" formControlName="dateOfBirth" />
+          </label>
+
+          <label>
+            <span class="label-text">Gender <span class="required">*</span></span>
+            <select formControlName="gender">
+              <option value="" disabled>Select gender</option>
+              <option value="female">Female</option>
+              <option value="male">Male</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="field-row">
+          <label>
+            <span class="label-text">National Identification Number (NIN) <span class="required">*</span></span>
+            <input type="text" inputmode="numeric" formControlName="nin" placeholder="11 digits" maxlength="11" />
+          </label>
+
+          <label>
+            <span class="label-text">Category</span>
+            <select formControlName="category">
+              <option value="">Select category (optional)</option>
+              <option value="active">Active</option>
+              <option value="veteran">Veteran</option>
+              <option value="junior">Junior</option>
+            </select>
+          </label>
+        </div>
+
+        @if (form.controls.nin.touched && form.controls.nin.hasError('pattern')) {
+          <p class="field-error">NIN must be exactly 11 digits.</p>
+        }
+
         <div class="field-row field-row--2">
           <label>
             <span class="label-text">Password <span class="required">*</span></span>

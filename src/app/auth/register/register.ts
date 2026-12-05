@@ -6,9 +6,9 @@ import {FORM_IMPORTS, NAV_IMPORTS} from '../../shared/shared-imports';
 import {AuthActions} from '../../store/auth/auth.actions';
 import {passwordsMatch} from '../../shared/validators/password-match.validator';
 
-// M1 stub: creates the User account shell + sends the OTP. M3/M4 add the
-// full Club/Player profile payload (logo/CAC upload, chairman, dual-club
-// selection, etc.) to this same flow once their tables exist.
+// M4 — the full player profile (date of birth, gender, NIN, category)
+// travels with the same POST /auth/register the M1 stub already used,
+// since none of it is a file upload (unlike the club wizard's logo/CAC).
 @Component({
   selector: 'app-register',
   standalone: true,
@@ -33,6 +33,10 @@ export class Register implements OnInit {
       lastName: ['', [Validators.required]],
       email: ['', [Validators.required, Validators.email]],
       phone: ['', [Validators.required]],
+      dateOfBirth: ['', [Validators.required]],
+      gender: ['' as '' | 'male' | 'female', [Validators.required]],
+      nin: ['', [Validators.required, Validators.pattern(/^\d{11}$/)]],
+      category: ['' as '' | 'active' | 'veteran' | 'junior'],
       password: ['', [Validators.required, Validators.minLength(8)]],
       password_confirmation: ['', [Validators.required]],
     },
@@ -55,13 +59,35 @@ export class Register implements OnInit {
       return;
     }
 
-    const {firstName, middleName, lastName, email, phone, password, password_confirmation} =
-      this.form.getRawValue();
+    const {
+      firstName,
+      middleName,
+      lastName,
+      email,
+      phone,
+      dateOfBirth,
+      gender,
+      nin,
+      category,
+      password,
+      password_confirmation,
+    } = this.form.getRawValue();
     const name = [firstName, middleName, lastName].filter((part) => part.trim().length > 0).join(' ');
 
     this.store.dispatch(
       AuthActions.register({
-        payload: {name, email, phone, password, password_confirmation, type: this.type()},
+        payload: {
+          name,
+          email,
+          phone,
+          password,
+          password_confirmation,
+          type: this.type(),
+          date_of_birth: dateOfBirth,
+          gender: gender || undefined,
+          nin,
+          category: category || undefined,
+        },
       }),
     );
   }

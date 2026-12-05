@@ -1,4 +1,5 @@
 import {Role} from '../../auth/role';
+import {MemberCategory} from './club.model';
 
 // Mirrors App\Http\Resources\UserResource on the backend exactly.
 export interface UserResource {
@@ -11,6 +12,22 @@ export interface UserResource {
   created_at: string;
   updated_at: string;
   club?: ClubSummary | null;
+  player?: PlayerSummary | null;
+}
+
+// Mirrors App\Http\Resources\PlayerResource — the player half of
+// RegisterResponse/Me/GET /players for a player account.
+export interface PlayerSummary {
+  id: number;
+  player_code: string | null;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  gender: 'male' | 'female' | null;
+  date_of_birth: string | null;
+  nin: string | null;
+  category: MemberCategory | null;
+  status: 'pending' | 'active' | 'suspended';
 }
 
 // The nested club object RegisterResponse/Me return for club accounts.
@@ -49,6 +66,14 @@ export interface RegisterRequest {
   password_confirmation: string;
   type: 'club' | 'player';
   club?: RegisterClubDetails;
+
+  // M4 — player registration. Flat, matching RegisterRequest::rules() on
+  // the backend exactly, since (unlike club registration) nothing here is
+  // a file upload — the whole payload travels as plain JSON.
+  nin?: string;
+  gender?: 'male' | 'female';
+  date_of_birth?: string;
+  category?: MemberCategory;
 }
 
 export interface LoginRequest {

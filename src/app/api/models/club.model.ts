@@ -52,8 +52,12 @@ export interface ClubMemberResource {
   type: MembershipType;
   status: MemberStatus;
   approved_at: string | null;
+  rejection_reason: string | null;
   joined_at: string | null;
   player: ClubPlayerResource;
+  // Present when a player's own memberships are listed (see PlayerEndpoint);
+  // absent on a club's own roster, which already knows which club it is.
+  club?: ClubResource;
 }
 
 /** GET /clubs/{club}/stats — the dashboard stat tiles. */

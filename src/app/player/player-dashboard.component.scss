@@ -1,0 +1,10 @@
+@use '../shared/dashboard-shell';
+
+// A rejected request's reason, shown under its pill in "My clubs" — the
+// one thing this table needs that the club roster table doesn't.
+.muted-note {
+  margin: 4px 0 0;
+  color: #6b7280;
+  font-size: 0.72rem;
+  line-height: 1.4;
+}

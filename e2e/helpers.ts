@@ -76,3 +76,12 @@ export function uniqueEmail(prefix: string): string {
 export function uniquePhone(): string {
   return `+23480${`${Date.now()}${Math.floor(Math.random() * 100)}`.slice(-8)}`;
 }
+
+/**
+ * players.nin is unique in the real API (M4), so a hard-coded number can only
+ * ever be registered by the first run of a test. Each call returns a fresh
+ * 11-digit number.
+ */
+export function uniqueNin(): string {
+  return `${Date.now()}${Math.floor(Math.random() * 100)}`.slice(-11).padStart(11, '0');
+}
