@@ -1,7 +1,14 @@
-import {expect, test} from '@playwright/test';
-import {SAMPLE_UPLOAD, latestOtpFor, uniqueEmail, uniquePhone} from './helpers';
+import {Page, expect, test} from '@playwright/test';
+import {SAMPLE_UPLOAD, latestOtpFor, uniqueEmail, uniqueNin, uniquePhone} from './helpers';
 
 const PASSWORD = 'Password123!';
+
+/** M4 — every player registration needs these; NIN must be fresh per call. */
+async function fillPlayerRequiredFields(page: Page): Promise<void> {
+  await page.fill('input[formcontrolname="dateOfBirth"]', '1998-06-15');
+  await page.selectOption('select[formcontrolname="gender"]', 'female');
+  await page.fill('input[formcontrolname="nin"]', uniqueNin());
+}
 
 test.describe('Player registration happy path', () => {
   test('register -> otp verify -> login -> player dashboard', async ({page}) => {
@@ -15,6 +22,7 @@ test.describe('Player registration happy path', () => {
     await page.fill('input[formcontrolname="lastName"]', 'Doe');
     await page.fill('input[formcontrolname="email"]', email);
     await page.fill('input[formcontrolname="phone"]', uniquePhone());
+    await fillPlayerRequiredFields(page);
     await page.fill('input[formcontrolname="password"]', PASSWORD);
     await page.fill('input[formcontrolname="password_confirmation"]', PASSWORD);
     await page.screenshot({path: 'e2e/screenshots/02-register-player-filled.png', fullPage: true});
@@ -42,7 +50,8 @@ test.describe('Player registration happy path', () => {
     await page.click('button:has-text("Sign in")');
 
     await page.waitForURL(/\/player/);
-    await expect(page.locator('h1')).toHaveText('Player Portal');
+    // The M4 dashboard heads itself with the player who just registered.
+    await expect(page.locator('h1')).toHaveText('Jane Doe', {timeout: 30_000});
     await page.screenshot({path: 'e2e/screenshots/07-player-dashboard.png', fullPage: true});
   });
 });
@@ -102,6 +111,7 @@ test.describe('Error paths surface a visible toast', () => {
     await page.fill('input[formcontrolname="lastName"]', 'Doe');
     await page.fill('input[formcontrolname="email"]', email);
     await page.fill('input[formcontrolname="phone"]', uniquePhone());
+    await fillPlayerRequiredFields(page);
     await page.fill('input[formcontrolname="password"]', PASSWORD);
     await page.fill('input[formcontrolname="password_confirmation"]', PASSWORD);
     await page.click('button[type="submit"]');
@@ -128,6 +138,7 @@ test.describe('Error paths surface a visible toast', () => {
       await page.fill('input[formcontrolname="lastName"]', 'Doe');
       await page.fill('input[formcontrolname="email"]', email);
       await page.fill('input[formcontrolname="phone"]', phone);
+      await fillPlayerRequiredFields(page);
       await page.fill('input[formcontrolname="password"]', PASSWORD);
       await page.fill('input[formcontrolname="password_confirmation"]', PASSWORD);
       await page.click('button[type="submit"]');
@@ -150,6 +161,7 @@ test.describe('Error paths surface a visible toast', () => {
     await page.fill('input[formcontrolname="lastName"]', 'Doe');
     await page.fill('input[formcontrolname="email"]', email);
     await page.fill('input[formcontrolname="phone"]', uniquePhone());
+    await fillPlayerRequiredFields(page);
     await page.fill('input[formcontrolname="password"]', PASSWORD);
     await page.fill('input[formcontrolname="password_confirmation"]', PASSWORD);
     await page.click('button[type="submit"]');
@@ -176,6 +188,7 @@ test.describe('Error paths surface a visible toast', () => {
     await page.fill('input[formcontrolname="lastName"]', 'Doe');
     await page.fill('input[formcontrolname="email"]', uniqueEmail('e2e.mismatch'));
     await page.fill('input[formcontrolname="phone"]', uniquePhone());
+    await fillPlayerRequiredFields(page);
     await page.fill('input[formcontrolname="password"]', PASSWORD);
     await page.fill('input[formcontrolname="password_confirmation"]', 'SomethingElse123!');
     await page.locator('input[formcontrolname="password_confirmation"]').blur();
