@@ -1,5 +1,9 @@
-import {Component, HostListener, inject, signal} from '@angular/core';
+import {Component, HostListener, computed, inject, signal} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {Router, RouterOutlet} from '@angular/router';
+import {Store} from '@ngrx/store';
+import {ROLE_HOME} from '../auth/role';
+import {selectIsAuthenticated, selectRole} from '../store/auth/auth.reducer';
 import {NAV_IMPORTS} from '../shared/shared-imports';
 
 @Component({
@@ -82,6 +86,10 @@ import {NAV_IMPORTS} from '../shared/shared-imports';
           </nav>
 
           <div class="masthead__tools">
+            @if (isAuthenticated()) {
+              <a class="masthead__dashboard" [routerLink]="dashboardPath()">Dashboard</a>
+            }
+
             <button
               type="button"
               aria-label="Search"
@@ -154,8 +162,12 @@ import {NAV_IMPORTS} from '../shared/shared-imports';
         }
 
         <h2>Account</h2>
-        <a routerLink="/auth/login" (click)="closeOverlays()">Sign in</a>
-        <a routerLink="/auth/register" (click)="closeOverlays()">Register</a>
+        @if (isAuthenticated()) {
+          <a [routerLink]="dashboardPath()" (click)="closeOverlays()">Go to Dashboard</a>
+        } @else {
+          <a routerLink="/auth/login" (click)="closeOverlays()">Sign in</a>
+          <a routerLink="/auth/register" (click)="closeOverlays()">Register</a>
+        }
       </aside>
     }
 
@@ -224,10 +236,24 @@ import {NAV_IMPORTS} from '../shared/shared-imports';
 })
 export class PublicLayoutComponent {
   private readonly router = inject(Router);
+  private readonly store = inject(Store);
 
   protected readonly moreOpen = signal(false);
   protected readonly searchOpen = signal(false);
   protected readonly menuOpen = signal(false);
+
+  // A signed-in visitor on a public page (e.g. a club checking a tournament
+  // before heading to their dashboard) gets a way back in, instead of
+  // "Sign in" — they already are.
+  protected readonly isAuthenticated = toSignal(this.store.select(selectIsAuthenticated), {
+    initialValue: false,
+  });
+  private readonly role = toSignal(this.store.select(selectRole), {initialValue: null});
+  protected readonly dashboardPath = computed(() => {
+    const role = this.role();
+
+    return role ? ROLE_HOME[role] : '/auth/login';
+  });
 
   protected readonly year = new Date().getFullYear();
 

@@ -188,6 +188,21 @@
   }
 }
 
+.masthead__dashboard {
+  padding: 8px 16px;
+  border-radius: var(--abcin-radius-sm);
+  background: var(--header-green-accent);
+  color: var(--abcin-bg);
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover {
+    filter: brightness(1.08);
+  }
+}
+
 .masthead__tools {
   display: flex;
   align-items: center;
