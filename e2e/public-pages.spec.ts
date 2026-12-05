@@ -29,7 +29,9 @@ test('landing and all-news cards load the Figma story photos', async ({page}) =>
     await page.goto(path);
     const images = page.locator('.news-grid img');
     await expect(images).toHaveCount(4);
-    await expect(images.first()).toHaveAttribute('src', /\/images\/news\//);
+    // Covers are served by the API off its public disk (DemoSeeder copies the
+    // four story photos there), not from the SPA's own assets.
+    await expect(images.first()).toHaveAttribute('src', /\/storage\/news\//);
     await images.last().scrollIntoViewIfNeeded();
     await expect
       .poll(() =>
