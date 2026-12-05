@@ -1,14 +1,11 @@
 import {HttpInterceptorFn} from '@angular/common/http';
-import {inject} from '@angular/core';
-import {Store} from '@ngrx/store';
-import {switchMap, take} from 'rxjs';
-import {selectToken} from '../store/auth/auth.reducer';
+import {tokenStorage} from './token-storage';
 
+// Reads straight from storage rather than the (memory-only) auth store, so
+// the very first request after a page reload — the session-restore `me()`
+// call itself — still carries the token.
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  const store = inject(Store);
+  const token = tokenStorage.get();
 
-  return store.select(selectToken).pipe(
-    take(1),
-    switchMap((token) => next(token ? req.clone({setHeaders: {Authorization: `Bearer ${token}`}}) : req)),
-  );
+  return next(token ? req.clone({setHeaders: {Authorization: `Bearer ${token}`}}) : req);
 };
