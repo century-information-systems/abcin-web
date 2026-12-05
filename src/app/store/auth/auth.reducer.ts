@@ -23,6 +23,7 @@ export const authFeature = createFeature({
     on(AuthActions.register, (state) => ({...state, errors: {}})),
     on(AuthActions.authFailure, (state, {errors}) => ({...state, errors: errors ?? {}})),
     on(AuthActions.setUser, (_state, {user, token}) => ({...initialState, user, token})),
+    on(AuthActions.sessionRestored, (_state, {user, token}) => ({...initialState, user, token})),
     on(AuthActions.clearUser, () => initialState),
   ),
   extraSelectors: ({selectUser, selectToken, selectErrors}) => ({

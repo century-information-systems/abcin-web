@@ -10,6 +10,12 @@ export const AuthActions = createActionGroup({
     'Set User': props<{user: CurrentUser; token: string}>(),
     'Clear User': emptyProps(),
 
+    // Rehydrates the store at app bootstrap from a token left in storage by
+    // a previous page load (see app.config.ts's app initializer). Deliberately
+    // separate from `setUser` so loginSuccessRedirect$ doesn't also fire and
+    // bounce a refreshed page back to the role's home route.
+    'Session Restored': props<{user: CurrentUser; token: string}>(),
+
     // Register
     Register: props<{payload: RegisterRequest}>(),
     // `landing` picks the post-registration screen: clubs get the

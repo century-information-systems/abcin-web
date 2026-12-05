@@ -4,6 +4,7 @@ import {Actions, createEffect, ofType} from '@ngrx/effects';
 import {catchError, exhaustMap, map, of, tap} from 'rxjs';
 import {AuthEndpoint} from '../../api/endpoints/auth.endpoint';
 import {ROLE_HOME} from '../../auth/role';
+import {tokenStorage} from '../../auth/token-storage';
 import {NotificationActions} from '../notification/notification.actions';
 import {AuthActions} from './auth.actions';
 
@@ -21,6 +22,24 @@ export const login$ = createEffect(
       ),
     ),
   {functional: true},
+);
+
+export const persistToken$ = createEffect(
+  (actions$ = inject(Actions)) =>
+    actions$.pipe(
+      ofType(AuthActions.setUser, AuthActions.sessionRestored),
+      tap(({token}) => tokenStorage.set(token)),
+    ),
+  {functional: true, dispatch: false},
+);
+
+export const clearTokenOnLogout$ = createEffect(
+  (actions$ = inject(Actions)) =>
+    actions$.pipe(
+      ofType(AuthActions.clearUser),
+      tap(() => tokenStorage.clear()),
+    ),
+  {functional: true, dispatch: false},
 );
 
 export const loginSuccessRedirect$ = createEffect(
