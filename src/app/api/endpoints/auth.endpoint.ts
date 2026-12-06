@@ -105,10 +105,4 @@ export class AuthEndpoint {
       .post<ApiEnvelope<null>>(`${this.baseUrl}/reset-password`, payload)
       .pipe(map(() => undefined));
   }
-
-  googleRedirectUrl(): Observable<string> {
-    return this.http
-      .get<ApiEnvelope<{url: string}>>(`${this.baseUrl}/google/redirect`)
-      .pipe(map((res) => res.data!.url));
-  }
 }

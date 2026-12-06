@@ -1,7 +1,6 @@
 import {Component, inject} from '@angular/core';
 import {FormBuilder, Validators} from '@angular/forms';
 import {Store} from '@ngrx/store';
-import {AuthEndpoint} from '../../api/endpoints/auth.endpoint';
 import {FORM_IMPORTS, NAV_IMPORTS} from '../../shared/shared-imports';
 import {AuthActions} from '../../store/auth/auth.actions';
 
@@ -18,7 +17,6 @@ import {AuthActions} from '../../store/auth/auth.actions';
 export class Login {
   private readonly fb = inject(FormBuilder);
   private readonly store = inject(Store);
-  private readonly authEndpoint = inject(AuthEndpoint);
 
   protected readonly form = this.fb.nonNullable.group({
     identifier: ['', [Validators.required]],
@@ -35,11 +33,5 @@ export class Login {
 
     const {identifier, password} = this.form.getRawValue();
     this.store.dispatch(AuthActions.login({payload: {identifier, password}}));
-  }
-
-  protected continueWithGoogle(): void {
-    this.authEndpoint.googleRedirectUrl().subscribe({
-      next: (url) => window.location.assign(url),
-    });
   }
 }
