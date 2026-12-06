@@ -234,6 +234,23 @@ import {selectUser} from '../store/auth/auth.reducer';
             </label>
 
             <label>
+              <span>Email</span>
+              <input type="email" formControlName="email" placeholder="e.g. ada.obi@example.com" />
+              @if (memberForm.controls.email.touched && memberForm.controls.email.invalid) {
+                <em class="err">Enter a valid email address.</em>
+              }
+              <small class="hint">
+                If this player signs up on their own later with this email, they'll be linked to
+                this roster entry instead of starting a duplicate one.
+              </small>
+            </label>
+
+            <label>
+              <span>Phone</span>
+              <input type="tel" formControlName="phone" placeholder="e.g. +234..." />
+            </label>
+
+            <label>
               <span>Category</span>
               <select formControlName="category">
                 <option value="active">Active</option>
@@ -321,6 +338,8 @@ export class ClubDashboardComponent implements OnInit {
 
   protected readonly memberForm = new FormGroup({
     name: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
+    email: new FormControl('', {nonNullable: true, validators: [Validators.email]}),
+    phone: new FormControl('', {nonNullable: true}),
     category: new FormControl<MemberCategory>('active', {nonNullable: true}),
   });
 
@@ -406,14 +425,19 @@ export class ClubDashboardComponent implements OnInit {
 
   protected openAdd(): void {
     this.editingId.set(null);
-    this.memberForm.reset({name: '', category: 'active'});
+    this.memberForm.reset({name: '', email: '', phone: '', category: 'active'});
     this.dialogOpen.set(true);
     this.focusName();
   }
 
   protected openEdit(member: ClubMemberResource): void {
     this.editingId.set(member.id);
-    this.memberForm.setValue({name: member.player.name, category: member.player.category ?? 'active'});
+    this.memberForm.setValue({
+      name: member.player.name,
+      email: member.player.email ?? '',
+      phone: member.player.phone ?? '',
+      category: member.player.category ?? 'active',
+    });
     this.dialogOpen.set(true);
     this.focusName();
   }
@@ -430,8 +454,13 @@ export class ClubDashboardComponent implements OnInit {
       return;
     }
 
-    const {name, category} = this.memberForm.getRawValue();
-    const dto = {name: name.trim(), category};
+    const {name, email, phone, category} = this.memberForm.getRawValue();
+    const dto = {
+      name: name.trim(),
+      email: email.trim() || null,
+      phone: phone.trim() || null,
+      category,
+    };
     const editingId = this.editingId();
 
     this.saving.set(true);
