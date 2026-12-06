@@ -15,9 +15,12 @@
             [id]="'otp-' + $index"
             type="text"
             inputmode="numeric"
+            autocomplete="one-time-code"
             maxlength="1"
             [value]="digit"
             (input)="onDigitInput($index, $event)"
+            (keydown)="onKeydown($index, $event)"
+            (paste)="onPaste($event)"
           />
         }
       </div>
