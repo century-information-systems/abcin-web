@@ -40,6 +40,14 @@
   justify-content: center;
   padding: 2rem;
   background: var(--abcin-panel);
+
+  // Below this, the hero is already hidden (see .auth-shell__hero's own
+  // min-width:768px) and the panel is the entire screen — the full 2rem
+  // on both the panel and the card below it was costing a phone-width
+  // screen 128px of its ~375px before any field even started.
+  @media (max-width: 480px) {
+    padding: 1rem;
+  }
 }
 
 .auth-card {
@@ -49,6 +57,10 @@
   border-radius: var(--abcin-radius-md);
   padding: 2rem;
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
+
+  @media (max-width: 480px) {
+    padding: 1.25rem;
+  }
 
   // Register needs room for the 3-column name row and the 2-column
   // email/phone and password rows — the other auth pages stay compact.
@@ -313,14 +325,20 @@
 
 .otp-boxes {
   display: flex;
-  gap: 0.5rem;
+  gap: clamp(0.3rem, 2.5vw, 0.5rem);
   justify-content: center;
 
   input {
-    width: 3rem;
-    height: 3.5rem;
+    // flex (not a fixed width) so 6 boxes + gaps always divide up whatever
+    // width the card actually has instead of a fixed 48px each — six of
+    // those plus gaps (~328px) no longer fits a phone-width card once its
+    // padding is accounted for, so this has to shrink, not just the card.
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 3rem;
+    aspect-ratio: 6 / 7;
     text-align: center;
-    font-size: 1.5rem;
+    font-size: clamp(1.1rem, 5vw, 1.5rem);
     font-weight: 700;
   }
 }
