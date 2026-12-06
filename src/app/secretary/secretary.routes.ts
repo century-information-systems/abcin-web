@@ -9,34 +9,34 @@ import {secretaryRouteGuard} from '../auth/guards/role.guard';
 export const SECRETARY_ROUTES: Routes = [
   {
     path: '',
-    pathMatch: 'full',
-    redirectTo: 'clubs',
-  },
-  {
-    path: 'clubs',
     canActivate: [secretaryRouteGuard],
-    loadComponent: () =>
-      import('../shared/clubs-management/clubs-management.component').then(
-        (m) => m.ClubsManagementComponent,
-      ),
-    data: {title: 'Clubs Management'},
-  },
-  {
-    path: 'players',
-    canActivate: [secretaryRouteGuard],
-    loadComponent: () =>
-      import('../shared/players-management/players-management.component').then(
-        (m) => m.PlayersManagementComponent,
-      ),
-    data: {title: 'Players Management'},
-  },
-  {
-    path: 'approvals',
-    canActivate: [secretaryRouteGuard],
-    loadComponent: () =>
-      import('../shared/approvals-management/approvals-management.component').then(
-        (m) => m.ApprovalsManagementComponent,
-      ),
-    data: {title: 'Approvals'},
+    loadComponent: () => import('./shell/secretary-shell').then((m) => m.SecretaryShell),
+    children: [
+      {path: '', pathMatch: 'full', redirectTo: 'clubs'},
+      {
+        path: 'clubs',
+        loadComponent: () =>
+          import('../shared/clubs-management/clubs-management.component').then(
+            (m) => m.ClubsManagementComponent,
+          ),
+        data: {title: 'Clubs Management'},
+      },
+      {
+        path: 'players',
+        loadComponent: () =>
+          import('../shared/players-management/players-management.component').then(
+            (m) => m.PlayersManagementComponent,
+          ),
+        data: {title: 'Players Management'},
+      },
+      {
+        path: 'approvals',
+        loadComponent: () =>
+          import('../shared/approvals-management/approvals-management.component').then(
+            (m) => m.ApprovalsManagementComponent,
+          ),
+        data: {title: 'Approvals'},
+      },
+    ],
   },
 ];

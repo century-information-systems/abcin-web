@@ -1,0 +1,49 @@
+import {Component, inject} from '@angular/core';
+import {RouterLink, RouterLinkActive, RouterOutlet} from '@angular/router';
+import {Store} from '@ngrx/store';
+import {AuthActions} from '../../store/auth/auth.actions';
+import {selectUser} from '../../store/auth/auth.reducer';
+
+interface NavItem {
+  label: string;
+  icon: 'clubs' | 'players' | 'approvals' | 'coordinators' | 'reports' | 'audit' | 'settings';
+  route?: string;
+  comingSoon?: boolean;
+}
+
+/**
+ * Super Admin's own shell — the persistent sidebar + topbar every Super
+ * Admin screen has in the Figma design (every "SUPER ADMIN" frame carries
+ * it), which Clubs/Players/Approvals Management were missing: they
+ * rendered as bare pages reachable only by direct route. Mirrors
+ * ContentManagerShell's structure exactly (see shared/dashboard-shell-chrome.scss).
+ * Coordinators (M6) and Reports/Audit Logs/Settings (M11) are listed
+ * "Coming soon" so the sidebar reads as the design's full section map,
+ * not just what happens to exist yet.
+ */
+@Component({
+  selector: 'app-admin-shell',
+  standalone: true,
+  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  templateUrl: './admin-shell.html',
+  styleUrl: './admin-shell.scss',
+})
+export class AdminShell {
+  private readonly store = inject(Store);
+
+  protected readonly user = this.store.selectSignal(selectUser);
+
+  protected readonly navItems: NavItem[] = [
+    {label: 'Clubs', icon: 'clubs', route: '/admin/clubs'},
+    {label: 'Players', icon: 'players', route: '/admin/players'},
+    {label: 'Approvals', icon: 'approvals', route: '/admin/approvals'},
+    {label: 'Coordinators & Zonal Reps', icon: 'coordinators', comingSoon: true},
+    {label: 'Reports & Analytics', icon: 'reports', comingSoon: true},
+    {label: 'Audit Logs', icon: 'audit', comingSoon: true},
+    {label: 'Settings', icon: 'settings', comingSoon: true},
+  ];
+
+  protected logout(): void {
+    this.store.dispatch(AuthActions.logout());
+  }
+}
