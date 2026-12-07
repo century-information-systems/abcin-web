@@ -10,13 +10,40 @@
 }
 
 .auth-shell__hero {
+  position: relative;
+  isolation: isolate;
   flex: 1 1 40%;
   display: none;
   flex-direction: column;
   justify-content: center;
   padding: 3rem;
+  overflow: hidden;
   background: var(--abcin-bg);
   color: var(--abcin-white);
+
+  // Full-bleed action shot from the auth comps. The copy sits on the dark
+  // left two-thirds, so the overlay is a left-to-right scrim rather than a
+  // flat tint. The photo is 4:5, which is wider than this panel at every
+  // breakpoint, so `cover` only ever trims the top/bottom — nothing is
+  // squashed, letterboxed or beheaded, and the athlete stays in frame.
+  &::before {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(
+        90deg,
+        rgb(9 13 19 / 90%) 0%,
+        rgb(9 13 19 / 72%) 45%,
+        rgb(9 13 19 / 30%) 72%,
+        rgb(9 13 19 / 10%) 100%
+      ),
+      url('/images/auth-hero.jpg');
+    background-position: 0 0, 22% 50%;
+    background-repeat: no-repeat;
+    background-size: cover;
+    content: '';
+    z-index: -1;
+  }
 
   h1 {
     font-size: var(--abcin-font-size-3xl);
@@ -24,6 +51,7 @@
   }
 
   p {
+    max-width: 70%;
     font-size: var(--abcin-font-size-lg);
     opacity: 0.85;
   }
