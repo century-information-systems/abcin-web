@@ -1,9 +1,11 @@
 import {Routes} from '@angular/router';
 import {superAdminRouteGuard} from '../auth/guards/role.guard';
 
-// M3 added Clubs Management; M4/M5 add Players Management and Approvals;
-// M6/M7/M11 add Coordinators & Zonal Reps, Payments & Transactions, Audit
-// Logs, Settings (already listed in AdminShell's nav as "Coming soon").
+// M3 added Clubs Management; M4/M5 added Players Management and Approvals;
+// M7 adds Payments & Transactions (shared with Financial Secretary, same
+// way Clubs/Players/Approvals are shared with Secretary). M6/M11 still add
+// Coordinators & Zonal Reps, Audit Logs, Settings (listed in AdminShell's
+// nav as "Coming soon").
 export const ADMIN_ROUTES: Routes = [
   {
     path: '',
@@ -34,6 +36,14 @@ export const ADMIN_ROUTES: Routes = [
             (m) => m.ApprovalsManagementComponent,
           ),
         data: {title: 'Approvals'},
+      },
+      {
+        path: 'payments',
+        loadComponent: () =>
+          import('../shared/payments-management/payments-management.component').then(
+            (m) => m.PaymentsManagementComponent,
+          ),
+        data: {title: 'Payments & Transactions'},
       },
     ],
   },

@@ -4,8 +4,10 @@ import {Store} from '@ngrx/store';
 import {Observable, forkJoin, map, of, switchMap, take, throwError} from 'rxjs';
 import {AuthEndpoint} from '../api/endpoints/auth.endpoint';
 import {ClubEndpoint} from '../api/endpoints/club.endpoint';
+import {PaymentEndpoint} from '../api/endpoints/payment.endpoint';
 import {ClubMemberResource, ClubResource, ClubStats, MemberCategory} from '../api/models/club.model';
-import {FORM_IMPORTS, NAV_IMPORTS} from '../shared/shared-imports';
+import {PaymentType} from '../api/models/payment.model';
+import {FORM_IMPORTS, FORMAT_IMPORTS, NAV_IMPORTS} from '../shared/shared-imports';
 import {NotificationActions} from '../store/notification/notification.actions';
 import {AuthActions} from '../store/auth/auth.actions';
 import {selectUser} from '../store/auth/auth.reducer';
@@ -18,7 +20,7 @@ import {selectUser} from '../store/auth/auth.reducer';
 @Component({
   selector: 'app-club-dashboard',
   standalone: true,
-  imports: [...NAV_IMPORTS, ...FORM_IMPORTS],
+  imports: [...NAV_IMPORTS, ...FORM_IMPORTS, ...FORMAT_IMPORTS],
   template: `
     <header class="topbar">
       <a class="topbar__brand" routerLink="/" aria-label="ABCIN home">
@@ -141,6 +143,44 @@ import {selectUser} from '../store/auth/auth.reducer';
           <a class="stat__link" routerLink="/tournaments">View calendar</a>
         </article>
       </div>
+
+      <section class="card">
+        <div class="card__head">
+          <h2>Fees &amp; Payments</h2>
+        </div>
+
+        @if (club(); as club) {
+          <div class="fees">
+            @if (!club.registration_fee_paid) {
+              <div class="fees__row">
+                <div>
+                  <strong>Registration fee</strong>
+                  <span class="muted-note">One-time, required before ABCIN can activate your club.</span>
+                </div>
+                <button type="button" class="btn btn--primary btn--sm" [disabled]="feeBusy()" (click)="openFeeDialog('club_registration')">
+                  Pay {{ registrationFeeKobo / 100 | currency: 'NGN' : 'symbol' : '1.0-0' }}
+                </button>
+              </div>
+            } @else {
+              <div class="fees__row">
+                <div>
+                  <strong>Annual renewal</strong>
+                  <span class="muted-note">
+                    @if (club.renewal_due_at) {
+                      Due {{ club.renewal_due_at }}
+                    } @else {
+                      Not due yet
+                    }
+                  </span>
+                </div>
+                <button type="button" class="btn btn--sm" [disabled]="feeBusy()" (click)="openFeeDialog('club_renewal')">
+                  Pay {{ renewalFeeKobo / 100 | currency: 'NGN' : 'symbol' : '1.0-0' }}
+                </button>
+              </div>
+            }
+          </div>
+        }
+      </section>
 
       <section class="card">
         <div class="card__head">
@@ -309,11 +349,50 @@ import {selectUser} from '../store/auth/auth.reducer';
               <input type="text" formControlName="chairman_name" placeholder="e.g. Adeleke Okonkwo" />
             </label>
 
+            <label>
+              <span>Monthly dues (₦)</span>
+              <input type="number" min="0" step="1" formControlName="monthly_dues" placeholder="Leave blank to turn dues off" />
+              <small class="hint">What each of your players pays you per month. Leave blank or 0 to turn dues off.</small>
+            </label>
+
             <div class="modal__actions">
               <button type="button" class="btn" (click)="closeClubDialog()">Cancel</button>
               <button type="submit" class="btn btn--primary" [disabled]="saving()">Save changes</button>
             </div>
           </form>
+        </div>
+      </div>
+    }
+
+    @if (feeDialogOpen()) {
+      <div class="modal">
+        <button type="button" class="modal__scrim" aria-label="Close dialog" (click)="closeFeeDialog()"></button>
+
+        <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="fee-dialog-title">
+          <div class="modal__head">
+            <h2 id="fee-dialog-title">
+              {{ payingFeeType() === 'club_registration' ? 'Pay registration fee' : 'Pay annual renewal' }}
+            </h2>
+            <button type="button" class="modal__close" aria-label="Close" (click)="closeFeeDialog()">×</button>
+          </div>
+
+          <p>
+            Amount:
+            <strong>{{ (payingFeeType() === 'club_registration' ? registrationFeeKobo : renewalFeeKobo) / 100 | currency: 'NGN' : 'symbol' : '1.0-0' }}</strong>
+          </p>
+
+          @if (feeError()) {
+            <em class="err" role="alert">{{ feeError() }}</em>
+          }
+
+          <div class="modal__actions">
+            <button type="button" class="btn" [disabled]="feeBusy()" (click)="payWithBankTransfer()">
+              Bank transfer
+            </button>
+            <button type="button" class="btn btn--primary" [disabled]="feeBusy()" (click)="payWithPaystack()">
+              Pay with Paystack
+            </button>
+          </div>
         </div>
       </div>
     }
@@ -323,8 +402,19 @@ import {selectUser} from '../store/auth/auth.reducer';
 export class ClubDashboardComponent implements OnInit {
   private readonly clubEndpoint = inject(ClubEndpoint);
   private readonly authEndpoint = inject(AuthEndpoint);
+  private readonly paymentEndpoint = inject(PaymentEndpoint);
   private readonly store = inject(Store);
   private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
+
+  // M7 — fixed club->ABCIN fees. Must match config/payments.php on abcin-api;
+  // there's no dedicated "fees config" endpoint yet, so these are a stand-in.
+  protected readonly registrationFeeKobo = 6000000; // ₦60,000
+  protected readonly renewalFeeKobo = 5000000; // ₦50,000
+
+  protected readonly feeDialogOpen = signal(false);
+  protected readonly payingFeeType = signal<PaymentType | null>(null);
+  protected readonly feeBusy = signal(false);
+  protected readonly feeError = signal('');
 
   protected readonly club = signal<ClubResource | null>(null);
   protected readonly stats = signal<ClubStats | null>(null);
@@ -347,6 +437,8 @@ export class ClubDashboardComponent implements OnInit {
     name: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
     address: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
     chairman_name: new FormControl('', {nonNullable: true}),
+    // Naira in the UI; converted to kobo on submit. Empty means "off".
+    monthly_dues: new FormControl<number | null>(null, {validators: [Validators.min(0)]}),
   });
 
   protected logout(): void {
@@ -514,6 +606,7 @@ export class ClubDashboardComponent implements OnInit {
       name: club.name,
       address: club.address,
       chairman_name: club.chairman_name ?? '',
+      monthly_dues: club.monthly_dues_kobo ? club.monthly_dues_kobo / 100 : null,
     });
     this.clubDialogOpen.set(true);
   }
@@ -530,11 +623,16 @@ export class ClubDashboardComponent implements OnInit {
       return;
     }
 
-    const {name, address, chairman_name} = this.clubForm.getRawValue();
+    const {name, address, chairman_name, monthly_dues} = this.clubForm.getRawValue();
     this.saving.set(true);
 
     this.clubEndpoint
-      .update(club.id, {name: name.trim(), address: address.trim(), chairman_name: chairman_name.trim()})
+      .update(club.id, {
+        name: name.trim(),
+        address: address.trim(),
+        chairman_name: chairman_name.trim(),
+        monthly_dues_kobo: Math.round((monthly_dues ?? 0) * 100),
+      })
       .subscribe({
         next: (updated) => {
           this.club.set(updated);
@@ -547,6 +645,61 @@ export class ClubDashboardComponent implements OnInit {
           this.notify('error', err.error?.message ?? 'The club could not be updated.');
         },
       });
+  }
+
+  protected openFeeDialog(type: PaymentType): void {
+    this.payingFeeType.set(type);
+    this.feeError.set('');
+    this.feeDialogOpen.set(true);
+  }
+
+  protected closeFeeDialog(): void {
+    this.feeDialogOpen.set(false);
+    this.payingFeeType.set(null);
+  }
+
+  protected payWithPaystack(): void {
+    const type = this.payingFeeType();
+    if (!type) {
+      return;
+    }
+
+    this.feeBusy.set(true);
+    this.feeError.set('');
+
+    this.paymentEndpoint
+      .initializePaystack(type, `${window.location.origin}/payments/callback`)
+      .subscribe({
+        next: ({authorization_url}) => {
+          window.location.href = authorization_url;
+        },
+        error: (err) => {
+          this.feeBusy.set(false);
+          this.feeError.set(err.error?.message ?? 'Could not start the payment. Try again.');
+        },
+      });
+  }
+
+  protected payWithBankTransfer(): void {
+    const type = this.payingFeeType();
+    if (!type) {
+      return;
+    }
+
+    this.feeBusy.set(true);
+    this.feeError.set('');
+
+    this.paymentEndpoint.createBankTransfer(type).subscribe({
+      next: () => {
+        this.feeBusy.set(false);
+        this.closeFeeDialog();
+        this.notify('success', 'Recorded — pending confirmation once we receive your transfer.');
+      },
+      error: (err) => {
+        this.feeBusy.set(false);
+        this.feeError.set(err.error?.message ?? 'That could not be recorded. Try again.');
+      },
+    });
   }
 
   /** Totals and pending approvals move with every roster change. */

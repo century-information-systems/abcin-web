@@ -6,7 +6,7 @@ import {selectUser} from '../../store/auth/auth.reducer';
 
 interface NavItem {
   label: string;
-  icon: 'clubs' | 'players' | 'approvals' | 'coordinators' | 'reports' | 'audit' | 'settings';
+  icon: 'clubs' | 'players' | 'approvals' | 'payments' | 'coordinators' | 'reports' | 'audit' | 'settings';
   route?: string;
   comingSoon?: boolean;
 }
@@ -19,7 +19,8 @@ interface NavItem {
  * ContentManagerShell's structure exactly (see shared/dashboard-shell-chrome.scss).
  * Coordinators (M6) and Reports/Audit Logs/Settings (M11) are listed
  * "Coming soon" so the sidebar reads as the design's full section map,
- * not just what happens to exist yet.
+ * not just what happens to exist yet. Payments & Transactions (M7) is a
+ * real link now, shared with FinanceShell's own nav.
  */
 @Component({
   selector: 'app-admin-shell',
@@ -37,6 +38,7 @@ export class AdminShell {
     {label: 'Clubs', icon: 'clubs', route: '/admin/clubs'},
     {label: 'Players', icon: 'players', route: '/admin/players'},
     {label: 'Approvals', icon: 'approvals', route: '/admin/approvals'},
+    {label: 'Payments & Transactions', icon: 'payments', route: '/admin/payments'},
     {label: 'Coordinators & Zonal Reps', icon: 'coordinators', comingSoon: true},
     {label: 'Reports & Analytics', icon: 'reports', comingSoon: true},
     {label: 'Audit Logs', icon: 'audit', comingSoon: true},

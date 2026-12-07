@@ -30,6 +30,10 @@ export interface ClubResource {
   has_cac_document: boolean;
   members_count?: number;
   officials?: ClubOfficialResource[];
+  // M7 — kobo; null/0 means dues are off for this club's players.
+  monthly_dues_kobo: number | null;
+  registration_fee_paid: boolean;
+  renewal_due_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -92,4 +96,6 @@ export interface UpdateClubDto {
   chairman_name?: string;
   logo?: File | null;
   cac_document?: File | null;
+  // M7 — kobo; 0 turns dues off for this club's players.
+  monthly_dues_kobo?: number;
 }

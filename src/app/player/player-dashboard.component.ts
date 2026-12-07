@@ -4,10 +4,11 @@ import {Store} from '@ngrx/store';
 import {Observable, map, of, switchMap, take, throwError} from 'rxjs';
 import {AuthEndpoint} from '../api/endpoints/auth.endpoint';
 import {ClubEndpoint} from '../api/endpoints/club.endpoint';
+import {PaymentEndpoint} from '../api/endpoints/payment.endpoint';
 import {PlayerEndpoint} from '../api/endpoints/player.endpoint';
 import {ClubMemberResource, ClubResource, MembershipType} from '../api/models/club.model';
 import {PlayerResource} from '../api/models/player.model';
-import {FORM_IMPORTS, NAV_IMPORTS} from '../shared/shared-imports';
+import {FORM_IMPORTS, FORMAT_IMPORTS, NAV_IMPORTS} from '../shared/shared-imports';
 import {AuthActions} from '../store/auth/auth.actions';
 import {NotificationActions} from '../store/notification/notification.actions';
 import {selectUser} from '../store/auth/auth.reducer';
@@ -23,7 +24,7 @@ import {selectUser} from '../store/auth/auth.reducer';
 @Component({
   selector: 'app-player-dashboard',
   standalone: true,
-  imports: [...NAV_IMPORTS, ...FORM_IMPORTS],
+  imports: [...NAV_IMPORTS, ...FORM_IMPORTS, ...FORMAT_IMPORTS],
   template: `
     <header class="topbar">
       <a class="topbar__brand" routerLink="/" aria-label="ABCIN home">
@@ -199,7 +200,64 @@ import {selectUser} from '../store/auth/auth.reducer';
           </table>
         </div>
       </section>
+      @if (payableMemberships().length > 0) {
+        <section class="card">
+          <div class="card__head">
+            <h2>Monthly dues</h2>
+          </div>
+
+          <div class="fees">
+            @for (membership of payableMemberships(); track membership.id) {
+              <div class="fees__row">
+                <div>
+                  <strong>{{ membership.club?.name }}</strong>
+                  <span class="muted-note">{{ membership.type }} club</span>
+                </div>
+                <button
+                  type="button"
+                  class="btn btn--primary btn--sm"
+                  [disabled]="feeBusy()"
+                  (click)="openDuesDialog(membership)"
+                >
+                  Pay {{ (membership.club!.monthly_dues_kobo! / 100) | currency: 'NGN' : 'symbol' : '1.0-0' }}
+                </button>
+              </div>
+            }
+          </div>
+        </section>
+      }
     </section>
+
+    @if (duesDialogOpen()) {
+      <div class="modal">
+        <button type="button" class="modal__scrim" aria-label="Close dialog" (click)="closeDuesDialog()"></button>
+
+        <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="dues-dialog-title">
+          <div class="modal__head">
+            <h2 id="dues-dialog-title">Pay {{ duesMembership()?.club?.name }} dues</h2>
+            <button type="button" class="modal__close" aria-label="Close" (click)="closeDuesDialog()">×</button>
+          </div>
+
+          <p>
+            Amount:
+            <strong>{{ (duesMembership()?.club?.monthly_dues_kobo ?? 0) / 100 | currency: 'NGN' : 'symbol' : '1.0-0' }}</strong>
+          </p>
+
+          @if (feeError()) {
+            <em class="err" role="alert">{{ feeError() }}</em>
+          }
+
+          <div class="modal__actions">
+            <button type="button" class="btn" [disabled]="feeBusy()" (click)="payDuesWithBankTransfer()">
+              Bank transfer
+            </button>
+            <button type="button" class="btn btn--primary" [disabled]="feeBusy()" (click)="payDuesWithPaystack()">
+              Pay with Paystack
+            </button>
+          </div>
+        </div>
+      </div>
+    }
 
     @if (profileDialogOpen()) {
       <div class="modal">
@@ -300,7 +358,15 @@ export class PlayerDashboardComponent implements OnInit {
   private readonly playerEndpoint = inject(PlayerEndpoint);
   private readonly clubEndpoint = inject(ClubEndpoint);
   private readonly authEndpoint = inject(AuthEndpoint);
+  private readonly paymentEndpoint = inject(PaymentEndpoint);
   private readonly store = inject(Store);
+
+  // M7 — one card per approved membership whose club has dues on; a club
+  // with dues off (null/0 monthly_dues_kobo) is simply never shown here.
+  protected readonly duesDialogOpen = signal(false);
+  protected readonly duesMembership = signal<ClubMemberResource | null>(null);
+  protected readonly feeBusy = signal(false);
+  protected readonly feeError = signal('');
 
   protected readonly player = signal<PlayerResource | null>(null);
   protected readonly memberships = signal<ClubMemberResource[]>([]);
@@ -331,6 +397,10 @@ export class PlayerDashboardComponent implements OnInit {
 
   protected pendingMembershipCount(): number {
     return this.memberships().filter((m) => m.status === 'pending').length;
+  }
+
+  protected payableMemberships(): ClubMemberResource[] {
+    return this.memberships().filter((m) => m.status === 'approved' && (m.club?.monthly_dues_kobo ?? 0) > 0);
   }
 
   protected logout(): void {
@@ -479,6 +549,61 @@ export class PlayerDashboardComponent implements OnInit {
       error: (err) => {
         this.saving.set(false);
         this.notify('error', err.error?.message ?? 'That request could not be sent.');
+      },
+    });
+  }
+
+  protected openDuesDialog(membership: ClubMemberResource): void {
+    this.duesMembership.set(membership);
+    this.feeError.set('');
+    this.duesDialogOpen.set(true);
+  }
+
+  protected closeDuesDialog(): void {
+    this.duesDialogOpen.set(false);
+    this.duesMembership.set(null);
+  }
+
+  protected payDuesWithPaystack(): void {
+    const clubId = this.duesMembership()?.club?.id;
+    if (!clubId) {
+      return;
+    }
+
+    this.feeBusy.set(true);
+    this.feeError.set('');
+
+    this.paymentEndpoint
+      .initializePaystack('player_dues', `${window.location.origin}/payments/callback`, clubId)
+      .subscribe({
+        next: ({authorization_url}) => {
+          window.location.href = authorization_url;
+        },
+        error: (err) => {
+          this.feeBusy.set(false);
+          this.feeError.set(err.error?.message ?? 'Could not start the payment. Try again.');
+        },
+      });
+  }
+
+  protected payDuesWithBankTransfer(): void {
+    const clubId = this.duesMembership()?.club?.id;
+    if (!clubId) {
+      return;
+    }
+
+    this.feeBusy.set(true);
+    this.feeError.set('');
+
+    this.paymentEndpoint.createBankTransfer('player_dues', clubId).subscribe({
+      next: () => {
+        this.feeBusy.set(false);
+        this.closeDuesDialog();
+        this.notify('success', 'Recorded — pending confirmation once we receive your transfer.');
+      },
+      error: (err) => {
+        this.feeBusy.set(false);
+        this.feeError.set(err.error?.message ?? 'That could not be recorded. Try again.');
       },
     });
   }

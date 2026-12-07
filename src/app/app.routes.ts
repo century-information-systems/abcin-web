@@ -23,6 +23,13 @@ export const routes: Routes = [
     loadChildren: () => import('./auth/auth.routes').then((m) => m.AUTH_ROUTES),
   },
   {
+    // M7 — where Paystack's hosted checkout redirects back to; shared
+    // across every payer role, so it sits outside any one role's routes.
+    path: 'payments/callback',
+    canActivate: [authGuard],
+    loadComponent: () => import('./shared/payment-callback/payment-callback.component').then((m) => m.PaymentCallbackComponent),
+  },
+  {
     path: 'club',
     canActivate: [authGuard, clubRouteGuard],
     loadChildren: () => import('./club/club.routes').then((m) => m.CLUB_ROUTES),

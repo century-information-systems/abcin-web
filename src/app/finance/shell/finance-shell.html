@@ -1,0 +1,53 @@
+<div class="shell">
+  <aside class="shell__sidebar">
+    <div class="shell__brand">
+      <img class="shell__brand-mark" src="images/abcin-logo.png" alt="" width="34" height="34" />
+      <div>
+        <p class="shell__brand-name">ABCIN</p>
+        <p class="shell__brand-sub">Finance Portal</p>
+      </div>
+    </div>
+
+    <nav class="shell__nav" aria-label="Financial Secretary sections">
+      @for (item of navItems; track item.label) {
+        <a
+          class="nav-item"
+          [routerLink]="item.route"
+          routerLinkActive="nav-item--active"
+          ariaCurrentWhenActive="page"
+        >
+          <span class="nav-item__icon" aria-hidden="true">
+            @switch (item.icon) {
+              @case ('payments') {
+                <svg viewBox="0 0 20 20" fill="none"><rect x="2.75" y="4.25" width="14.5" height="11.5" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M2.75 8h14.5M6 12h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+              }
+            }
+          </span>
+          <span class="nav-item__label">{{ item.label }}</span>
+        </a>
+      }
+    </nav>
+
+    <button type="button" class="shell__signout" (click)="logout()">
+      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3M13 14l4-4-4-4M7 10h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Sign out
+    </button>
+  </aside>
+
+  <div class="shell__main">
+    <header class="shell__topbar">
+      <p class="shell__crumb">Financial Secretary</p>
+      <div class="shell__user">
+        <span class="shell__avatar">{{ (user()?.name ?? 'FS').slice(0, 2).toUpperCase() }}</span>
+        <div class="shell__user-text">
+          <p class="shell__user-name">{{ user()?.name ?? 'Financial Secretary' }}</p>
+          <p class="shell__user-role">Financial Secretary</p>
+        </div>
+      </div>
+    </header>
+
+    <main class="shell__content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

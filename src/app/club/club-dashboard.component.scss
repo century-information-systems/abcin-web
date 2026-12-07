@@ -6,3 +6,22 @@
   font-size: 0.72rem;
   line-height: 1.4;
 }
+
+// M7 — Fees & Payments card.
+.fees__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 0;
+
+  strong {
+    display: block;
+  }
+}
+
+.muted-note {
+  display: block;
+  font-size: 0.8rem;
+  color: #6b7280;
+}
