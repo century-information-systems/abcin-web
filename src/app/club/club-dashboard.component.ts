@@ -158,7 +158,7 @@ import {selectUser} from '../store/auth/auth.reducer';
                   <span class="muted-note">One-time, required before ABCIN can activate your club.</span>
                 </div>
                 <button type="button" class="btn btn--primary btn--sm" [disabled]="feeBusy()" (click)="openFeeDialog('club_registration')">
-                  Pay {{ registrationFeeKobo / 100 | currency: 'NGN' : 'symbol' : '1.0-0' }}
+                  Pay {{ registrationFeeKobo / 100 | currency: 'NGN' : '₦' : '1.0-0' }}
                 </button>
               </div>
             } @else {
@@ -174,7 +174,7 @@ import {selectUser} from '../store/auth/auth.reducer';
                   </span>
                 </div>
                 <button type="button" class="btn btn--sm" [disabled]="feeBusy()" (click)="openFeeDialog('club_renewal')">
-                  Pay {{ renewalFeeKobo / 100 | currency: 'NGN' : 'symbol' : '1.0-0' }}
+                  Pay {{ renewalFeeKobo / 100 | currency: 'NGN' : '₦' : '1.0-0' }}
                 </button>
               </div>
             }
@@ -378,7 +378,7 @@ import {selectUser} from '../store/auth/auth.reducer';
 
           <p>
             Amount:
-            <strong>{{ (payingFeeType() === 'club_registration' ? registrationFeeKobo : renewalFeeKobo) / 100 | currency: 'NGN' : 'symbol' : '1.0-0' }}</strong>
+            <strong>{{ (payingFeeType() === 'club_registration' ? registrationFeeKobo : renewalFeeKobo) / 100 | currency: 'NGN' : '₦' : '1.0-0' }}</strong>
           </p>
 
           @if (feeError()) {

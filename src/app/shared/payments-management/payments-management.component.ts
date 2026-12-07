@@ -33,7 +33,7 @@ const EMPTY_SUMMARY: PaymentSummary = {total_revenue: 0, pending_payments: 0, th
       <div class="stats">
         <article class="stat">
           <span class="stat__label">Total revenue</span>
-          <strong>{{ summary().total_revenue / 100 | currency: 'NGN' : 'symbol' : '1.0-0' }}</strong>
+          <strong>{{ summary().total_revenue / 100 | currency: 'NGN' : '₦' : '1.0-0' }}</strong>
         </article>
         <article class="stat">
           <span class="stat__label">Pending payments</span>
@@ -41,7 +41,7 @@ const EMPTY_SUMMARY: PaymentSummary = {total_revenue: 0, pending_payments: 0, th
         </article>
         <article class="stat">
           <span class="stat__label">This month</span>
-          <strong>{{ summary().this_month / 100 | currency: 'NGN' : 'symbol' : '1.0-0' }}</strong>
+          <strong>{{ summary().this_month / 100 | currency: 'NGN' : '₦' : '1.0-0' }}</strong>
         </article>
       </div>
 
@@ -94,7 +94,7 @@ const EMPTY_SUMMARY: PaymentSummary = {total_revenue: 0, pending_payments: 0, th
                     <span class="payer-name">{{ payment.payable.name }}</span>
                     <span class="mono">{{ payment.club.name }}</span>
                   </td>
-                  <td class="num">{{ payment.amount / 100 | currency: 'NGN' : 'symbol' : '1.0-0' }}</td>
+                  <td class="num">{{ payment.amount / 100 | currency: 'NGN' : '₦' : '1.0-0' }}</td>
                   <td class="cap">{{ payment.method.replace('_', ' ') }}</td>
                   <td class="mono">{{ payment.created_at | date: 'mediumDate' }}</td>
                   <td>

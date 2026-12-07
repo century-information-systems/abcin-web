@@ -219,7 +219,7 @@ import {selectUser} from '../store/auth/auth.reducer';
                   [disabled]="feeBusy()"
                   (click)="openDuesDialog(membership)"
                 >
-                  Pay {{ (membership.club!.monthly_dues_kobo! / 100) | currency: 'NGN' : 'symbol' : '1.0-0' }}
+                  Pay {{ (membership.club!.monthly_dues_kobo! / 100) | currency: 'NGN' : '₦' : '1.0-0' }}
                 </button>
               </div>
             }
@@ -240,7 +240,7 @@ import {selectUser} from '../store/auth/auth.reducer';
 
           <p>
             Amount:
-            <strong>{{ (duesMembership()?.club?.monthly_dues_kobo ?? 0) / 100 | currency: 'NGN' : 'symbol' : '1.0-0' }}</strong>
+            <strong>{{ (duesMembership()?.club?.monthly_dues_kobo ?? 0) / 100 | currency: 'NGN' : '₦' : '1.0-0' }}</strong>
           </p>
 
           @if (feeError()) {

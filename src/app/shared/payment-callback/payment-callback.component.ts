@@ -27,7 +27,7 @@ import {FORMAT_IMPORTS} from '../shared-imports';
           @case ('completed') {
             <span class="callback__icon callback__icon--ok" aria-hidden="true">✓</span>
             <h1>Payment received</h1>
-            <p>{{ payment()!.amount / 100 | currency: 'NGN' : 'symbol' : '1.0-2' }} — thank you.</p>
+            <p>{{ payment()!.amount / 100 | currency: 'NGN' : '₦' : '1.0-2' }} — thank you.</p>
           }
           @case ('failed') {
             <span class="callback__icon callback__icon--err" aria-hidden="true">✕</span>
