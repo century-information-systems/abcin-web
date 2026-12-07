@@ -3,6 +3,7 @@ import {expect, test} from '@playwright/test';
 test('public pages render without authentication at desktop and mobile widths', async ({page}) => {
   const routes = [
     {path: '/', heading: 'Where champions'},
+    {path: '/gallery', heading: 'Gallery'},
     {path: '/news', heading: 'All News'},
     {path: '/news/all-stars-mixed-doubles-veterans', heading: 'ALL STARS MIXED DOUBLES VETERANS ABUJA'},
     {path: '/tournaments/lagos-junior-open', heading: 'Lagos Junior Open'},
@@ -66,7 +67,7 @@ test('header renders the three bands from the Figma design', async ({page}) => {
   await page.goto('/');
 
   const primary = page.getByRole('navigation', {name: 'Primary navigation'});
-  for (const label of ['Home', 'Registration', 'Players', 'Ranking', 'Calendar', 'Match Centre']) {
+  for (const label of ['Home', 'Gallery', 'Players', 'Ranking', 'Calendar', 'Match Centre']) {
     await expect(primary.getByRole('link', {name: label, exact: true})).toBeVisible();
   }
   await expect(primary.getByRole('link', {name: 'Home', exact: true})).toHaveClass(/is-active/);
@@ -118,6 +119,38 @@ test('ranking discipline tabs swap the player cards', async ({page}) => {
   await page.getByRole('button', {name: 'Para badminton'}).click();
   await expect(cards).toHaveCount(2);
   await expect(cards.first()).toContainText('Chinwe Okafor');
+});
+
+test('gallery nav slot opens the photo gallery, filters and lightbox', async ({page}) => {
+  await page.goto('/');
+
+  // The header carried Registration here until the gallery replaced it.
+  const primary = page.getByRole('navigation', {name: 'Primary navigation'});
+  await expect(primary.getByRole('link', {name: 'Registration'})).toHaveCount(0);
+  await primary.getByRole('link', {name: 'Gallery', exact: true}).click();
+
+  await expect(page).toHaveURL(/\/gallery$/);
+  await expect(page.locator('main h1')).toHaveText('Gallery');
+
+  const shots = page.locator('.gallery__grid .shot');
+  await expect(shots).toHaveCount(4);
+
+  await page.getByRole('button', {name: 'Para badminton'}).click();
+  await expect(shots).toHaveCount(1);
+
+  await page.getByRole('button', {name: 'All photos'}).click();
+  await expect(shots).toHaveCount(4);
+
+  await shots.first().getByRole('button', {name: /^Open photo:/}).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('.lightbox__counter')).toHaveText('1 / 4');
+
+  await page.getByRole('button', {name: 'Next photo'}).click();
+  await expect(dialog.locator('.lightbox__counter')).toHaveText('2 / 4');
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
 });
 
 test('video highlights band and footer legal links are present', async ({page}) => {

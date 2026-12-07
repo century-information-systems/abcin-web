@@ -18,6 +18,11 @@ export const PUBLIC_ROUTES: Routes = [
         path: 'news/:slug',
         loadComponent: () => import('./news/news-details.component').then((m) => m.NewsDetailsComponent),
       },
+      {
+        path: 'gallery',
+        loadComponent: () => import('./gallery/gallery-page.component').then((m) => m.GalleryPageComponent),
+        data: {title: 'ABCIN — Gallery'},
+      },
       // M2 stubs — the header links to these; each is replaced by its real
       // page as it lands.
       {
