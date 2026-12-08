@@ -1,4 +1,4 @@
-import {Component, ElementRef, HostListener, OnInit, inject, signal, viewChild} from '@angular/core';
+import {Component, DestroyRef, ElementRef, HostListener, OnInit, inject, signal, viewChild} from '@angular/core';
 import {FormControl, FormGroup, Validators} from '@angular/forms';
 import {Store} from '@ngrx/store';
 import {Observable, forkJoin, map, of, switchMap, take, throwError} from 'rxjs';
@@ -11,9 +11,13 @@ import {TransferWindowResource} from '../api/models/transfer-window.model';
 import {DATE_LONG} from '../shared/date-formats';
 import {downloadCsv} from '../shared/download-csv';
 import {FORM_IMPORTS, FORMAT_IMPORTS, NAV_IMPORTS} from '../shared/shared-imports';
+import {nigerianPhone, normalizeNigerianPhone} from '../shared/validators/nigerian-phone.validator';
 import {NotificationActions} from '../store/notification/notification.actions';
 import {AuthActions} from '../store/auth/auth.actions';
 import {selectUser} from '../store/auth/auth.reducer';
+
+/** Mirrors App\Http\Requests\Concerns\UploadRules on the API. */
+const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 /**
  * Club dashboard. The club is resolved from the logged-in account
@@ -320,7 +324,13 @@ import {selectUser} from '../store/auth/auth.reducer';
 
             <label>
               <span>Phone</span>
-              <input type="tel" formControlName="phone" placeholder="e.g. +234..." />
+              <input type="tel" inputmode="tel" maxlength="14" formControlName="phone" placeholder="0803 000 0000" />
+              @if (memberForm.controls.phone.touched && memberForm.controls.phone.hasError('phoneIncomplete')) {
+                <em class="err">That phone number looks incomplete.</em>
+              }
+              @if (memberForm.controls.phone.touched && memberForm.controls.phone.hasError('phoneTooLong')) {
+                <em class="err">That phone number has too many digits.</em>
+              }
             </label>
 
             <label>
@@ -364,8 +374,14 @@ import {selectUser} from '../store/auth/auth.reducer';
               <span>Club logo</span>
               <span class="upload__box" [class.has-file]="logoFile()">
                 <input type="file" accept="image/png,image/jpeg,image/webp" (change)="selectLogo($event)" />
+                @if (logoPreviewUrl()) {
+                  <img class="upload__preview" [src]="logoPreviewUrl()" alt="Club logo preview" />
+                }
                 <em>{{ logoFile()?.name || 'Click to upload a new logo' }}</em>
               </span>
+              @if (logoError()) {
+                <em class="err">{{ logoError() }}</em>
+              }
             </label>
 
             <label>
@@ -424,6 +440,15 @@ export class ClubDashboardComponent implements OnInit {
   private readonly store = inject(Store);
   private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
 
+  constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      const url = this.logoPreviewUrl();
+      if (url) {
+        URL.revokeObjectURL(url);
+      }
+    });
+  }
+
   // Fixed club->ABCIN fees. Must match config/payments.php on abcin-api;
   // there's no dedicated "fees config" endpoint yet, so these are a stand-in.
   protected readonly DATE_LONG = DATE_LONG;
@@ -444,13 +469,15 @@ export class ClubDashboardComponent implements OnInit {
   protected readonly editingId = signal<number | null>(null);
   protected readonly clubDialogOpen = signal(false);
   protected readonly logoFile = signal<File | null>(null);
+  protected readonly logoPreviewUrl = signal<string | null>(null);
+  protected readonly logoError = signal('');
   protected readonly importing = signal(false);
   protected readonly openTransferWindow = signal<TransferWindowResource | null>(null);
 
   protected readonly memberForm = new FormGroup({
     name: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
     email: new FormControl('', {nonNullable: true, validators: [Validators.email]}),
-    phone: new FormControl('', {nonNullable: true}),
+    phone: new FormControl('', {nonNullable: true, validators: [nigerianPhone()]}),
     category: new FormControl<MemberCategory>('active', {nonNullable: true}),
   });
 
@@ -591,7 +618,7 @@ export class ClubDashboardComponent implements OnInit {
     const dto = {
       name: name.trim(),
       email: email.trim() || null,
-      phone: phone.trim() || null,
+      phone: phone.trim() ? normalizeNigerianPhone(phone.trim()) : null,
       category,
     };
     const editingId = this.editingId();
@@ -682,7 +709,7 @@ export class ClubDashboardComponent implements OnInit {
       return;
     }
 
-    this.logoFile.set(null);
+    this.resetLogoPreview();
     this.clubForm.setValue({
       name: club.name,
       address: club.address,
@@ -695,15 +722,44 @@ export class ClubDashboardComponent implements OnInit {
 
   protected closeClubDialog(): void {
     this.clubDialogOpen.set(false);
+    this.resetLogoPreview();
+  }
+
+  private resetLogoPreview(): void {
+    const previousUrl = this.logoPreviewUrl();
+    if (previousUrl) {
+      URL.revokeObjectURL(previousUrl);
+    }
+
+    this.logoFile.set(null);
+    this.logoPreviewUrl.set(null);
+    this.logoError.set('');
   }
 
   protected selectLogo(event: Event): void {
-    this.logoFile.set((event.target as HTMLInputElement).files?.[0] ?? null);
+    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
+
+    const previousUrl = this.logoPreviewUrl();
+    if (previousUrl) {
+      URL.revokeObjectURL(previousUrl);
+    }
+
+    if (file && !LOGO_MIME_TYPES.includes(file.type)) {
+      this.logoError.set('The logo must be a JPG, PNG or WebP image.');
+      this.logoFile.set(null);
+      this.logoPreviewUrl.set(null);
+
+      return;
+    }
+
+    this.logoError.set('');
+    this.logoFile.set(file);
+    this.logoPreviewUrl.set(file ? URL.createObjectURL(file) : null);
   }
 
   protected saveClub(): void {
     const club = this.club();
-    if (this.clubForm.invalid || !club) {
+    if (this.clubForm.invalid || !club || this.logoError()) {
       this.clubForm.markAllAsTouched();
 
       return;
