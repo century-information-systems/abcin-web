@@ -4,11 +4,10 @@
   grid-template-columns: 52% 48%;
   align-items: center;
   overflow: hidden;
-  // Brand green under the copy, with the photography panel keeping its own
-  // navy further down this file — the two-tone split is the point.
-  // This is the brand green one step deeper (#16a34a -> #15803d) so white
-  // body copy clears WCAG AA on the panel.
-  background: #15803d;
+  // Deep forest green under the copy, as specified (#1a3c27), with the
+  // photography panel keeping its own navy further down this file — the
+  // two-tone split is the point.
+  background: #1a3c27;
   color: var(--abcin-white);
 }
 
