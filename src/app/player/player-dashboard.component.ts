@@ -12,6 +12,7 @@ import {PlayerResource} from '../api/models/player.model';
 import {TransferWindowResource} from '../api/models/transfer-window.model';
 import {DATE_LONG} from '../shared/date-formats';
 import {FORM_IMPORTS, FORMAT_IMPORTS, NAV_IMPORTS} from '../shared/shared-imports';
+import {nigerianPhone, normalizeNigerianPhone} from '../shared/validators/nigerian-phone.validator';
 import {AuthActions} from '../store/auth/auth.actions';
 import {NotificationActions} from '../store/notification/notification.actions';
 import {selectUser} from '../store/auth/auth.reducer';
@@ -270,7 +271,13 @@ import {selectUser} from '../store/auth/auth.reducer';
 
             <label>
               <span>Phone</span>
-              <input type="tel" formControlName="phone" />
+              <input type="tel" inputmode="tel" maxlength="14" formControlName="phone" placeholder="0803 000 0000" />
+              @if (profileForm.controls.phone.touched && profileForm.controls.phone.hasError('phoneIncomplete')) {
+                <em class="err">That phone number looks incomplete.</em>
+              }
+              @if (profileForm.controls.phone.touched && profileForm.controls.phone.hasError('phoneTooLong')) {
+                <em class="err">That phone number has too many digits.</em>
+              }
             </label>
 
             <label>
@@ -372,7 +379,7 @@ export class PlayerDashboardComponent implements OnInit {
 
   protected readonly profileForm = new FormGroup({
     name: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
-    phone: new FormControl('', {nonNullable: true}),
+    phone: new FormControl('', {nonNullable: true, validators: [nigerianPhone()]}),
     gender: new FormControl<'' | 'male' | 'female'>('', {nonNullable: true}),
     category: new FormControl<'' | 'active' | 'veteran'>('', {nonNullable: true}),
   });
@@ -491,7 +498,7 @@ export class PlayerDashboardComponent implements OnInit {
     this.playerEndpoint
       .update(player.id, {
         name: name.trim(),
-        phone: phone.trim() || null,
+        phone: phone.trim() ? normalizeNigerianPhone(phone.trim()) : null,
         gender: gender || null,
         category: category || null,
         photo: this.photoFile(),

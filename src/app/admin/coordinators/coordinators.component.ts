@@ -9,6 +9,7 @@ import {
   NIGERIAN_STATES,
 } from '../../api/models/coordinator.model';
 import {FORM_IMPORTS} from '../../shared/shared-imports';
+import {nigerianPhone, normalizeNigerianPhone} from '../../shared/validators/nigerian-phone.validator';
 import {NotificationActions} from '../../store/notification/notification.actions';
 
 /**
@@ -204,9 +205,15 @@ import {NotificationActions} from '../../store/notification/notification.actions
 
               <label class="field field--wide">
                 <span>Phone</span>
-                <input type="tel" formControlName="phone" autocomplete="off" placeholder="+2348000000000" />
-                @if (form.controls.phone.touched && form.controls.phone.invalid) {
+                <input type="tel" inputmode="tel" maxlength="14" formControlName="phone" autocomplete="off" placeholder="0803 000 0000" />
+                @if (form.controls.phone.touched && form.controls.phone.hasError('required')) {
                   <em class="err">Enter a phone number.</em>
+                }
+                @if (form.controls.phone.touched && form.controls.phone.hasError('phoneIncomplete')) {
+                  <em class="err">That phone number looks incomplete.</em>
+                }
+                @if (form.controls.phone.touched && form.controls.phone.hasError('phoneTooLong')) {
+                  <em class="err">That phone number has too many digits.</em>
                 }
               </label>
 
@@ -347,7 +354,7 @@ export class CoordinatorsComponent implements OnInit {
     zone: ['', Validators.required],
     state: ['', Validators.required],
     email: ['', [Validators.required, Validators.email]],
-    phone: ['', [Validators.required, Validators.maxLength(20)]],
+    phone: ['', [Validators.required, nigerianPhone()]],
     bio: [''],
   });
 
@@ -426,7 +433,7 @@ export class CoordinatorsComponent implements OnInit {
       return;
     }
 
-    const dto = this.form.getRawValue();
+    const dto = {...this.form.getRawValue(), phone: normalizeNigerianPhone(this.form.getRawValue().phone.trim())};
     const id = this.editingId();
     this.saving.set(true);
 
