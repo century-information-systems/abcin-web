@@ -1,9 +1,13 @@
-import {Component, inject, OnInit, signal} from '@angular/core';
+import {Component, inject, OnDestroy, OnInit, signal} from '@angular/core';
 import {NewsArticleResource} from '../../api/models/news.model';
 import {TournamentResource} from '../../api/models/tournament.model';
 import {NewsEndpoint} from '../../api/endpoints/news.endpoint';
 import {TournamentEndpoint} from '../../api/endpoints/tournament.endpoint';
 import {NAV_IMPORTS} from '../../shared/shared-imports';
+import {
+  FeaturedTournamentCard,
+  FeaturedTournamentsComponent,
+} from './featured-tournaments.component';
 import {LatestStoriesComponent} from './latest-stories.component';
 import {LiveMatchCard, LiveScoresComponent} from './live-scores.component';
 import {RankingCard, WorldRankingsComponent} from './world-rankings.component';
@@ -14,6 +18,7 @@ import {TournamentsGridComponent} from './tournaments-grid.component';
   selector: 'app-landing',
   imports: [
     ...NAV_IMPORTS,
+    FeaturedTournamentsComponent,
     LatestStoriesComponent,
     LiveScoresComponent,
     WorldRankingsComponent,
@@ -43,10 +48,15 @@ import {TournamentsGridComponent} from './tournaments-grid.component';
         }
       </div>
       <div class="hero-court" aria-hidden="true">
-        <div class="shuttlecock"></div>
-        <div class="court-lines"></div>
+        <div class="hero-slides">
+          @for (slide of heroSlides; track slide; let i = $index) {
+            <img class="hero-slide" [class.is-active]="i === currentSlide()" [src]="slide" alt="" />
+          }
+        </div>
       </div>
     </section>
+
+    <app-featured-tournaments [cards]="featuredTournaments" />
 
     <app-latest-stories id="news" [stories]="stories()" />
 
@@ -66,7 +76,7 @@ import {TournamentsGridComponent} from './tournaments-grid.component';
   `,
   styleUrl: './landing-page.component.scss',
 })
-export class LandingPageComponent implements OnInit {
+export class LandingPageComponent implements OnInit, OnDestroy {
   private readonly newsEndpoint = inject(NewsEndpoint);
   private readonly tournamentEndpoint = inject(TournamentEndpoint);
 
@@ -79,6 +89,18 @@ export class LandingPageComponent implements OnInit {
   protected tournaments: TournamentResource[] = [];
   protected activeTournamentIndex = 0;
 
+  // Decorative slideshow of ABCIN event photography. The panel is aria-hidden,
+  // so the slides carry no alt text — they fade in and out for atmosphere only.
+  protected readonly heroSlides = [
+    '/images/hero/plateau-governors-cup-arena.jpg',
+    '/images/hero/lamido-fombina-runners-up.jpg',
+    '/images/hero/plateau-2026-first-position.jpg',
+    '/images/hero/festival-final-celebration.jpg',
+  ];
+  protected readonly currentSlide = signal(0);
+
+  private slideTimer?: ReturnType<typeof setInterval>;
+
   protected get featuredTournament(): TournamentResource | undefined {
     return this.tournaments[this.activeTournamentIndex] ?? this.tournaments[0];
   }
@@ -89,6 +111,26 @@ export class LandingPageComponent implements OnInit {
       this.tournaments = response.data;
       this.activeTournamentIndex = 0;
     });
+    this.startSlideshow();
+  }
+
+  ngOnDestroy(): void {
+    if (this.slideTimer) {
+      clearInterval(this.slideTimer);
+    }
+  }
+
+  // Advance the hero photo every few seconds; reduced-motion users keep the
+  // first frame instead of a looping fade.
+  private startSlideshow(): void {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion || this.heroSlides.length < 2) {
+      return;
+    }
+
+    this.slideTimer = setInterval(() => {
+      this.currentSlide.update((index) => (index + 1) % this.heroSlides.length);
+    }, 6000);
   }
 
   protected showPreviousTournament(): void {
@@ -103,6 +145,44 @@ export class LandingPageComponent implements OnInit {
       this.activeTournamentIndex = (this.activeTournamentIndex + 1) % this.tournaments.length;
     }
   }
+
+  // The three-card strip under the hero. Like the live-scores and rankings
+  // sample data below, these stand in until the tournaments endpoint carries
+  // event series, poster art and result links.
+  protected readonly featuredTournaments: FeaturedTournamentCard[] = [
+    {
+      id: 'featured-african-youth',
+      poster: 'federation',
+      title: 'Repositioning Badminton For Sustainable Growth',
+      titleTone: 'brand',
+      series: 'ALL AFRICAN YOUTH GAME 2025',
+      location: 'Luanda, Angola',
+      dates: 'Thursday 11 - Monday 15 December 2025',
+      cta: 'View results',
+      link: '/tournaments',
+    },
+    {
+      id: 'featured-masters',
+      poster: 'crest',
+      badge: 'Live',
+      title: 'ABCIN Masters 2025',
+      location: 'National Stadium MKO Abiola, Abuja',
+      dates: 'Tuesday 7 - Sunday 12 January 2025',
+      cta: 'Live scores',
+      link: '/match-centre',
+    },
+    {
+      id: 'featured-kumamoto',
+      poster: 'bwf',
+      title: 'Kumamoto Masters',
+      series: 'Japan 2025',
+      location: 'Kumamoto, Japan',
+      dates: 'Tuesday 14 - Sunday 19 January 2025',
+      cta: 'View draws',
+      ctaTone: 'muted',
+      link: '/tournaments',
+    },
+  ];
 
   // Sample cards until the match and ranking endpoints expose these fields.
   // Logo and photo slots stay empty so the templates render initials tiles;

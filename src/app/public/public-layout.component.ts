@@ -88,6 +88,8 @@ import {NAV_IMPORTS} from '../shared/shared-imports';
           <div class="masthead__tools">
             @if (isAuthenticated()) {
               <a class="masthead__dashboard" [routerLink]="dashboardPath()">Dashboard</a>
+            } @else {
+              <a class="login" routerLink="/auth/login">Login</a>
             }
 
             <button

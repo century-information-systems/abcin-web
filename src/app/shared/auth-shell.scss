@@ -21,11 +21,9 @@
   background: var(--abcin-bg);
   color: var(--abcin-white);
 
-  // Full-bleed action shot from the auth comps. The copy sits on the dark
-  // left two-thirds, so the overlay is a left-to-right scrim rather than a
-  // flat tint. The photo is 4:5, which is wider than this panel at every
-  // breakpoint, so `cover` only ever trims the top/bottom — nothing is
-  // squashed, letterboxed or beheaded, and the athlete stays in frame.
+  // Full-bleed action shot from the auth comps: athlete on the right, empty
+  // shadow on the left for the copy. Cover trims horizontally only here, and
+  // it is right-anchored, so the trim eats empty shadow rather than him.
   &::before {
     position: absolute;
     inset: 0;
@@ -38,7 +36,7 @@
         rgb(9 13 19 / 10%) 100%
       ),
       url('/images/auth-hero.jpg');
-    background-position: 0 0, 22% 50%;
+    background-position: 0 0, 100% 50%;
     background-repeat: no-repeat;
     background-size: cover;
     content: '';
@@ -46,14 +44,26 @@
   }
 
   h1 {
+    // Two-line heading: the copy column stays narrower than the athlete's
+    // silhouette, so nothing is ever set on top of his jersey.
+    max-width: 66%;
     font-size: var(--abcin-font-size-3xl);
     margin: 0 0 0.5rem;
   }
 
   p {
-    max-width: 70%;
-    font-size: var(--abcin-font-size-lg);
+    max-width: 60%;
+    font-size: 0.9375rem;
     opacity: 0.85;
+  }
+
+  // The panel is narrowest between the tablet breakpoint and ~1200px, which
+  // is exactly where the athlete sits closest to the copy — step the heading
+  // down so the column still clears his silhouette.
+  @media (min-width: 768px) and (max-width: 1199px) {
+    h1 {
+      font-size: var(--abcin-font-size-2xl);
+    }
   }
 
   @media (min-width: 768px) {

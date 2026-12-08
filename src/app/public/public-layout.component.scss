@@ -209,6 +209,29 @@
   gap: 18px;
   margin-left: auto;
 
+  // Solid white pill so the account action reads ahead of the two icon tools.
+  // Sized to the 32px icon buttons so the row stays on one baseline.
+  .login {
+    display: inline-flex;
+    align-items: center;
+    height: 34px;
+    padding: 0 22px;
+    border-radius: 4px;
+    background: var(--abcin-white);
+    color: var(--header-green);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-decoration: none;
+    text-transform: uppercase;
+    white-space: nowrap;
+
+    &:hover,
+    &:focus-visible {
+      background: rgb(255 255 255 / 85%);
+    }
+  }
+
   button {
     display: grid;
     place-items: center;
