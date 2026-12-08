@@ -82,6 +82,8 @@ import {NAV_IMPORTS} from '../shared/shared-imports';
           </nav>
 
           <div class="masthead__tools">
+            <a class="login" routerLink="/auth/login">Login</a>
+
             <button
               type="button"
               aria-label="Search"
