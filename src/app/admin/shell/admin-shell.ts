@@ -17,11 +17,11 @@ interface NavItem {
  * it), which Clubs/Players/Approvals Management were missing: they
  * rendered as bare pages reachable only by direct route. Mirrors
  * ContentManagerShell's structure exactly (see shared/dashboard-shell-chrome.scss).
- * Coordinators (M6) and Reports/Audit Logs/Settings (M11) are listed
- * "Coming soon" so the sidebar reads as the design's full section map,
- * not just what happens to exist yet. Payments & Transactions (M7) is a
- * real link now, shared with FinanceShell's own nav. Transfer Windows is
- * brought forward from M11 as part of the post-M7 batch.
+ * Reports/Audit Logs/Settings (M11) are listed "Coming soon" so the
+ * sidebar reads as the design's full section map, not just what happens
+ * to exist yet. Payments & Transactions (M7) is a real link now, shared
+ * with FinanceShell's own nav. Transfer Windows is brought forward from
+ * M11 as part of the post-M7 batch; Coordinators & Zonal Reps is M6.
  */
 @Component({
   selector: 'app-admin-shell',
@@ -41,7 +41,7 @@ export class AdminShell {
     {label: 'Approvals', icon: 'approvals', route: '/admin/approvals'},
     {label: 'Payments & Transactions', icon: 'payments', route: '/admin/payments'},
     {label: 'Transfer Windows', icon: 'transfers', route: '/admin/transfer-windows'},
-    {label: 'Coordinators & Zonal Reps', icon: 'coordinators', comingSoon: true},
+    {label: 'Coordinators & Zonal Reps', icon: 'coordinators', route: '/admin/coordinators'},
     {label: 'Reports & Analytics', icon: 'reports', comingSoon: true},
     {label: 'Audit Logs', icon: 'audit', comingSoon: true},
     {label: 'Settings', icon: 'settings', comingSoon: true},

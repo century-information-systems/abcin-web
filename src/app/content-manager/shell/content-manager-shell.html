@@ -10,43 +10,33 @@
 
     <nav class="shell__nav" aria-label="Content sections">
       @for (item of navItems; track item.label) {
-        @if (item.comingSoon) {
-          <span class="nav-item nav-item--soon">
-            <span class="nav-item__icon" aria-hidden="true">
-              @switch (item.icon) {
-                @case ('rankings') {
-                  <svg viewBox="0 0 20 20" fill="none"><path d="M4 16V9m6 7V4m6 12v-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-                }
-                @case ('results') {
-                  <svg viewBox="0 0 20 20" fill="none"><path d="M5 10.5l3 3 7-7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="10" r="7.25" stroke="currentColor" stroke-width="1.4"/></svg>
-                }
-                @case ('tournaments') {
-                  <svg viewBox="0 0 20 20" fill="none"><path d="M6 3h8v4a4 4 0 0 1-4 4 4 4 0 0 1-4-4V3Z" stroke="currentColor" stroke-width="1.5"/><path d="M10 11v3m-3 3h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M6 5H3.5a2 2 0 0 0 2 3.5M14 5h2.5a2 2 0 0 1-2 3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-                }
+        <a
+          class="nav-item"
+          [routerLink]="item.route"
+          routerLinkActive="nav-item--active"
+          ariaCurrentWhenActive="page"
+        >
+          <span class="nav-item__icon" aria-hidden="true">
+            @switch (item.icon) {
+              @case ('news') {
+                <svg viewBox="0 0 20 20" fill="none"><path d="M4 4h12v3H4V4Zm0 5h12v7H4V9Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M6.5 12h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
               }
-            </span>
-            <span class="nav-item__label">{{ item.label }}</span>
-            <span class="nav-item__tag">Soon</span>
-          </span>
-        } @else {
-          <a
-            class="nav-item"
-            [routerLink]="item.route"
-            routerLinkActive="nav-item--active"
-            ariaCurrentWhenActive="page"
-          >
-            <span class="nav-item__icon" aria-hidden="true">
-              <svg viewBox="0 0 20 20" fill="none"><path d="M4 4h12v3H4V4Zm0 5h12v7H4V9Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M6.5 12h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-            </span>
-            <span class="nav-item__label">{{ item.label }}</span>
-            @if (newsCounts().published + newsCounts().draft > 0) {
-              <span class="nav-item__counts">
-                <span class="dot dot--published" aria-hidden="true"></span>{{ newsCounts().published }}
-                <span class="dot dot--draft" aria-hidden="true"></span>{{ newsCounts().draft }}
-              </span>
+              @case ('results') {
+                <svg viewBox="0 0 20 20" fill="none"><path d="M5 10.5l3 3 7-7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="10" r="7.25" stroke="currentColor" stroke-width="1.4"/></svg>
+              }
+              @case ('tournaments') {
+                <svg viewBox="0 0 20 20" fill="none"><path d="M6 3h8v4a4 4 0 0 1-4 4 4 4 0 0 1-4-4V3Z" stroke="currentColor" stroke-width="1.5"/><path d="M10 11v3m-3 3h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M6 5H3.5a2 2 0 0 0 2 3.5M14 5h2.5a2 2 0 0 1-2 3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+              }
             }
-          </a>
-        }
+          </span>
+          <span class="nav-item__label">{{ item.label }}</span>
+          @if (item.icon === 'news' && newsCounts().published + newsCounts().draft > 0) {
+            <span class="nav-item__counts">
+              <span class="dot dot--published" aria-hidden="true"></span>{{ newsCounts().published }}
+              <span class="dot dot--draft" aria-hidden="true"></span>{{ newsCounts().draft }}
+            </span>
+          }
+        </a>
       }
     </nav>
 

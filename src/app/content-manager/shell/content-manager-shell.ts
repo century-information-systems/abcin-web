@@ -7,17 +7,17 @@ import {selectUser} from '../../store/auth/auth.reducer';
 
 interface NavItem {
   label: string;
-  icon: string;
-  route?: string;
-  counts?: {published: number; draft: number};
-  comingSoon?: boolean;
+  icon: 'news' | 'results' | 'tournaments';
+  route: string;
 }
 
-// The Content Manager's own shell: a persistent sidebar (News now;
-// Rankings/Results/Tournaments land in M9/M10 — listed as "Coming soon"
-// so the full section map reads as a deliberate IA, not a bare stub) and
-// a topbar carrying the signed-in user. Every other content-manager/
-// route renders inside this via <router-outlet>.
+// The Content Manager's own shell: a persistent sidebar (News, Results,
+// Tournaments — fixture-backed until M10's own backend lands, same as
+// the public tournament pages) and a topbar carrying the signed-in
+// user. Rankings isn't here: M9 rankings are computed live from match
+// results Technical records, not hand-curated by the Content Manager.
+// Every other content-manager/ route renders inside this via
+// <router-outlet>.
 @Component({
   selector: 'app-content-manager-shell',
   standalone: true,
@@ -34,9 +34,8 @@ export class ContentManagerShell implements OnInit {
 
   protected readonly navItems: NavItem[] = [
     {label: 'News', icon: 'news', route: '/content-manager/news'},
-    {label: 'Rankings', icon: 'rankings', comingSoon: true},
-    {label: 'Results', icon: 'results', comingSoon: true},
-    {label: 'Tournaments', icon: 'tournaments', comingSoon: true},
+    {label: 'Results', icon: 'results', route: '/content-manager/results'},
+    {label: 'Tournaments', icon: 'tournaments', route: '/content-manager/tournaments'},
   ];
 
   ngOnInit(): void {
