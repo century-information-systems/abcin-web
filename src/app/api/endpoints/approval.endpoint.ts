@@ -7,7 +7,7 @@ import {ListApprovalsParams} from '../models/approval.model';
 import {ClubMemberResource} from '../models/club.model';
 import {PlayerResource} from '../models/player.model';
 
-/** M5 approval endpoints on abcin-api. */
+/** Approval endpoints on abcin-api. */
 @Injectable({providedIn: 'root'})
 export class ApprovalEndpoint {
   private readonly http = inject(HttpClient);
@@ -49,10 +49,10 @@ export class ApprovalEndpoint {
       .pipe(map((res) => res.data!));
   }
 
-  /** POST /approvals/players/{player}/approve */
-  approvePlayer(playerId: number): Observable<PlayerResource> {
+  /** POST /approvals/players/{player}/verify */
+  verifyPlayer(playerId: number): Observable<PlayerResource> {
     return this.http
-      .post<ApiEnvelope<PlayerResource>>(`${this.baseUrl}/players/${playerId}/approve`, {})
+      .post<ApiEnvelope<PlayerResource>>(`${this.baseUrl}/players/${playerId}/verify`, {})
       .pipe(map((res) => res.data!));
   }
 }

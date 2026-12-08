@@ -133,7 +133,7 @@ import {selectUser} from '../store/auth/auth.reducer';
           </span>
           <span class="stat__label">Pending approvals</span>
           <strong>{{ stats()?.pending_approvals ?? '—' }}</strong>
-          <em class="stat__note">Awaiting your decision</em>
+          <a class="stat__link" routerLink="/club/approvals">Review</a>
         </article>
 
         <article class="stat stat--muted">

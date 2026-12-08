@@ -1,5 +1,6 @@
 import {Component, OnInit, inject, signal} from '@angular/core';
 import {Store} from '@ngrx/store';
+import {take} from 'rxjs';
 import {ApprovalEndpoint} from '../../api/endpoints/approval.endpoint';
 import {PaginationMeta} from '../../api/models/api-envelope.model';
 import {ApprovalKind} from '../../api/models/approval.model';
@@ -7,6 +8,7 @@ import {ClubMemberResource} from '../../api/models/club.model';
 import {PlayerResource} from '../../api/models/player.model';
 import {FORMAT_IMPORTS} from '../../shared/shared-imports';
 import {NotificationActions} from '../../store/notification/notification.actions';
+import {selectRole} from '../../store/auth/auth.reducer';
 
 const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, last_page: 1};
 
@@ -15,11 +17,13 @@ function isMembership(row: ClubMemberResource | PlayerResource): row is ClubMemb
 }
 
 /**
- * M5 Approvals — the Super Admin / Secretary queue. Two tabs over
- * GET /approvals?kind=…: pending membership requests (a club added someone,
- * or a player asked to join one) and pending players (self-registered, not
- * yet ABCIN-approved). Deliberately not an ownership check anywhere here —
- * MembershipPolicy::decide never lets a club approve its own request.
+ * Approvals — shared by Super Admin, Secretary AND a Club itself (the
+ * backend scopes the membership queue to the club's own requests when the
+ * logged-in user has the club role — see ApprovalService::membershipQueue).
+ * Two tabs over GET /approvals?kind=…: pending membership requests (a club
+ * added someone, or a player asked to join one) — decided by the owning
+ * club or Super Admin — and pending players (self-registered, needing a
+ * NIN before ABCIN/Secretary/Technical can verify their identity).
  */
 @Component({
   selector: 'app-approvals-management',
@@ -41,7 +45,9 @@ function isMembership(row: ClubMemberResource | PlayerResource): row is ClubMemb
       <div class="toolbar">
         <select aria-label="Queue" [value]="kind()" (change)="onKindChange($event)">
           <option value="membership">Membership requests</option>
-          <option value="player">Player registrations</option>
+          @if (canSeePlayerQueue()) {
+            <option value="player">Player registrations</option>
+          }
         </select>
       </div>
 
@@ -121,9 +127,13 @@ function isMembership(row: ClubMemberResource | PlayerResource): row is ClubMemb
                     <td class="cap">{{ row.category ?? '—' }}</td>
                     <td>{{ row.email ?? row.phone ?? '—' }}</td>
                     <td class="right actions">
-                      <button type="button" class="ghost" [disabled]="actingId() === row.id" (click)="approvePlayer(row)">
-                        Approve
-                      </button>
+                      @if (!row.nin) {
+                        <span class="read-only">No NIN</span>
+                      } @else {
+                        <button type="button" class="ghost" [disabled]="actingId() === row.id" (click)="verifyPlayer(row)">
+                          Verify
+                        </button>
+                      }
                     </td>
                   </tr>
                 } @empty {
@@ -221,6 +231,9 @@ export class ApprovalsManagementComponent implements OnInit {
   protected readonly rejectTarget = signal<ClubMemberResource | null>(null);
   protected readonly rejectReason = signal('');
   protected readonly rejectTouched = signal(false);
+  // A club only ever decides its own membership queue — PlayerPolicy::viewAny
+  // doesn't include the club role, so hide the tab rather than error on it.
+  protected readonly canSeePlayerQueue = signal(true);
 
   private page = 1;
 
@@ -233,6 +246,11 @@ export class ApprovalsManagementComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.store
+      .select(selectRole)
+      .pipe(take(1))
+      .subscribe((role) => this.canSeePlayerQueue.set(role !== 'club'));
+
     this.load();
   }
 
@@ -263,18 +281,18 @@ export class ApprovalsManagementComponent implements OnInit {
     });
   }
 
-  protected approvePlayer(row: PlayerResource): void {
+  protected verifyPlayer(row: PlayerResource): void {
     this.actingId.set(row.id);
 
-    this.approvalEndpoint.approvePlayer(row.id).subscribe({
+    this.approvalEndpoint.verifyPlayer(row.id).subscribe({
       next: () => {
         this.removeRow(row.id);
         this.actingId.set(null);
-        this.notify('success', 'Player approved.');
+        this.notify('success', 'Player verified.');
       },
       error: (err) => {
         this.actingId.set(null);
-        this.notify('error', err.error?.message ?? 'That player could not be approved.');
+        this.notify('error', err.error?.message ?? 'That player could not be verified.');
       },
     });
   }
