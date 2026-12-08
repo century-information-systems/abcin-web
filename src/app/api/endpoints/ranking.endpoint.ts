@@ -1,4 +1,4 @@
-import {Injectable} from '@angular/core';
+import {Injectable, inject} from '@angular/core';
 import {Observable, delay, of, throwError} from 'rxjs';
 import {
   PlayerRanking,
@@ -9,6 +9,7 @@ import {
   UpdateRankingsDto,
   initialsOf,
 } from '../models/ranking.model';
+import {AuditLogEndpoint} from './audit-log.endpoint';
 
 /**
  * M9 Rankings, fixture-backed until the API grows ranking_categories and
@@ -77,6 +78,8 @@ let ENTRIES: RankingEntryResource[] = [
 
 @Injectable({providedIn: 'root'})
 export class RankingEndpoint {
+  private readonly audit = inject(AuditLogEndpoint);
+
   categories(): Observable<{data: RankingCategory[]}> {
     return of({data: CATEGORIES}).pipe(delay(LATENCY_MS));
   }
@@ -135,6 +138,14 @@ export class RankingEndpoint {
         points_change: previous ? row.points - previous.points : 0,
       });
     }
+
+    this.audit.record({
+      action: 'ranking.published',
+      subject_type: 'ranking',
+      subject_id: categoryId,
+      subject_label: `${category.name} leaderboard re-ranked`,
+      metadata: {rows: rows.length},
+    });
 
     return of({data: this.boardFor(category)}).pipe(delay(LATENCY_MS));
   }

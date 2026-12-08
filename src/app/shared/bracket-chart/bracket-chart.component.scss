@@ -106,6 +106,38 @@
   gap: 8px;
 }
 
+/* ---- Fixtures / Standings toggle ------------------------------------- */
+
+.views {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  background: #fff;
+}
+
+.view {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #6b7280;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.view:hover {
+  color: #166534;
+}
+
+.view.is-active {
+  background: var(--abcin-brand, #16a34a);
+  color: #fff;
+}
+
 /* ---- One section per side of the draw -------------------------------- */
 
 .side {
@@ -356,6 +388,28 @@
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+.recorded {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f0fdf4;
+}
+
+.recorded__line {
+  margin: 0;
+  color: #14532d;
+  font-size: 0.9rem;
+}
+
+.recorded .muted {
+  margin-top: 8px;
+}
+
+.recorded__score {
+  margin-left: 8px;
+  color: #15803d;
+  font-weight: 800;
 }
 
 /* ---- Fields and buttons ---------------------------------------------- */

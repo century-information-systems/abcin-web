@@ -406,3 +406,66 @@ export function qualifiersFrom(standings: GroupStanding[]): BracketEntrant[] {
 
   return qualifiers;
 }
+
+/**
+ * Undo a recorded result — the correction path. Clearing the winner alone would
+ * leave a ghost in the next round, so every downstream slot that entrant fed is
+ * emptied too, and any result already recorded there is un-recorded with it.
+ * Returns the ids of the matches that ended up un-played, so the caller can drop
+ * their game_results rows.
+ */
+export function clearResult(
+  matches: BracketMatch[],
+  matchId: number,
+): {matches: BracketMatch[]; cleared: number[]} {
+  const updated = matches.map((match) => ({...match}));
+  const byId = new Map(updated.map((match) => [match.id, match]));
+  const cleared: number[] = [];
+
+  unplay(byId, matchId, cleared);
+
+  return {matches: updated, cleared};
+}
+
+function unplay(byId: Map<number, BracketMatch>, matchId: number, cleared: number[]): void {
+  const match = byId.get(matchId);
+
+  if (!match || match.winner_id === null) {
+    return;
+  }
+
+  const winnerId = match.winner_id;
+  const loserId = match.player_a_id === winnerId ? match.player_b_id : match.player_a_id;
+
+  match.winner_id = null;
+  match.score = null;
+  cleared.push(matchId);
+
+  if (match.next_match_id !== null) {
+    const parent = byId.get(match.next_match_id);
+
+    if (parent) {
+      // Un-play the parent first: it still holds this entrant, which is what
+      // tells it which side it beat on the way up.
+      unplay(byId, parent.id, cleared);
+      clearSlot(parent, winnerId);
+    }
+  }
+
+  if (loserId !== null && match.loser_next_match_id !== null) {
+    const parent = byId.get(match.loser_next_match_id);
+
+    if (parent) {
+      unplay(byId, parent.id, cleared);
+      clearSlot(parent, loserId);
+    }
+  }
+}
+
+function clearSlot(match: BracketMatch, entrantId: number): void {
+  if (match.player_a_id === entrantId) {
+    match.player_a_id = null;
+  } else if (match.player_b_id === entrantId) {
+    match.player_b_id = null;
+  }
+}

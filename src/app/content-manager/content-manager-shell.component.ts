@@ -1,15 +1,17 @@
 import {Component} from '@angular/core';
 import {RouterLink, RouterLinkActive, RouterOutlet} from '@angular/router';
+import {NotificationsBellComponent} from '../shared/notifications-bell/notifications-bell.component';
 
 /**
  * M9/M10 portal shell — the plan's "Content Manager portal shell" with its own
  * sidebar (News, Rankings, Results, Tournaments). /content-manager replaces the
- * single placeholder page M8 originally mounted here.
+ * single placeholder page M8 originally mounted here. M12 puts the bell in the
+ * thin bar above the work area, the same one the Super Admin portal uses.
  */
 @Component({
   selector: 'app-content-manager-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, NotificationsBellComponent],
   template: `
     <div class="shell">
       <aside class="side">
@@ -41,6 +43,10 @@ import {RouterLink, RouterLinkActive, RouterOutlet} from '@angular/router';
       </aside>
 
       <main class="stage">
+        <div class="stage__bar">
+          <app-notifications-bell />
+        </div>
+
         <router-outlet />
       </main>
     </div>

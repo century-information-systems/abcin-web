@@ -40,13 +40,18 @@ interface ChartSection {
  * `data: {editable: true}`.
  *
  * The match list is format-agnostic, so the chart is built by grouping the
- * same rows: round columns for elimination, group columns plus a standings
- * table for round robin. Results are entered one match at a time from the
- * panel under the draw — the API has to auto-advance the winner, so a single
- * click on the card must not write anything.
+ * same rows: round columns for elimination, group columns for round robin with
+ * a Fixtures / Standings toggle above them. Results are entered one match at a
+ * time from the panel under the draw — the API has to auto-advance the winner,
+ * so a single click on the card must not write anything.
  *
- * TODO(M10-backend): correcting a recorded result needs the API to un-advance
- * the old winner first; today "Re-draw" is the reset path.
+ * A recorded match reopens the same panel with its result and a "Correct
+ * result" action, which un-advances the winner and clears every later match it
+ * fed before the score can be entered again.
+ *
+ * TODO(M10-backend): the correction is engine-side today; the real API needs
+ * PATCH /bracket-matches/{id}/correction to un-advance and drop the game_result
+ * rows in one transaction.
  */
 @Component({
   selector: 'app-bracket-chart',
@@ -100,6 +105,30 @@ interface ChartSection {
               · {{ drawn.entrants.length }} entries ·
               {{ drawn.bracket.knockout_seeded ? 'knockout seeded from the groups' : formatLabel(drawn.bracket.format) }}
             </p>
+
+            @if (groupStage()) {
+              <div class="views" role="group" aria-label="Group view">
+                <button
+                  type="button"
+                  class="view"
+                  [class.is-active]="groupView() === 'fixtures'"
+                  data-action="show-fixtures"
+                  (click)="groupView.set('fixtures')"
+                >
+                  Fixtures
+                </button>
+                <button
+                  type="button"
+                  class="view"
+                  [class.is-active]="groupView() === 'standings'"
+                  data-action="show-standings"
+                  (click)="groupView.set('standings')"
+                >
+                  Standings
+                </button>
+              </div>
+            }
+
             @if (editable()) {
               <div class="bar__actions">
                 @if (drawn.bracket.format === 'round_robin' && !drawn.bracket.knockout_seeded) {
@@ -155,45 +184,50 @@ interface ChartSection {
                       </table>
                     }
 
-                    <ul class="matches">
-                      @for (match of column.matches; track match.id) {
-                        <li>
-                          <button
-                            type="button"
-                            class="match"
-                            [attr.data-match]="match.id"
-                            [class.is-done]="match.winner_id !== null"
-                            [class.is-bye]="match.is_bye"
-                            [class.is-picked]="selected()?.id === match.id"
-                            [disabled]="!canRecord(match)"
-                            (click)="choose(match)"
-                          >
-                            <span
-                              class="slot"
-                              [class.is-winner]="match.winner_id !== null && match.winner_id === match.player_a_id"
+                    @if (column.matches.length > 0) {
+                      <ul class="matches">
+                        @for (match of column.matches; track match.id) {
+                          <li>
+                            <button
+                              type="button"
+                              class="match"
+                              [attr.data-match]="match.id"
+                              [class.is-done]="match.winner_id !== null"
+                              [class.is-bye]="match.is_bye"
+                              [class.is-picked]="selected()?.id === match.id"
+                              [disabled]="!canChoose(match)"
+                              (click)="choose(match)"
                             >
-                              <span class="slot__name">{{
-                                match.player_a_id === null ? (match.is_bye ? 'Bye' : 'TBD') : nameOf(match.player_a_id)
-                              }}</span>
-                              @if (match.winner_id !== null && match.winner_id === match.player_a_id) {
-                                <span class="slot__tick" aria-label="Winner">✓</span>
+                              <span
+                                class="slot"
+                                [class.is-winner]="match.winner_id !== null && match.winner_id === match.player_a_id"
+                              >
+                                <span class="slot__name">{{
+                                  match.player_a_id === null ? (match.is_bye ? 'Bye' : 'TBD') : nameOf(match.player_a_id)
+                                }}</span>
+                                @if (match.winner_id !== null && match.winner_id === match.player_a_id) {
+                                  <span class="slot__tick" aria-label="Winner">✓</span>
+                                }
+                              </span>
+                              <span
+                                class="slot"
+                                [class.is-winner]="match.winner_id !== null && match.winner_id === match.player_b_id"
+                              >
+                                <span class="slot__name">{{
+                                  match.player_b_id === null ? (match.is_bye ? 'Bye' : 'TBD') : nameOf(match.player_b_id)
+                                }}</span>
+                                @if (match.winner_id !== null && match.winner_id === match.player_b_id) {
+                                  <span class="slot__tick" aria-label="Winner">✓</span>
+                                }
+                              </span>
+                              @if (match.score) {
+                                <span class="score">{{ match.score }}</span>
                               }
-                            </span>
-                            <span class="slot" [class.is-winner]="match.winner_id !== null && match.winner_id === match.player_b_id">
-                              <span class="slot__name">{{
-                                match.player_b_id === null ? (match.is_bye ? 'Bye' : 'TBD') : nameOf(match.player_b_id)
-                              }}</span>
-                              @if (match.winner_id !== null && match.winner_id === match.player_b_id) {
-                                <span class="slot__tick" aria-label="Winner">✓</span>
-                              }
-                            </span>
-                            @if (match.score) {
-                              <span class="score">{{ match.score }}</span>
-                            }
-                          </button>
-                        </li>
-                      }
-                    </ul>
+                            </button>
+                          </li>
+                        }
+                      </ul>
+                    }
                   </div>
                 }
               </div>
@@ -203,56 +237,83 @@ interface ChartSection {
           @if (editable() && selected(); as picked) {
             <section class="result" role="dialog" aria-label="Record result">
               <header class="result__head">
-                <h2>Record result</h2>
+                <h2>{{ picked.winner_id !== null ? 'Recorded result' : 'Record result' }}</h2>
                 <button type="button" class="icon" aria-label="Close" (click)="selected.set(null)">✕</button>
               </header>
               <p class="muted">
                 {{ nameOf(picked.player_a_id) }} v {{ nameOf(picked.player_b_id) }}
               </p>
 
-              <div class="result__winners">
-                @for (player of [picked.player_a_id, picked.player_b_id]; track player) {
-                  @if (player !== null) {
-                    <button
-                      type="button"
-                      class="pick"
-                      [class.is-picked]="winnerId() === player"
-                      [attr.data-winner]="player"
-                      (click)="winnerId.set(player)"
-                    >
-                      {{ nameOf(player) }}
+              @if (picked.winner_id !== null) {
+                <div class="recorded" data-recorded-result>
+                  <p class="recorded__line">
+                    <strong>{{ nameOf(picked.winner_id) }}</strong> won
+                    @if (picked.score) {
+                      <span class="recorded__score">{{ picked.score }}</span>
+                    }
+                  </p>
+                  <p class="muted">
+                    Correcting clears this result and any later match it fed, so the new score can be entered from the
+                    start.
+                  </p>
+                </div>
+
+                <footer class="result__foot">
+                  <button
+                    type="button"
+                    class="btn btn--primary"
+                    data-action="correct-result"
+                    [disabled]="busy()"
+                    (click)="correctResult(picked)"
+                  >
+                    {{ busy() ? 'Clearing…' : 'Correct result' }}
+                  </button>
+                </footer>
+              } @else {
+                <div class="result__winners">
+                  @for (player of [picked.player_a_id, picked.player_b_id]; track player) {
+                    @if (player !== null) {
+                      <button
+                        type="button"
+                        class="pick"
+                        [class.is-picked]="winnerId() === player"
+                        [attr.data-winner]="player"
+                        (click)="winnerId.set(player)"
+                      >
+                        {{ nameOf(player) }}
+                      </button>
+                    }
+                  }
+                </div>
+
+                <label class="field">
+                  <span>Score</span>
+                  <input
+                    type="text"
+                    data-input="score"
+                    placeholder="21-18, 21-15"
+                    [value]="score()"
+                    (input)="score.set($any($event.target).value)"
+                  />
+                </label>
+
+                <footer class="result__foot">
+                  @if (canWalkover(picked)) {
+                    <button type="button" class="ghost" data-action="walkover" [disabled]="busy()" (click)="walkover(picked)">
+                      Walkover
                     </button>
                   }
-                }
-              </div>
-
-              <label class="field">
-                <span>Score</span>
-                <input
-                  type="text"
-                  data-input="score"
-                  placeholder="21-18, 21-15"
-                  [value]="score()"
-                  (input)="score.set($any($event.target).value)"
-                />
-              </label>
-
-              <footer class="result__foot">
-                @if (canWalkover(picked)) {
-                  <button type="button" class="ghost" data-action="walkover" [disabled]="busy()" (click)="walkover(picked)">
-                    Walkover
+                  <button
+                    type="button"
+                    class="btn btn--primary"
+                    data-action="save-result"
+                    [disabled]="busy()"
+                    (click)="saveResult()"
+                  >
+                    {{ busy() ? 'Saving…' : 'Save result' }}
                   </button>
-                }
-                <button
-                  type="button"
-                  class="btn btn--primary"
-                  data-action="save-result"
-                  [disabled]="busy()"
-                  (click)="saveResult()"
-                >
-                  {{ busy() ? 'Saving…' : 'Save result' }}
-                </button>
-              </footer>
+                </footer>
+              }
             </section>
           }
         } @else if (editable()) {
@@ -315,6 +376,7 @@ export class BracketChartComponent implements OnInit {
   protected readonly selected = signal<BracketMatch | null>(null);
   protected readonly winnerId = signal<number | null>(null);
   protected readonly score = signal('');
+  protected readonly groupView = signal<'fixtures' | 'standings'>('fixtures');
 
   protected readonly formats = TOURNAMENT_FORMATS;
   protected readonly formatDateRange = formatDateRange;
@@ -323,6 +385,13 @@ export class BracketChartComponent implements OnInit {
   private readonly names = computed(
     () => new Map((this.view()?.entrants ?? []).map((entrant) => [entrant.id, entrant.name])),
   );
+
+  /** A round robin that has not been seeded into a knockout is still a group stage. */
+  protected readonly groupStage = computed(() => {
+    const bracket = this.view()?.bracket;
+
+    return !!bracket && bracket.format === 'round_robin' && !bracket.knockout_seeded;
+  });
 
   /** Same rows, regrouped for whichever format the draw uses. */
   protected readonly sections = computed<ChartSection[]>(() => {
@@ -336,18 +405,19 @@ export class BracketChartComponent implements OnInit {
 
     if (bracket.format === 'round_robin' && !bracket.knockout_seeded) {
       const groups = standings.length > 0 ? standings : this.groupsOf(matches);
+      const showStandings = this.groupView() === 'standings';
 
       return [
         {
           key: 'group',
-          title: 'Group stage',
+          title: showStandings ? 'Group standings' : 'Group fixtures',
           columns: groups.map((group) => ({
             key: `group-${group.group_name}`,
             title: `Group ${group.group_name}`,
-            matches: matches
-              .filter((match) => match.group_name === group.group_name)
-              .sort((a, b) => a.slot - b.slot),
-            standings: group,
+            matches: showStandings
+              ? []
+              : matches.filter((match) => match.group_name === group.group_name).sort((a, b) => a.slot - b.slot),
+            standings: showStandings ? group : null,
           })),
         },
       ];
@@ -422,13 +492,16 @@ export class BracketChartComponent implements OnInit {
     return id === null ? '—' : this.names().get(id) ?? `Entry ${id}`;
   }
 
-  protected canRecord(match: BracketMatch): boolean {
-    return (
-      this.editable() &&
-      match.winner_id === null &&
-      !match.is_bye &&
-      (match.player_a_id !== null || match.player_b_id !== null)
-    );
+  /**
+   * A card opens the panel when there is something to do with it: record a
+   * missing result, or correct one already on the board. Byes are read-only.
+   */
+  protected canChoose(match: BracketMatch): boolean {
+    if (!this.editable() || match.is_bye) {
+      return false;
+    }
+
+    return match.winner_id !== null || match.player_a_id !== null || match.player_b_id !== null;
   }
 
   protected canWalkover(match: BracketMatch): boolean {
@@ -439,13 +512,13 @@ export class BracketChartComponent implements OnInit {
   }
 
   protected choose(match: BracketMatch): void {
-    if (!this.canRecord(match)) {
+    if (!this.canChoose(match)) {
       return;
     }
 
     this.selected.set(match);
-    this.winnerId.set(null);
-    this.score.set('');
+    this.winnerId.set(match.winner_id);
+    this.score.set(match.score ?? '');
   }
 
   protected generate(): void {
@@ -508,6 +581,35 @@ export class BracketChartComponent implements OnInit {
           this.notify('error', err.error?.message ?? 'That result could not be saved.');
         },
       });
+  }
+
+  /**
+   * Un-record a result so it can be entered again. The winner leaves every match
+   * they had advanced to, so the old score cannot linger further up the draw.
+   */
+  protected correctResult(match: BracketMatch): void {
+    const drawn = this.view();
+
+    if (!drawn) {
+      return;
+    }
+
+    this.busy.set(true);
+
+    this.brackets.correctResult(drawn.bracket.id, match.id).subscribe({
+      next: ({data}) => {
+        this.busy.set(false);
+        this.view.set(data);
+        this.selected.set(data.matches.find((candidate) => candidate.id === match.id) ?? null);
+        this.winnerId.set(null);
+        this.score.set('');
+        this.notify('success', 'Result cleared — record the corrected score.');
+      },
+      error: (err) => {
+        this.busy.set(false);
+        this.notify('error', err.error?.message ?? 'That result could not be corrected.');
+      },
+    });
   }
 
   protected walkover(match: BracketMatch): void {

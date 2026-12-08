@@ -11,12 +11,15 @@ import {
 import {
   IdSource,
   applyResult,
+  clearResult,
   generateDoubleElimination,
   generateRoundRobin,
   generateSingleElimination,
   qualifiersFrom,
   standingsFor,
 } from '../bracket.engine';
+import {AuditLogEndpoint} from './audit-log.endpoint';
+import {NotificationEndpoint} from './notification.endpoint';
 import {TournamentEndpoint} from './tournament.endpoint';
 import {GameResultEndpoint} from './game-result.endpoint';
 
@@ -45,6 +48,8 @@ const LATENCY_MS = 160;
 export class BracketEndpoint {
   private readonly tournaments = inject(TournamentEndpoint);
   private readonly results = inject(GameResultEndpoint);
+  private readonly audit = inject(AuditLogEndpoint);
+  private readonly notifications = inject(NotificationEndpoint);
 
   private readonly states: BracketState[] = [];
   private nextBracketId = 1;
@@ -93,6 +98,20 @@ export class BracketEndpoint {
         ));
         this.states.push(state);
 
+        this.audit.record({
+          action: 'bracket.generated',
+          subject_type: 'bracket',
+          subject_id: state.bracket.id,
+          subject_label: `${dto.category} draw generated for ${this.tournaments.find(String(tournamentId))?.name ?? 'the tournament'}`,
+          metadata: {entries: entrants.length, format: dto.format, seeding: dto.seeding},
+        });
+        this.notifications.push({
+          audiences: ['content', 'admin'],
+          title: 'Draw generated',
+          body: `${dto.category}: ${entrants.length} entries drawn for ${this.tournaments.find(String(tournamentId))?.name ?? 'a tournament'}.`,
+          href: '/content-manager/tournaments',
+        });
+
         return of({data: this.toView(state)}).pipe(delay(LATENCY_MS));
       }),
     );
@@ -121,6 +140,40 @@ export class BracketEndpoint {
 
     state.matches = applyResult(state.matches, matchId, dto.winner_id, dto.score);
     this.logResult(state, matchId, dto.winner_id, dto.score);
+    this.noteResult(state, matchId, 'bracket.result');
+
+    return of({data: this.toView(state)}).pipe(delay(LATENCY_MS));
+  }
+
+  /**
+   * Correct a recorded result: the result is un-recorded, every later match it
+   * advanced is emptied with it, and the game_results rows leave the store so
+   * the Results tab cannot keep a score the draw no longer shows.
+   */
+  correctResult(bracketId: number, matchId: number): Observable<{data: BracketView}> {
+    const state = this.stateById(bracketId);
+    const match = state?.matches.find((candidate) => candidate.id === matchId);
+
+    if (!state || !match) {
+      return this.reject('That match is not on this bracket.');
+    }
+
+    if (match.winner_id === null || match.is_bye) {
+      return this.reject('Only a recorded result can be corrected.');
+    }
+
+    const {matches, cleared} = clearResult(state.matches, matchId);
+
+    state.matches = matches;
+    this.results.removeForMatches(cleared);
+
+    this.audit.record({
+      action: 'bracket.corrected',
+      subject_type: 'bracket',
+      subject_id: state.bracket.id,
+      subject_label: `${state.bracket.category} match result corrected`,
+      metadata: {match: matchId, also_cleared: cleared.length - 1},
+    });
 
     return of({data: this.toView(state)}).pipe(delay(LATENCY_MS));
   }
@@ -139,6 +192,7 @@ export class BracketEndpoint {
 
     const winnerId = match.player_a_id ?? match.player_b_id;
     state.matches = applyResult(state.matches, matchId, winnerId as number, 'W/O');
+    this.noteResult(state, matchId, 'bracket.walkover');
 
     return of({data: this.toView(state)}).pipe(delay(LATENCY_MS));
   }
@@ -151,11 +205,24 @@ export class BracketEndpoint {
       return this.reject('That bracket does not exist.');
     }
 
+    // Re-drawing replaces every match, so the Results tab loses the rows that
+    // belonged to the old draw — otherwise they would point at matches that no
+    // longer exist.
+    const previous = state.matches.map((match) => match.id);
     const entrants = [...state.entrants];
     shuffle(entrants);
     state.entrants = entrants;
     state.matches = buildMatches(state.bracket.format, entrants, this.ids);
     state.bracket.knockout_seeded = false;
+    this.results.removeForMatches(previous);
+
+    this.audit.record({
+      action: 'bracket.reseeded',
+      subject_type: 'bracket',
+      subject_id: state.bracket.id,
+      subject_label: `${state.bracket.category} draw re-drawn — every result cleared`,
+      metadata: {entries: entrants.length, format: state.bracket.format},
+    });
 
     return of({data: this.toView(state)}).pipe(delay(LATENCY_MS));
   }
@@ -186,6 +253,14 @@ export class BracketEndpoint {
 
     state.matches = generateSingleElimination(qualifiers, this.ids);
     state.bracket.knockout_seeded = true;
+
+    this.audit.record({
+      action: 'bracket.seeded',
+      subject_type: 'bracket',
+      subject_id: state.bracket.id,
+      subject_label: `${state.bracket.category} group stage seeded into a knockout`,
+      metadata: {qualifiers: qualifiers.length},
+    });
 
     return of({data: this.toView(state)}).pipe(delay(LATENCY_MS));
   }
@@ -224,6 +299,39 @@ export class BracketEndpoint {
       },
       this.tournaments.find(String(state.bracket.tournament_id))?.name ?? null,
     );
+  }
+
+  /** One audit row and one notification per recorded match, whoever recorded it. */
+  private noteResult(
+    state: BracketState,
+    matchId: number,
+    action: 'bracket.result' | 'bracket.walkover',
+  ): void {
+    const match = state.matches.find((candidate) => candidate.id === matchId);
+
+    if (!match || match.winner_id === null) {
+      return;
+    }
+
+    const nameOf = (id: number | null): string =>
+      id === null ? 'a bye' : state.entrants.find((entrant) => entrant.id === id)?.name ?? `Entry ${id}`;
+    const loserId = match.player_a_id === match.winner_id ? match.player_b_id : match.player_a_id;
+    const winner = nameOf(match.winner_id);
+    const loser = nameOf(loserId);
+
+    this.audit.record({
+      action,
+      subject_type: 'bracket',
+      subject_id: state.bracket.id,
+      subject_label: `${state.bracket.category}: ${winner} beat ${loser}`,
+      metadata: {match: matchId, score: match.score},
+    });
+    this.notifications.push({
+      audiences: ['content', 'admin'],
+      title: action === 'bracket.walkover' ? 'Walkover recorded' : 'Result recorded',
+      body: `${winner} beat ${loser} in the ${state.bracket.category} draw.`,
+      href: '/content-manager/results',
+    });
   }
 
   private viewOf(tournamentId: number, category: string): BracketView | null {

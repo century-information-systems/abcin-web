@@ -6,6 +6,7 @@ import {AuthEndpoint} from '../api/endpoints/auth.endpoint';
 import {ClubEndpoint} from '../api/endpoints/club.endpoint';
 import {ClubMemberResource, ClubResource, ClubStats, MemberCategory} from '../api/models/club.model';
 import {FORM_IMPORTS, NAV_IMPORTS} from '../shared/shared-imports';
+import {NotificationsBellComponent} from '../shared/notifications-bell/notifications-bell.component';
 import {NotificationActions} from '../store/notification/notification.actions';
 import {AuthActions} from '../store/auth/auth.actions';
 import {selectUser} from '../store/auth/auth.reducer';
@@ -18,7 +19,7 @@ import {selectUser} from '../store/auth/auth.reducer';
 @Component({
   selector: 'app-club-dashboard',
   standalone: true,
-  imports: [...NAV_IMPORTS, ...FORM_IMPORTS],
+  imports: [...NAV_IMPORTS, ...FORM_IMPORTS, NotificationsBellComponent],
   template: `
     <header class="topbar">
       <a class="topbar__brand" routerLink="/" aria-label="ABCIN home">
@@ -30,6 +31,7 @@ import {selectUser} from '../store/auth/auth.reducer';
       </a>
 
       <div class="topbar__account">
+        <app-notifications-bell />
         <span class="topbar__who">{{ club()?.name ?? 'Your club' }}</span>
         <button type="button" class="topbar__signout" (click)="logout()">Log out</button>
       </div>

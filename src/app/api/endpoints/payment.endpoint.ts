@@ -1,4 +1,4 @@
-import {Injectable} from '@angular/core';
+import {Injectable, inject} from '@angular/core';
 import {Observable, delay, of, throwError} from 'rxjs';
 import {
   InitializePaymentDto,
@@ -7,6 +7,8 @@ import {
   PaymentSummary,
   PaystackInit,
 } from '../models/payment.model';
+import {AuditLogEndpoint} from './audit-log.endpoint';
+import {NotificationEndpoint} from './notification.endpoint';
 
 /**
  * M7 payments. abcin-api has no payments table or Paystack wiring yet, so this
@@ -133,6 +135,9 @@ function summarise(): PaymentSummary {
 
 @Injectable({providedIn: 'root'})
 export class PaymentEndpoint {
+  private readonly audit = inject(AuditLogEndpoint);
+  private readonly notifications = inject(NotificationEndpoint);
+
   /** GET /payments — the ledger, newest first, filtered. */
   list(params: ListPaymentsParams = {}): Observable<PaymentResource[]> {
     const term = (params.search ?? '').trim().toLowerCase();
@@ -212,6 +217,20 @@ export class PaymentEndpoint {
 
     store = [created, ...store];
 
+    this.audit.record({
+      action: 'payment.logged',
+      subject_type: 'payment',
+      subject_id: created.id,
+      subject_label: `Bank transfer ₦${(created.amount / 100).toLocaleString('en-NG')} logged for ${created.payable_name}`,
+      metadata: {reference: created.reference, method: created.method},
+    });
+    this.notifications.push({
+      audiences: ['finance', 'admin'],
+      title: 'Bank transfer to reconcile',
+      body: `${created.payable_name} logged a ₦${(created.amount / 100).toLocaleString('en-NG')} transfer (${created.reference}).`,
+      href: '/finance',
+    });
+
     return of({...created}).pipe(delay(LATENCY_MS));
   }
 
@@ -237,6 +256,20 @@ export class PaymentEndpoint {
     const confirmed: PaymentResource = {...found, status: 'completed'};
 
     store = store.map((payment) => (payment.id === id ? confirmed : payment));
+
+    this.audit.record({
+      action: 'payment.confirmed',
+      subject_type: 'payment',
+      subject_id: confirmed.id,
+      subject_label: `Bank transfer ₦${(confirmed.amount / 100).toLocaleString('en-NG')} confirmed for ${confirmed.payable_name}`,
+      metadata: {reference: confirmed.reference, from: found.status, to: confirmed.status},
+    });
+    this.notifications.push({
+      audiences: ['finance', 'admin', confirmed.payable_type === 'club' ? 'club' : 'player'],
+      title: 'Payment confirmed',
+      body: `Your ₦${(confirmed.amount / 100).toLocaleString('en-NG')} transfer has been confirmed. Thank you.`,
+      href: confirmed.payable_type === 'club' ? '/club/dues' : '/player/dues',
+    });
 
     return of({...confirmed}).pipe(delay(LATENCY_MS));
   }
