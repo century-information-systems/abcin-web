@@ -8,4 +8,11 @@ export const CLUB_ROUTES: Routes = [
     loadComponent: () => import('./club-dashboard.component').then((m) => m.ClubDashboardComponent),
     data: {title: 'Club Dashboard'},
   },
+  {
+    // M7 — the same dues page serves the club and player portals.
+    path: 'dues',
+    canActivate: [clubRouteGuard],
+    loadComponent: () => import('../shared/pay-dues/pay-dues.component').then((m) => m.PayDuesComponent),
+    data: {title: 'Pay Club Dues', payer: 'club'},
+  },
 ];
