@@ -4,7 +4,11 @@
   grid-template-columns: 52% 48%;
   align-items: center;
   overflow: hidden;
-  background: var(--abcin-bg);
+  // Brand green under the copy, with the photography panel keeping its own
+  // navy further down this file — the two-tone split is the point.
+  // This is the brand green one step deeper (#16a34a -> #15803d) so white
+  // body copy clears WCAG AA on the panel.
+  background: #15803d;
   color: var(--abcin-white);
 }
 
@@ -17,7 +21,9 @@
 
 .eyebrow {
   margin: 0 0 14px;
-  color: var(--abcin-brand);
+  // Was brand green; on the green panel a pale green tint carries the same
+  // accent without disappearing into the background.
+  color: #9ea3a0;
   font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.16em;
@@ -41,19 +47,25 @@ h1 {
 .hero-text {
   max-width: 520px;
   margin-bottom: 32px;
-  color: #d1d5db;
+  color: rgb(255 255 255 / 88%);
   font-size: 1.05rem;
   line-height: 1.7;
 }
 
+// Inverted against the previous navy panel: the button is now the light
+// element on the green, which keeps it the loudest thing in the column.
 .primary-action {
   display: inline-flex;
   padding: 14px 22px;
   border-radius: 6px;
-  background: var(--abcin-brand);
-  color: var(--abcin-white);
+  background: var(--abcin-white);
+  color: #15803d;
   font-weight: 800;
   text-decoration: none;
+
+  &:hover {
+    background: #f0fdf4;
+  }
 }
 
 .hero-carousel {
@@ -64,7 +76,7 @@ h1 {
   max-width: 520px;
   margin-top: 30px;
   padding-top: 16px;
-  border-top: 1px solid rgb(255 255 255 / 20%);
+  border-top: 1px solid rgb(255 255 255 / 32%);
 }
 
 .hero-carousel p {
@@ -82,7 +94,7 @@ h1 {
 .carousel-controls button {
   width: 34px;
   height: 34px;
-  border: 1px solid rgb(255 255 255 / 35%);
+  border: 1px solid rgb(255 255 255 / 55%);
   border-radius: 50%;
   background: transparent;
   color: inherit;
@@ -94,7 +106,6 @@ h1 {
   height: 100%;
   min-height: 620px;
   overflow: hidden;
-  isolation: isolate;
   background: var(--abcin-bg);
   clip-path: polygon(13% 0, 100% 0, 100% 100%, 0 100%);
 }
@@ -105,30 +116,18 @@ h1 {
   inset: 0;
 }
 
+// The photographs run at full strength and in their own colour — the navy
+// underneath only shows during the cross-fade, when both slides are mid-way.
 .hero-slide {
   width: 100%;
   height: 100%;
   object-fit: cover;
   opacity: 0;
   transition: opacity 1.6s ease-in-out;
-  // Luminosity keeps the picture's light and shade but hands the colour over
-  // to the panel's navy underneath — the photos read as faded, blue-tinted
-  // memories rather than a slideshow of event snapshots.
-  mix-blend-mode: luminosity;
 }
 
 .hero-slide.is-active {
-  opacity: 0.6;
-}
-
-// The wash the placeholder court used, now laid over the slides: brand-green
-// glow top-left and a navy vignette to the edges.
-.hero-tint {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(135deg, rgb(22 163 74 / 22%), transparent 50%),
-    radial-gradient(circle at 50% 42%, rgb(55 65 81 / 30%) 0, rgb(31 41 55 / 62%) 55%, rgb(17 24 39 / 90%) 100%);
+  opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {

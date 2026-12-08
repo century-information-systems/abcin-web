@@ -4,6 +4,10 @@ import {TournamentResource} from '../../api/models/tournament.model';
 import {NewsEndpoint} from '../../api/endpoints/news.endpoint';
 import {TournamentEndpoint} from '../../api/endpoints/tournament.endpoint';
 import {NAV_IMPORTS} from '../../shared/shared-imports';
+import {
+  FeaturedTournamentCard,
+  FeaturedTournamentsComponent,
+} from './featured-tournaments.component';
 import {LatestStoriesComponent} from './latest-stories.component';
 import {LiveMatchCard, LiveScoresComponent} from './live-scores.component';
 import {RankingCard, WorldRankingsComponent} from './world-rankings.component';
@@ -14,6 +18,7 @@ import {TournamentsGridComponent} from './tournaments-grid.component';
   selector: 'app-landing',
   imports: [
     ...NAV_IMPORTS,
+    FeaturedTournamentsComponent,
     LatestStoriesComponent,
     LiveScoresComponent,
     WorldRankingsComponent,
@@ -48,9 +53,10 @@ import {TournamentsGridComponent} from './tournaments-grid.component';
             <img class="hero-slide" [class.is-active]="i === currentSlide()" [src]="slide" alt="" />
           }
         </div>
-        <span class="hero-tint"></span>
       </div>
     </section>
+
+    <app-featured-tournaments [cards]="featuredTournaments" />
 
     <app-latest-stories id="news" [stories]="stories" />
 
@@ -136,6 +142,44 @@ export class LandingPageComponent implements OnInit, OnDestroy {
       this.activeTournamentIndex = (this.activeTournamentIndex + 1) % this.tournaments.length;
     }
   }
+
+  // The three-card strip under the hero. Like the live-scores and rankings
+  // sample data below, these stand in until the tournaments endpoint carries
+  // event series, poster art and result links.
+  protected readonly featuredTournaments: FeaturedTournamentCard[] = [
+    {
+      id: 'featured-african-youth',
+      poster: 'federation',
+      title: 'Repositioning Badminton For Sustainable Growth',
+      titleTone: 'brand',
+      series: 'ALL AFRICAN YOUTH GAME 2025',
+      location: 'Luanda, Angola',
+      dates: 'Thursday 11 - Monday 15 December 2025',
+      cta: 'View results',
+      link: '/tournaments',
+    },
+    {
+      id: 'featured-masters',
+      poster: 'crest',
+      badge: 'Live',
+      title: 'ABCIN Masters 2025',
+      location: 'National Stadium MKO Abiola, Abuja',
+      dates: 'Tuesday 7 - Sunday 12 January 2025',
+      cta: 'Live scores',
+      link: '/match-centre',
+    },
+    {
+      id: 'featured-kumamoto',
+      poster: 'bwf',
+      title: 'Kumamoto Masters',
+      series: 'Japan 2025',
+      location: 'Kumamoto, Japan',
+      dates: 'Tuesday 14 - Sunday 19 January 2025',
+      cta: 'View draws',
+      ctaTone: 'muted',
+      link: '/tournaments',
+    },
+  ];
 
   // Sample cards until the match and ranking endpoints expose these fields.
   // Logo and photo slots stay empty so the templates render initials tiles;
