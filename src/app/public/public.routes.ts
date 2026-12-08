@@ -34,7 +34,7 @@ export const PUBLIC_ROUTES: Routes = [
       {
         path: 'ranking',
         loadComponent: () => import('./ranking/ranking-page.component').then((m) => m.RankingPageComponent),
-        data: {title: 'Ranking'},
+        data: {title: 'ABCIN — World Rankings'},
       },
       {
         path: 'calendar',
@@ -54,12 +54,12 @@ export const PUBLIC_ROUTES: Routes = [
           import('../shared/placeholder-page/placeholder-page').then((m) => m.PlaceholderPage),
         data: {title: 'Video Highlights'},
       },
-      // List route for the tournaments/:slug stem below.
+      // M10a — the real "All Events" list; /tournaments/:slug is below.
       {
         path: 'tournaments',
         loadComponent: () =>
-          import('../shared/placeholder-page/placeholder-page').then((m) => m.PlaceholderPage),
-        data: {title: 'Tournaments'},
+          import('./tournaments/tournaments-page.component').then((m) => m.TournamentsPageComponent),
+        data: {title: 'ABCIN — Tournaments'},
       },
       // Legal pages linked from the footer.
       {
@@ -77,6 +77,14 @@ export const PUBLIC_ROUTES: Routes = [
       {
         path: 'tournaments/:slug',
         loadComponent: () => import('./tournaments/tournament-details.component').then((m) => m.TournamentDetailsComponent),
+      },
+      // M10b — read-only draw. Same component as the Content Manager's editor,
+      // without the `editable` flag.
+      {
+        path: 'tournaments/:slug/chart',
+        loadComponent: () =>
+          import('../shared/bracket-chart/bracket-chart.component').then((m) => m.BracketChartComponent),
+        data: {editable: false, title: 'ABCIN — Draw'},
       },
     ],
   },

@@ -157,9 +157,9 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     }
   }
 
-  // The three-card strip under the hero. Like the live-scores and rankings
-  // sample data below, these stand in until the tournaments endpoint carries
-  // event series, poster art and result links.
+  // The three-card strip under the hero. Like the live-scores sample data
+  // below, these stand in until the tournaments endpoint carries event series,
+  // poster art and result links (M10).
   protected readonly featuredTournaments: FeaturedTournamentCard[] = [
     {
       id: 'featured-african-youth',
@@ -195,9 +195,8 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     },
   ];
 
-  // Sample cards until the match and ranking endpoints expose these fields.
-  // Logo and photo slots stay empty so the templates render initials tiles;
-  // drop real assets in and they take over via the *Url fields.
+  // Live match cards still stand in — the match centre arrives with M10's
+  // bracket engine.
   protected readonly matchCards: LiveMatchCard[] = [
     {id: 'live-1', state: 'live', status: 'Live - Men', competition: 'ABCIN Festival Cup', category: 'Doubles - Male - 10:00AM - 11:00AM', monogram: 'AFC'},
     {id: 'live-2', state: 'live', status: 'Live - Women', competition: 'African Youth Games', category: 'Singles - Female - 11:00AM - 12:00PM', monogram: 'AYG'},

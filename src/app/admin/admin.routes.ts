@@ -2,10 +2,10 @@ import {Routes} from '@angular/router';
 import {superAdminRouteGuard} from '../auth/guards/role.guard';
 
 // M3 added Clubs Management; M4/M5 added Players Management and Approvals;
-// M7 adds Payments & Transactions (shared with Financial Secretary, same
-// way Clubs/Players/Approvals are shared with Secretary). M6/M11 still add
-// Coordinators & Zonal Reps, Audit Logs, Settings (listed in AdminShell's
-// nav as "Coming soon").
+// M6 adds Coordinators & Zonal Reps; M7 adds Payments & Transactions
+// (shared with Financial Secretary, same way Clubs/Players/Approvals are
+// shared with Secretary). M11 still to add: Audit Logs, Settings (listed
+// in AdminShell's nav as "Coming soon").
 export const ADMIN_ROUTES: Routes = [
   {
     path: '',
@@ -52,6 +52,12 @@ export const ADMIN_ROUTES: Routes = [
             (m) => m.TransferWindowsManagementComponent,
           ),
         data: {title: 'Transfer Windows'},
+      },
+      {
+        path: 'coordinators',
+        loadComponent: () =>
+          import('./coordinators/coordinators.component').then((m) => m.CoordinatorsComponent),
+        data: {title: 'Coordinators & Zonal Reps'},
       },
     ],
   },

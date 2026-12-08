@@ -37,3 +37,10 @@ export interface ListPaymentsParams {
   page?: number;
   per_page?: number;
 }
+
+export function formatNaira(kobo: number): string {
+  return `₦${(kobo / 100).toLocaleString('en-NG', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}

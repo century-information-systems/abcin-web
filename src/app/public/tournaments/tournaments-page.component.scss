@@ -1,0 +1,183 @@
+/* Public tournaments list (M10a). One row per event: date block, body with
+   category chips, prize pool and an entry action. */
+
+.events {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1080px;
+  min-height: 70vh;
+  margin: 0 auto;
+  padding: 60px 5vw 96px;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  color: var(--abcin-brand, #16a34a);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.head h1 {
+  margin: 0;
+  color: #0f172a;
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  letter-spacing: -0.04em;
+}
+
+.lede {
+  max-width: 58ch;
+  margin: 10px 0 0;
+  color: #4b5563;
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr) 190px;
+  gap: 20px;
+  align-items: center;
+  padding: 20px 22px;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.event__date {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-right: 18px;
+  border-right: 1px solid #f3f4f6;
+}
+
+.event__date strong {
+  color: #0f172a;
+  font-size: 1.02rem;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+}
+
+.event__date small {
+  color: #6b7280;
+  font-size: 0.72rem;
+}
+
+.event__meta {
+  margin: 0;
+  color: #16a34a;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.event__body h2 {
+  margin: 4px 0 8px;
+  font-size: 1.12rem;
+  letter-spacing: -0.01em;
+}
+
+.event__body h2 a {
+  color: #0f172a;
+  text-decoration: none;
+}
+
+.event__body h2 a:hover {
+  color: #15803d;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chips li {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f3f4f6;
+  color: #374151;
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+
+.event__side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.prize {
+  margin: 0;
+  color: #14532d;
+  font-size: 0.98rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.event__side small {
+  color: #6b7280;
+  font-size: 0.7rem;
+}
+
+.action {
+  margin-top: 4px;
+  padding: 9px 14px;
+  border-radius: 8px;
+  background: #16a34a;
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.action:hover {
+  background: #15803d;
+}
+
+.muted {
+  margin: 0;
+  color: #6b7280;
+  font-size: 0.84rem;
+}
+
+@media (max-width: 900px) {
+  .event {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .event__date {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 10px;
+    padding: 0 0 10px;
+    border-right: 0;
+    border-bottom: 1px solid #f3f4f6;
+  }
+}
+
+@media (max-width: 640px) {
+  .events {
+    padding: 40px 5vw 72px;
+  }
+}

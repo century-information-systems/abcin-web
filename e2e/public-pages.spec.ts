@@ -1,7 +1,7 @@
 import {expect, test} from '@playwright/test';
 
 test('public pages render without authentication at desktop and mobile widths', async ({page}) => {
-  const routes = [
+  const routes = [ 
     {path: '/', heading: 'Where champions'},
     {path: '/gallery', heading: 'Gallery'},
     {path: '/news', heading: 'All News'},
@@ -90,7 +90,7 @@ test('landing page includes a working tournament carousel', async ({page}) => {
   await page.goto('/');
 
   const featuredTournament = page.getByRole('group', {name: 'Featured tournament'});
-  await expect(featuredTournament).toContainText('ABCIN National Open 2026');
+  await expect(featuredTournament).toContainText('ABCIN National Open 2027');
   await page.getByRole('button', {name: 'Next tournament'}).click();
   await expect(featuredTournament).toContainText('Lagos Junior Open');
 });
@@ -114,13 +114,15 @@ test('live score tabs filter the match cards', async ({page}) => {
 test('ranking discipline tabs swap the player cards', async ({page}) => {
   await page.goto('/');
 
+  // M9: the cards are the Content Manager's leaderboards, so the names come
+  // from the ranking fixtures rather than the old M2 sample data.
   const cards = page.locator('.rank-grid .rank-card');
   await expect(cards).toHaveCount(2);
-  await expect(cards.first()).toContainText('Aiseli Sheu');
+  await expect(cards.first()).toContainText('Adeleke Okonkwo');
 
   await page.getByRole('button', {name: 'Para badminton'}).click();
-  await expect(cards).toHaveCount(2);
-  await expect(cards.first()).toContainText('Chinwe Okafor');
+  await expect(cards).toHaveCount(1);
+  await expect(cards.first()).toContainText('Ifeanyi Obi');
 });
 
 test('gallery nav slot opens the photo gallery, filters and lightbox', async ({page}) => {

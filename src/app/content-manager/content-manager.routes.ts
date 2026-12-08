@@ -1,9 +1,12 @@
 import {Routes} from '@angular/router';
 import {contentManagerRouteGuard} from '../auth/guards/role.guard';
 
-// M9/M10 add Rankings, Results, Tournaments & Brackets as further children
-// of the shell below (see ContentManagerShell's nav — they're already
-// listed there as "Coming soon").
+// M8 News is real (NewsManager). M10 adds Results and Tournaments &
+// Brackets as further children of the shell below — fixture-backed until
+// M10's own backend lands, same as the public tournament pages. Rankings
+// is deliberately not here: M9 rankings are computed live from match
+// results Technical records (see /technical/rankings), not hand-curated
+// by the Content Manager.
 export const CONTENT_MANAGER_ROUTES: Routes = [
   {
     path: '',
@@ -15,6 +18,24 @@ export const CONTENT_MANAGER_ROUTES: Routes = [
         path: 'news',
         loadComponent: () => import('./news/news-manager').then((m) => m.NewsManager),
         data: {title: 'Content Manager — News'},
+      },
+      {
+        path: 'results',
+        loadComponent: () => import('./results/results.component').then((m) => m.ResultsComponent),
+        data: {title: 'Content Manager — Results'},
+      },
+      {
+        path: 'tournaments',
+        loadComponent: () =>
+          import('./tournaments/tournaments.component').then((m) => m.TournamentsComponent),
+        data: {title: 'Content Manager — Tournaments'},
+      },
+      // The same chart the public sees, opened in edit mode.
+      {
+        path: 'tournaments/:id/chart',
+        loadComponent: () =>
+          import('../shared/bracket-chart/bracket-chart.component').then((m) => m.BracketChartComponent),
+        data: {title: 'Content Manager — Bracket', editable: true},
       },
     ],
   },
