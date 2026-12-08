@@ -25,7 +25,15 @@
         }
       </div>
 
-      <button type="button" class="btn-primary" (click)="submit()">Verify OTP</button>
+      <button
+        type="button"
+        class="btn-primary"
+        [class.is-loading]="submitting()"
+        [disabled]="submitting()"
+        (click)="submit()"
+      >
+        Verify OTP
+      </button>
 
       <p class="auth-card__subtitle" style="text-align: center; margin-top: 1rem">
         @if (secondsLeft() > 0) {

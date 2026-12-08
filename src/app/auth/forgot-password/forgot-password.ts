@@ -18,6 +18,7 @@ export class ForgotPassword {
   private readonly authEndpoint = inject(AuthEndpoint);
 
   protected readonly submitted = signal(false);
+  protected readonly submitting = signal(false);
 
   protected readonly form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
@@ -30,11 +31,18 @@ export class ForgotPassword {
       return;
     }
 
+    this.submitting.set(true);
     this.authEndpoint.forgotPassword(this.form.getRawValue().email).subscribe({
       // Backend always returns a generic success either way — never
       // reveal whether the email exists.
-      next: () => this.submitted.set(true),
-      error: () => this.submitted.set(true),
+      next: () => {
+        this.submitting.set(false);
+        this.submitted.set(true);
+      },
+      error: () => {
+        this.submitting.set(false);
+        this.submitted.set(true);
+      },
     });
   }
 }

@@ -1,4 +1,4 @@
-import {Component, OnInit, inject} from '@angular/core';
+import {Component, OnInit, inject, signal} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {FormBuilder, Validators} from '@angular/forms';
 import {Store} from '@ngrx/store';
@@ -24,6 +24,8 @@ export class ResetPassword implements OnInit {
 
   private email = '';
   private token = '';
+
+  protected readonly submitting = signal(false);
 
   protected readonly form = this.fb.nonNullable.group(
     {
@@ -52,6 +54,7 @@ export class ResetPassword implements OnInit {
       return;
     }
 
+    this.submitting.set(true);
     this.authEndpoint
       .resetPassword({
         email: this.email,
@@ -66,6 +69,7 @@ export class ResetPassword implements OnInit {
           this.router.navigate(['/auth/login']);
         },
         error: (err) => {
+          this.submitting.set(false);
           this.store.dispatch(
             NotificationActions.show({
               level: 'error',

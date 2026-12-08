@@ -154,8 +154,8 @@
           <p class="field-error">Passwords do not match.</p>
         }
 
-        <button type="submit" class="btn-primary" [disabled]="submitting()">
-          {{ submitting() ? 'Creating account…' : 'Next' }}
+        <button type="submit" class="btn-primary" [class.is-loading]="submitting()" [disabled]="submitting()">
+          Next
         </button>
       </form>
     </div>

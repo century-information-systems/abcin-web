@@ -1,5 +1,7 @@
-import {Component, OnDestroy, OnInit, inject, signal} from '@angular/core';
+import {Component, OnDestroy, OnInit, effect, inject, signal} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {ActivatedRoute} from '@angular/router';
+import {Actions, ofType} from '@ngrx/effects';
 import {Store} from '@ngrx/store';
 import {AuthEndpoint} from '../../api/endpoints/auth.endpoint';
 import {FORM_IMPORTS, NAV_IMPORTS} from '../../shared/shared-imports';
@@ -23,8 +25,23 @@ export class OtpVerify implements OnInit, OnDestroy {
   protected readonly userId = signal<number | null>(null);
   protected readonly digits = signal<string[]>(['', '', '', '', '', '']);
   protected readonly secondsLeft = signal(RESEND_COOLDOWN_SECONDS);
+  protected readonly submitting = signal(false);
+
+  private readonly authFailed = toSignal(inject(Actions).pipe(ofType(AuthActions.authFailure)), {
+    initialValue: null,
+  });
 
   private intervalId?: ReturnType<typeof setInterval>;
+
+  constructor() {
+    // The global toast (authFailureToast$) shows the message; this just
+    // un-sticks the submit button once a failure comes back.
+    effect(() => {
+      if (this.authFailed()) {
+        this.submitting.set(false);
+      }
+    });
+  }
 
   ngOnInit(): void {
     const params = this.route.snapshot.queryParamMap;
@@ -130,6 +147,7 @@ export class OtpVerify implements OnInit, OnDestroy {
       return;
     }
 
+    this.submitting.set(true);
     this.store.dispatch(AuthActions.verifyOtp({payload: {user_id: userId, code: this.code}}));
   }
 

@@ -224,6 +224,33 @@
     opacity: 0.6;
     cursor: not-allowed;
   }
+
+  // CR-6 — a trailing spinner while the request is in flight. Content stays
+  // in place (no layout shift) since the spinner is an absolutely
+  // positioned pseudo-element, not an inline sibling.
+  &.is-loading {
+    position: relative;
+    color: transparent;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      margin: auto;
+      width: 1.1rem;
+      height: 1.1rem;
+      border: 2px solid rgb(255 255 255 / 0.4);
+      border-top-color: var(--abcin-white);
+      border-radius: 50%;
+      animation: btn-spin 0.6s linear infinite;
+    }
+  }
+}
+
+@keyframes btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .btn-secondary {

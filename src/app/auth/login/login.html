@@ -61,7 +61,9 @@
           <a class="forgot-link" routerLink="/auth/forgot-password">Forgot password?</a>
         </div>
 
-        <button type="submit" class="btn-primary">Sign in</button>
+        <button type="submit" class="btn-primary" [class.is-loading]="submitting()" [disabled]="submitting()">
+          Sign in
+        </button>
       </form>
 
       <p class="auth-card__subtitle" style="text-align: center; margin-top: 1.5rem">New to ABCIN?</p>

@@ -1,5 +1,7 @@
-import {Component, inject} from '@angular/core';
+import {Component, effect, inject, signal} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {FormBuilder, Validators} from '@angular/forms';
+import {Actions, ofType} from '@ngrx/effects';
 import {Store} from '@ngrx/store';
 import {PasswordFieldComponent} from '../../shared/password-field/password-field.component';
 import {FORM_IMPORTS, NAV_IMPORTS} from '../../shared/shared-imports';
@@ -25,6 +27,22 @@ export class Login {
     remember: [false],
   });
 
+  protected readonly submitting = signal(false);
+
+  // The global toast (authFailureToast$) shows the message; this just
+  // un-sticks the submit button once a failure comes back.
+  private readonly authFailed = toSignal(inject(Actions).pipe(ofType(AuthActions.authFailure)), {
+    initialValue: null,
+  });
+
+  constructor() {
+    effect(() => {
+      if (this.authFailed()) {
+        this.submitting.set(false);
+      }
+    });
+  }
+
   protected submit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -33,6 +51,7 @@ export class Login {
     }
 
     const {identifier, password} = this.form.getRawValue();
+    this.submitting.set(true);
     this.store.dispatch(AuthActions.login({payload: {identifier, password}}));
   }
 }

@@ -2,6 +2,7 @@ import {Component, DestroyRef, Signal, effect, inject, signal} from '@angular/co
 import {toSignal} from '@angular/core/rxjs-interop';
 import {FormBuilder, Validators} from '@angular/forms';
 import {Router} from '@angular/router';
+import {Actions, ofType} from '@ngrx/effects';
 import {Store} from '@ngrx/store';
 import {PasswordFieldComponent} from '../../shared/password-field/password-field.component';
 import {FORM_IMPORTS, NAV_IMPORTS} from '../../shared/shared-imports';
@@ -51,6 +52,13 @@ export class RegisterClub {
   /** Hidden again as soon as the user edits that field or picks a new file. */
   private readonly showServerErrors = signal(true);
 
+  // The global toast (authFailureToast$) shows the message; this just
+  // un-sticks the submit button once a failure comes back — including a
+  // non-422 failure (network/500), which leaves serverErrors empty.
+  private readonly authFailed = toSignal(inject(Actions).pipe(ofType(AuthActions.authFailure)), {
+    initialValue: null,
+  });
+
   protected readonly clubForm = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(255)]],
     address: ['', [Validators.required, Validators.maxLength(500)]],
@@ -88,13 +96,15 @@ export class RegisterClub {
       }
     });
 
+    effect(() => {
+      if (this.authFailed()) {
+        this.submitting.set(false);
+      }
+    });
+
     // A rejected upload belongs to step one, so jump back there to show it.
     effect(() => {
       const errors = this.serverErrors();
-
-      if (Object.keys(errors).length > 0) {
-        this.submitting.set(false);
-      }
 
       if (errors['cac_document'] || errors['logo']) {
         this.showServerErrors.set(true);

@@ -2,11 +2,11 @@ import {Component, OnInit, effect, inject, signal} from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
 import {FormBuilder, Validators} from '@angular/forms';
 import {ActivatedRoute, Router} from '@angular/router';
+import {Actions, ofType} from '@ngrx/effects';
 import {Store} from '@ngrx/store';
 import {PasswordFieldComponent} from '../../shared/password-field/password-field.component';
 import {FORM_IMPORTS, NAV_IMPORTS} from '../../shared/shared-imports';
 import {AuthActions} from '../../store/auth/auth.actions';
-import {selectAuthErrors} from '../../store/auth/auth.reducer';
 import {nigerianPhone, normalizeNigerianPhone} from '../../shared/validators/nigerian-phone.validator';
 import {passwordsMatch} from '../../shared/validators/password-match.validator';
 
@@ -31,7 +31,12 @@ export class Register implements OnInit {
   protected readonly type = signal<'player'>('player');
   protected readonly submitting = signal(false);
 
-  private readonly serverErrors = toSignal(this.store.select(selectAuthErrors), {initialValue: {}});
+  // The global toast (authFailureToast$) shows the message; this just
+  // un-sticks the submit button once a failure comes back — including a
+  // non-422 failure (network/500), which leaves no field errors to watch.
+  private readonly authFailed = toSignal(inject(Actions).pipe(ofType(AuthActions.authFailure)), {
+    initialValue: null,
+  });
 
   protected readonly form = this.fb.nonNullable.group(
     {
@@ -51,10 +56,8 @@ export class Register implements OnInit {
   );
 
   constructor() {
-    // The global toast (authFailureToast$) shows the message; this just
-    // un-sticks the submit button once a failure comes back.
     effect(() => {
-      if (Object.keys(this.serverErrors()).length > 0) {
+      if (this.authFailed()) {
         this.submitting.set(false);
       }
     });
