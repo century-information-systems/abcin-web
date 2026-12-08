@@ -84,7 +84,7 @@
             </label>
 
             <label class="upload">
-              <span class="label-text">Club Logo</span>
+              <span class="label-text label-text--required">Club Logo</span>
               <span class="upload__box" [class.has-file]="logoFile()">
                 <input
                   id="club-logo"
@@ -93,13 +93,17 @@
                   accept="image/png,image/jpeg,image/webp"
                   (change)="selectLogo($event)"
                 />
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect x="3" y="4" width="18" height="16" rx="2" />
-                  <circle cx="8.5" cy="9.5" r="1.5" />
-                  <path d="M21 16l-5-5-6 6" />
-                </svg>
+                @if (logoPreviewUrl()) {
+                  <img class="upload__preview" [src]="logoPreviewUrl()" alt="Club logo preview" />
+                } @else {
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="16" rx="2" />
+                    <circle cx="8.5" cy="9.5" r="1.5" />
+                    <path d="M21 16l-5-5-6 6" />
+                  </svg>
+                }
                 <em>{{ logoFile()?.name || 'Click to upload or drag and drop' }}</em>
-                <small>PNG or JPG up to 2MB</small>
+                <small>PNG, JPG or WebP up to 2MB</small>
               </span>
             </label>
           </div>
@@ -109,6 +113,9 @@
           }
           @if (logoError() || serverError('logo')) {
             <p class="field-error" role="alert">{{ logoError() || serverError('logo') }}</p>
+          }
+          @if (!logoError() && !logoFile() && logoRequiredTouched()) {
+            <p class="field-error" role="alert">A club logo is required.</p>
           }
 
           <p class="note">
@@ -173,15 +180,15 @@
           </div>
 
           <label>
-            <span class="label-text">Email address (optional)</span>
-            <input type="email" formControlName="email" placeholder="you@example.com" (input)="clearServerErrors()" />
+            <span class="label-text label-text--required">Club email address</span>
+            <input type="email" formControlName="email" placeholder="club@example.com" (input)="clearServerErrors()" />
             <small class="field-hint">
-              No email? You can still sign in later with your phone number — just without a
-              verification code.
+              This is your club's own email — not a personal one. It's what the club account
+              signs in and receives receipts with.
             </small>
           </label>
           @if (accountForm.controls.email.touched && accountForm.controls.email.invalid) {
-            <p class="field-error">Enter a valid email address, or leave this blank.</p>
+            <p class="field-error">A valid club email address is required.</p>
           }
           @if (serverError('email')) {
             <p class="field-error" role="alert">{{ serverError('email') }}</p>
@@ -189,10 +196,23 @@
 
           <label>
             <span class="label-text label-text--required">Phone number</span>
-            <input type="tel" formControlName="phone" placeholder="0803 000 0000" (input)="clearServerErrors()" />
+            <input
+              type="tel"
+              inputmode="tel"
+              maxlength="14"
+              formControlName="phone"
+              placeholder="0803 000 0000"
+              (input)="clearServerErrors()"
+            />
           </label>
-          @if (accountForm.controls.phone.touched && accountForm.controls.phone.invalid) {
+          @if (accountForm.controls.phone.touched && accountForm.controls.phone.hasError('required')) {
             <p class="field-error">A phone number is required.</p>
+          }
+          @if (accountForm.controls.phone.touched && accountForm.controls.phone.hasError('phoneIncomplete')) {
+            <p class="field-error">That phone number looks incomplete.</p>
+          }
+          @if (accountForm.controls.phone.touched && accountForm.controls.phone.hasError('phoneTooLong')) {
+            <p class="field-error">That phone number has too many digits.</p>
           }
           @if (serverError('phone')) {
             <p class="field-error" role="alert">{{ serverError('phone') }}</p>
@@ -216,8 +236,10 @@
           }
 
           <div class="button-row">
-            <button type="button" class="btn-secondary" (click)="step.set('review')">Previous</button>
-            <button type="submit" class="btn-primary">Create Club Account</button>
+            <button type="button" class="btn-secondary" (click)="step.set('review')" [disabled]="submitting()">Previous</button>
+            <button type="submit" class="btn-primary" [disabled]="submitting()">
+              {{ submitting() ? 'Creating account…' : 'Create Club Account' }}
+            </button>
           </div>
         </form>
       }

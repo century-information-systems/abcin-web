@@ -1,10 +1,11 @@
-import {Component, Signal, effect, inject, signal} from '@angular/core';
+import {Component, DestroyRef, Signal, effect, inject, signal} from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
 import {FormBuilder, Validators} from '@angular/forms';
 import {Router} from '@angular/router';
 import {Store} from '@ngrx/store';
 import {PasswordFieldComponent} from '../../shared/password-field/password-field.component';
 import {FORM_IMPORTS, NAV_IMPORTS} from '../../shared/shared-imports';
+import {nigerianPhone, normalizeNigerianPhone} from '../../shared/validators/nigerian-phone.validator';
 import {passwordsMatch} from '../../shared/validators/password-match.validator';
 import {AuthActions} from '../../store/auth/auth.actions';
 import {selectAuthErrors} from '../../store/auth/auth.reducer';
@@ -14,6 +15,8 @@ type Step = 'club' | 'review' | 'account';
 /** Mirrors App\Http\Requests\Concerns\UploadRules on the API. */
 const CAC_MAX_BYTES = 5 * 1024 * 1024;
 const LOGO_MAX_BYTES = 2 * 1024 * 1024;
+const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const CAC_MIME_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
 
 /**
  * M3 Club registration — Club Information → Review → Account.
@@ -34,8 +37,10 @@ export class RegisterClub {
   private readonly fb = inject(FormBuilder);
   private readonly store = inject(Store);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly step = signal<Step>('club');
+  protected readonly submitting = signal(false);
 
   /** 422 field bag from the API — errors.cac_document, errors.logo, errors.email… */
   private readonly serverErrors: Signal<Record<string, string[]>> = toSignal(
@@ -53,15 +58,22 @@ export class RegisterClub {
 
   protected readonly cacFile = signal<File | null>(null);
   protected readonly logoFile = signal<File | null>(null);
+  protected readonly logoPreviewUrl = signal<string | null>(null);
   protected readonly cacError = signal('');
   protected readonly logoError = signal('');
+  // CR-1 — a logo is mandatory; this flips to true only once the step-one
+  // "Next" button has actually been pressed without one, so it doesn't
+  // nag before the person has had a chance to pick a file.
+  protected readonly logoRequiredTouched = signal(false);
 
   protected readonly accountForm = this.fb.nonNullable.group(
     {
       firstName: ['', [Validators.required]],
       lastName: ['', [Validators.required]],
-      email: ['', [Validators.email]],
-      phone: ['', [Validators.required]],
+      // CR-4 — mandatory: this becomes the club account's own login and
+      // receipt address, never a personal one.
+      email: ['', [Validators.required, Validators.email]],
+      phone: ['', [Validators.required, nigerianPhone()]],
       password: ['', [Validators.required, Validators.minLength(8)]],
       password_confirmation: ['', [Validators.required]],
     },
@@ -69,9 +81,20 @@ export class RegisterClub {
   );
 
   constructor() {
+    this.destroyRef.onDestroy(() => {
+      const url = this.logoPreviewUrl();
+      if (url) {
+        URL.revokeObjectURL(url);
+      }
+    });
+
     // A rejected upload belongs to step one, so jump back there to show it.
     effect(() => {
       const errors = this.serverErrors();
+
+      if (Object.keys(errors).length > 0) {
+        this.submitting.set(false);
+      }
 
       if (errors['cac_document'] || errors['logo']) {
         this.showServerErrors.set(true);
@@ -87,15 +110,39 @@ export class RegisterClub {
   protected selectCac(event: Event): void {
     const file = (event.target as HTMLInputElement).files?.[0] ?? null;
     this.showServerErrors.set(false);
-    this.cacError.set(file && file.size > CAC_MAX_BYTES ? 'The CAC certificate must be 5MB or smaller.' : '');
+    this.cacError.set(this.fileError(file, CAC_MAX_BYTES, CAC_MIME_TYPES, 'CAC certificate', 'a PDF, JPG or PNG'));
     this.cacFile.set(file);
   }
 
   protected selectLogo(event: Event): void {
     const file = (event.target as HTMLInputElement).files?.[0] ?? null;
     this.showServerErrors.set(false);
-    this.logoError.set(file && file.size > LOGO_MAX_BYTES ? 'The logo must be 2MB or smaller.' : '');
-    this.logoFile.set(file);
+    this.logoRequiredTouched.set(true);
+    this.logoError.set(this.fileError(file, LOGO_MAX_BYTES, LOGO_MIME_TYPES, 'logo', 'a JPG, PNG or WebP image'));
+
+    const previousUrl = this.logoPreviewUrl();
+    if (previousUrl) {
+      URL.revokeObjectURL(previousUrl);
+    }
+
+    this.logoFile.set(file && !this.logoError() ? file : null);
+    this.logoPreviewUrl.set(file && !this.logoError() ? URL.createObjectURL(file) : null);
+  }
+
+  private fileError(file: File | null, maxBytes: number, mimeTypes: string[], label: string, mimeLabel: string): string {
+    if (!file) {
+      return '';
+    }
+
+    if (!mimeTypes.includes(file.type)) {
+      return `The ${label} must be ${mimeLabel}.`;
+    }
+
+    if (file.size > maxBytes) {
+      return `The ${label} must be ${maxBytes / (1024 * 1024)}MB or smaller.`;
+    }
+
+    return '';
   }
 
   /** The API's message for a field, suppressed once the user edits that field. */
@@ -110,6 +157,13 @@ export class RegisterClub {
   protected goReview(): void {
     if (this.clubForm.invalid) {
       this.clubForm.markAllAsTouched();
+
+      return;
+    }
+
+    // CR-1 — the logo is mandatory; everything else on this step is not.
+    if (!this.logoFile()) {
+      this.logoRequiredTouched.set(true);
 
       return;
     }
@@ -129,13 +183,15 @@ export class RegisterClub {
       this.accountForm.getRawValue();
     const club = this.clubForm.getRawValue();
     const holder = `${firstName.trim()} ${lastName.trim()}`.trim();
+    const normalizedPhone = normalizeNigerianPhone(phone.trim());
 
+    this.submitting.set(true);
     this.store.dispatch(
       AuthActions.register({
         payload: {
           name: holder,
           email: email.trim(),
-          phone: phone.trim(),
+          phone: normalizedPhone,
           password,
           password_confirmation,
           type: 'club',
@@ -145,7 +201,7 @@ export class RegisterClub {
             cacDocument: this.cacFile(),
             logo: this.logoFile(),
             chairmanName: holder,
-            chairmanPhone: phone.trim(),
+            chairmanPhone: normalizedPhone,
             chairmanAddress: club.address.trim(),
           },
         },
