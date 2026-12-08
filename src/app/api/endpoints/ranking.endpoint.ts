@@ -1,17 +1,31 @@
-import {Injectable} from '@angular/core';
-import {Observable, of} from 'rxjs';
-import {RankingResource} from '../models/ranking.model';
+import {HttpClient, HttpParams} from '@angular/common/http';
+import {Injectable, inject} from '@angular/core';
+import {Observable, map} from 'rxjs';
+import {environment} from '../../../environments/environment';
+import {ApiEnvelope, PaginationMeta} from '../models/api-envelope.model';
+import {ListRankingsParams, RankingResource} from '../models/ranking.model';
 
+/** M9 ranking endpoint on abcin-api — public, no auth required. */
 @Injectable({providedIn: 'root'})
 export class RankingEndpoint {
-  list(): Observable<{data: RankingResource[]}> {
-    return of({
-      data: [
-        {rank: 1, initials: 'AO', name: 'Adeleke Okonkwo', club: 'Lagos Badminton Club', points: '2,840'},
-        {rank: 2, initials: 'FN', name: 'Fatima Nwosu', club: 'Abuja Racquets', points: '2,610'},
-        {rank: 3, initials: 'TM', name: 'Taiwo Musa', club: 'Kano Blades', points: '2,455'},
-        {rank: 4, initials: 'CI', name: 'Chinedu Ibe', club: 'Port Harcourt Stars', points: '2,220'},
-      ],
-    });
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = `${environment.apiBaseUrl}/rankings`;
+
+  /** GET /rankings?category=&page=&per_page= */
+  list(params: ListRankingsParams = {}): Observable<{data: RankingResource[]; meta: PaginationMeta}> {
+    let query = new HttpParams();
+
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== null && value !== '') {
+        query = query.set(key, String(value));
+      }
+    }
+
+    return this.http.get<ApiEnvelope<RankingResource[]>>(this.baseUrl, {params: query}).pipe(
+      map((res) => ({
+        data: res.data ?? [],
+        meta: res.meta ?? {current_page: 1, per_page: res.data?.length ?? 0, total: res.data?.length ?? 0, last_page: 1},
+      })),
+    );
   }
 }

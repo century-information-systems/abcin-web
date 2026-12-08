@@ -17,9 +17,6 @@
                 @case ('tournaments') {
                   <svg viewBox="0 0 20 20" fill="none"><rect x="2.75" y="4.25" width="14.5" height="13" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M2.75 8.25h14.5M6.5 2.75v3M13.5 2.75v3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
                 }
-                @case ('rankings') {
-                  <svg viewBox="0 0 20 20" fill="none"><path d="M4 16V9m6 7V4m6 12v-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-                }
               }
             </span>
             <span class="nav-item__label">{{ item.label }}</span>
@@ -31,6 +28,9 @@
               @switch (item.icon) {
                 @case ('players') {
                   <svg viewBox="0 0 20 20" fill="none"><path d="M5 10.5l3 3 7-7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="10" r="7.25" stroke="currentColor" stroke-width="1.4"/></svg>
+                }
+                @case ('rankings') {
+                  <svg viewBox="0 0 20 20" fill="none"><path d="M4 16V9m6 7V4m6 12v-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
                 }
               }
             </span>

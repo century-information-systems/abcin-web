@@ -1,7 +1,10 @@
 import {Component, inject, OnDestroy, OnInit, signal} from '@angular/core';
+import {forkJoin} from 'rxjs';
 import {NewsArticleResource} from '../../api/models/news.model';
+import {RankingResource} from '../../api/models/ranking.model';
 import {TournamentResource} from '../../api/models/tournament.model';
 import {NewsEndpoint} from '../../api/endpoints/news.endpoint';
+import {RankingEndpoint} from '../../api/endpoints/ranking.endpoint';
 import {TournamentEndpoint} from '../../api/endpoints/tournament.endpoint';
 import {NAV_IMPORTS} from '../../shared/shared-imports';
 import {
@@ -10,7 +13,7 @@ import {
 } from './featured-tournaments.component';
 import {LatestStoriesComponent} from './latest-stories.component';
 import {LiveMatchCard, LiveScoresComponent} from './live-scores.component';
-import {RankingCard, WorldRankingsComponent} from './world-rankings.component';
+import {WorldRankingsComponent} from './world-rankings.component';
 import {TournamentsGridComponent} from './tournaments-grid.component';
 
 @Component({
@@ -62,7 +65,7 @@ import {TournamentsGridComponent} from './tournaments-grid.component';
 
     <app-live-scores [matches]="matchCards" />
 
-    <app-world-rankings id="rankings" [cards]="rankingCards" />
+    <app-world-rankings id="rankings" [cards]="rankingCards()" />
 
     <app-tournaments-grid id="tournaments" [tournaments]="tournaments" />
 
@@ -78,6 +81,7 @@ import {TournamentsGridComponent} from './tournaments-grid.component';
 })
 export class LandingPageComponent implements OnInit, OnDestroy {
   private readonly newsEndpoint = inject(NewsEndpoint);
+  private readonly rankingEndpoint = inject(RankingEndpoint);
   private readonly tournamentEndpoint = inject(TournamentEndpoint);
 
   // `stories` is a signal, not a plain field: this app runs zoneless, so a
@@ -86,6 +90,9 @@ export class LandingPageComponent implements OnInit, OnDestroy {
   // don't need this yet since TournamentEndpoint is still a synchronous mock
   // (M10 will need the same fix once it becomes a real HTTP call).
   protected readonly stories = signal<NewsArticleResource[]>([]);
+  // Top of each category, combined — world-rankings.component.ts filters
+  // client-side by card.player.category, same shape GET /rankings returns.
+  protected readonly rankingCards = signal<RankingResource[]>([]);
   protected tournaments: TournamentResource[] = [];
   protected activeTournamentIndex = 0;
 
@@ -111,6 +118,10 @@ export class LandingPageComponent implements OnInit, OnDestroy {
       this.tournaments = response.data;
       this.activeTournamentIndex = 0;
     });
+    forkJoin({
+      active: this.rankingEndpoint.list({category: 'active', per_page: 4}),
+      veteran: this.rankingEndpoint.list({category: 'veteran', per_page: 4}),
+    }).subscribe(({active, veteran}) => this.rankingCards.set([...active.data, ...veteran.data]));
     this.startSlideshow();
   }
 
@@ -194,92 +205,5 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     {id: 'more-2', state: 'more', status: 'Upcoming - Women', competition: 'Lagos Junior Open', category: 'Singles - Female - 3:00PM - 4:00PM', monogram: 'LJO'},
     {id: 'last-1', state: 'last', status: 'Final - Men', competition: 'ABCIN Festival Cup', category: 'Doubles - Male - 08:00AM - 09:00AM', monogram: 'AFC'},
     {id: 'last-2', state: 'last', status: 'Final - Women', competition: 'African Youth Games', category: 'Singles - Female - 09:00AM - 10:00AM', monogram: 'AYG'},
-  ];
-
-  protected readonly rankingCards: RankingCard[] = [
-    {
-      id: 'rank-1',
-      discipline: 'badminton',
-      event: 'Olympic Paris 2024',
-      name: 'Aiseli Sheu',
-      club: 'All Stars Badminton Club',
-      initials: 'AS',
-      worldRank: '1st',
-      worldDelta: '+1',
-      points: '02',
-      pointsDelta: '+2',
-      moves: [
-        {opponent: 'Nikolai Osipov', delta: 1},
-        {opponent: 'Mathias Boe', delta: 2},
-        {opponent: 'Lin Tsu', delta: 1},
-        {opponent: 'Yongxian Zhang', delta: 1},
-        {opponent: 'Rong Lanbao', delta: 1},
-        {opponent: 'Yuki Lin', delta: 1},
-        {opponent: 'Koki Watanabe', delta: 1},
-        {opponent: 'Ratchanok Intanon', delta: 1},
-        {opponent: 'Hendra Setiawan', delta: 1},
-      ],
-    },
-    {
-      id: 'rank-2',
-      discipline: 'badminton',
-      event: 'Olympic Paris 2024',
-      name: 'Meriem Ennes Bolaji',
-      club: 'Compass Badminton Club',
-      initials: 'MB',
-      worldRank: '1st',
-      worldDelta: '+1',
-      points: '03',
-      pointsDelta: '+1',
-      moves: [
-        {opponent: 'Marcus Gideon', delta: 1},
-        {opponent: 'Viktor Axelsen', delta: 1},
-        {opponent: 'Chen Ching', delta: 1},
-        {opponent: 'Lee Zii Jia', delta: 1},
-        {opponent: 'Kento Momota', delta: 1},
-        {opponent: 'Jonatan Christie', delta: 1},
-        {opponent: 'Shi Yuqi', delta: 1},
-        {opponent: 'Anthony Ginting', delta: 1},
-        {opponent: 'Kiran George', delta: 1},
-      ],
-    },
-    {
-      id: 'rank-3',
-      discipline: 'para',
-      event: 'Para Badminton Worlds 2024',
-      name: 'Chinwe Okafor',
-      club: 'Abuja Para Badminton Club',
-      initials: 'CO',
-      worldRank: '1st',
-      worldDelta: '+2',
-      points: '04',
-      pointsDelta: '+3',
-      moves: [
-        {opponent: 'Daiki Kajiwara', delta: 2},
-        {opponent: 'Cheah Liek Hou', delta: 1},
-        {opponent: 'Qu Zimo', delta: 1},
-        {opponent: 'Suhas Yathiraj', delta: 1},
-        {opponent: 'Lucas Mazur', delta: 1},
-        {opponent: 'Pramod Bhagat', delta: -1},
-      ],
-    },
-    {
-      id: 'rank-4',
-      discipline: 'para',
-      event: 'Para Badminton Worlds 2024',
-      name: 'Tunde Bakare',
-      club: 'Lagos Para Badminton Club',
-      initials: 'TB',
-      worldRank: '2nd',
-      worldDelta: '+1',
-      points: '05',
-      pointsDelta: '+2',
-      moves: [
-        {opponent: 'Fredy Setiawan', delta: 1},
-        {opponent: 'Hikmat Ramdani', delta: 1},
-        {opponent: 'Maudy Jaenal', delta: 1},
-        {opponent: 'Khalid Anwar', delta: -1},
-      ],
-    },
   ];
 }

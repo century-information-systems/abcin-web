@@ -1,27 +1,9 @@
 import {Component, computed, input, signal} from '@angular/core';
+import {RankingCategory, RankingResource} from '../../api/models/ranking.model';
 
 /**
- * One leaderboard card. Extend the ranking resource rather than this interface
- * when M9 exposes rank movement and recent results.
- */
-export interface RankingCard {
-  id: string;
-  discipline: 'badminton' | 'para';
-  event: string;
-  name: string;
-  club: string;
-  initials: string;
-  photoUrl?: string;
-  worldRank: string;
-  worldDelta: string;
-  points: string;
-  pointsDelta: string;
-  moves: {opponent: string; delta: number}[];
-}
-
-/**
- * "ABCIN World Rankings" band. Discipline selection lives here; the cards are
- * an input so M9 is a wiring change only.
+ * "ABCIN World Rankings" band. Category selection (Active/Veteran) lives
+ * here; the cards are an input straight off GET /rankings (M9).
  */
 @Component({
   selector: 'app-world-rankings',
@@ -30,8 +12,8 @@ export interface RankingCard {
     <section class="rankings-board">
       <h2 class="band-title band-title--dark">ABCIN World Rankings</h2>
 
-      <div class="chip-row" role="group" aria-label="Discipline">
-        @for (option of disciplines; track option.id) {
+      <div class="chip-row" role="group" aria-label="Category">
+        @for (option of categories; track option.id) {
           <button
             type="button"
             class="chip chip--dark"
@@ -43,47 +25,47 @@ export interface RankingCard {
       </div>
 
       <div class="rank-grid">
-        @for (card of visible(); track card.id) {
+        @for (card of visible(); track card.player.id) {
           <article class="rank-card">
-            <p class="rank-event">{{ card.event }}</p>
-
             <div class="rank-who">
-              @if (card.photoUrl) {
-                <img class="rank-avatar" [src]="card.photoUrl" [alt]="card.name" loading="lazy" />
+              @if (card.player.photo_url) {
+                <img class="rank-avatar" [src]="card.player.photo_url" [alt]="card.player.name" loading="lazy" />
               } @else {
-                <span class="rank-avatar rank-avatar--empty" aria-hidden="true">{{ card.initials }}</span>
+                <span class="rank-avatar rank-avatar--empty" aria-hidden="true">{{ initialsOf(card.player.name) }}</span>
               }
               <div class="rank-identity">
-                <h3>{{ card.name }}</h3>
-                <p>{{ card.club }}</p>
+                <h3>{{ card.player.name }}</h3>
+                <p>{{ card.player.club ?? 'Unattached' }}</p>
               </div>
               <span class="rank-flag" role="img" aria-label="Nigeria"></span>
             </div>
 
             <div class="rank-stats">
               <div>
-                <strong>{{ card.worldRank }}</strong>
-                <small>{{ card.worldDelta }}</small>
+                <strong>#{{ card.rank }}</strong>
+                <small>{{ deltaLabel(card.delta) }}</small>
               </div>
               <div>
                 <strong>{{ card.points }}</strong>
-                <small>{{ card.pointsDelta }}</small>
+                <small>points</small>
               </div>
             </div>
 
             <ul class="rank-moves">
-              @for (move of card.moves; track move.opponent) {
+              @for (move of card.recent_moves; track $index) {
                 <li>
                   <span>{{ move.opponent }}</span>
-                  <strong [class.is-down]="move.delta < 0">
-                    {{ move.delta > 0 ? '+' : '' }}{{ move.delta }}
+                  <strong [class.is-down]="move.result === 'loss'">
+                    {{ move.result === 'win' ? '+' : '-' }}{{ move.points }}
                   </strong>
                 </li>
+              } @empty {
+                <li><span>No matches recorded yet</span></li>
               }
             </ul>
           </article>
         } @empty {
-          <p class="band-empty">No rankings for this discipline yet.</p>
+          <p class="band-empty">No rankings for this category yet.</p>
         }
       </div>
     </section>
@@ -91,16 +73,37 @@ export interface RankingCard {
   styleUrl: './world-rankings.component.scss',
 })
 export class WorldRankingsComponent {
-  readonly cards = input.required<RankingCard[]>();
+  readonly cards = input.required<RankingResource[]>();
 
-  protected readonly disciplines = [
-    {id: 'badminton', label: 'Badminton'},
-    {id: 'para', label: 'Para badminton'},
-  ] as const;
+  protected readonly categories: {id: RankingCategory; label: string}[] = [
+    {id: 'active', label: 'Active'},
+    {id: 'veteran', label: 'Veteran'},
+  ];
 
-  protected readonly active = signal<'badminton' | 'para'>('badminton');
+  protected readonly active = signal<RankingCategory>('active');
 
   protected readonly visible = computed(() =>
-    this.cards().filter((card) => card.discipline === this.active()),
+    this.cards().filter((card) => card.player.category === this.active()),
   );
+
+  protected initialsOf(name: string): string {
+    return name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? '')
+      .join('');
+  }
+
+  protected deltaLabel(delta: number | null): string {
+    if (delta === null) {
+      return 'New';
+    }
+
+    if (delta === 0) {
+      return 'No change';
+    }
+
+    return delta > 0 ? `▲${delta}` : `▼${Math.abs(delta)}`;
+  }
 }

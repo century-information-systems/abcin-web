@@ -33,8 +33,7 @@ export const PUBLIC_ROUTES: Routes = [
       },
       {
         path: 'ranking',
-        loadComponent: () =>
-          import('../shared/placeholder-page/placeholder-page').then((m) => m.PlaceholderPage),
+        loadComponent: () => import('./ranking/ranking-page.component').then((m) => m.RankingPageComponent),
         data: {title: 'Ranking'},
       },
       {

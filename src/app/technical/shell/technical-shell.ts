@@ -14,8 +14,9 @@ interface NavItem {
 /**
  * Technical's own shell — same persistent sidebar+topbar pattern as
  * AdminShell/FinanceShell (see shared/dashboard-shell-chrome.scss). Player
- * Verification is the one real section today; Tournaments & Match Results
- * and Rankings are listed "Coming soon" until M9/M10 land, the same way
+ * Verification and Rankings (M9 — recording match results, which the
+ * public rankings are computed from) are real; Tournaments & Match
+ * Results itself is listed "Coming soon" until M10 lands, the same way
  * AdminShell lists its own unbuilt sections.
  */
 @Component({
@@ -32,8 +33,8 @@ export class TechnicalShell {
 
   protected readonly navItems: NavItem[] = [
     {label: 'Player Verification', icon: 'players', route: '/technical/players'},
+    {label: 'Rankings', icon: 'rankings', route: '/technical/rankings'},
     {label: 'Tournaments & Match Results', icon: 'tournaments', comingSoon: true},
-    {label: 'Rankings', icon: 'rankings', comingSoon: true},
   ];
 
   protected logout(): void {

@@ -1,10 +1,11 @@
 import {Routes} from '@angular/router';
 import {technicalRouteGuard} from '../auth/guards/role.guard';
 
-// Technical — player verification today, shared with Super Admin/Secretary's
-// own Players Management (same component, same pattern as Clubs/Players/
-// Approvals/Payments being shared across roles elsewhere). Tournaments &
-// Match Results and Rankings land with M9/M10.
+// Technical — player verification, shared with Super Admin/Secretary's own
+// Players Management (same component, same pattern as Clubs/Players/
+// Approvals/Payments being shared across roles elsewhere), plus M9's match
+// results (the public rankings are computed from these). Tournaments &
+// Match Results itself still lands with M10.
 export const TECHNICAL_ROUTES: Routes = [
   {
     path: '',
@@ -19,6 +20,14 @@ export const TECHNICAL_ROUTES: Routes = [
             (m) => m.PlayersManagementComponent,
           ),
         data: {title: 'Player Verification'},
+      },
+      {
+        path: 'rankings',
+        loadComponent: () =>
+          import('./rankings/match-results-management.component').then(
+            (m) => m.MatchResultsManagementComponent,
+          ),
+        data: {title: 'Match Results'},
       },
     ],
   },
