@@ -7,7 +7,7 @@ import {ClubMemberResource} from '../models/club.model';
 import {ListPlayersParams, PlayerResource, RequestMembershipDto, UpdatePlayerDto} from '../models/player.model';
 
 /**
- * M4 player endpoints on abcin-api. Registering a player is not here: it
+ * Player endpoints on abcin-api. Registering a player is not here: it
  * goes through POST /auth/register (type=player) so the account and the
  * player profile are created in one request — see AuthEndpoint.register().
  */
@@ -16,7 +16,7 @@ export class PlayerEndpoint {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiBaseUrl}/players`;
 
-  /** GET /players — Super Admin / Secretary listing. */
+  /** GET /players — Super Admin / Secretary / Financial Secretary / Technical listing. */
   list(params: ListPlayersParams = {}): Observable<{data: PlayerResource[]; meta: PaginationMeta}> {
     let query = new HttpParams();
 
@@ -41,17 +41,40 @@ export class PlayerEndpoint {
       .pipe(map((res) => res.data!));
   }
 
-  /** PATCH /players/{player} */
+  /**
+   * PATCH /players/{player}. A new photo travels as multipart (PHP only
+   * parses multipart on POST, so it goes as POST with `_method=PATCH`),
+   * same convention as the club's logo.
+   */
   update(id: number, dto: UpdatePlayerDto): Observable<PlayerResource> {
-    return this.http
-      .patch<ApiEnvelope<PlayerResource>>(`${this.baseUrl}/${id}`, dto)
-      .pipe(map((res) => res.data!));
+    if (!dto.photo) {
+      return this.http
+        .patch<ApiEnvelope<PlayerResource>>(`${this.baseUrl}/${id}`, dto)
+        .pipe(map((res) => res.data!));
+    }
+
+    const form = new FormData();
+    form.append('_method', 'PATCH');
+
+    for (const [key, value] of Object.entries(dto)) {
+      if (key === 'photo') {
+        form.append('photo', value as File, (value as File).name);
+
+        continue;
+      }
+
+      if (value !== undefined && value !== null && value !== '') {
+        form.append(key, String(value));
+      }
+    }
+
+    return this.http.post<ApiEnvelope<PlayerResource>>(`${this.baseUrl}/${id}`, form).pipe(map((res) => res.data!));
   }
 
-  /** POST /players/{player}/approve */
-  approve(id: number): Observable<PlayerResource> {
+  /** POST /players/{player}/verify — confirms identity (requires a NIN), mints the player code. */
+  verify(id: number): Observable<PlayerResource> {
     return this.http
-      .post<ApiEnvelope<PlayerResource>>(`${this.baseUrl}/${id}/approve`, {})
+      .post<ApiEnvelope<PlayerResource>>(`${this.baseUrl}/${id}/verify`, {})
       .pipe(map((res) => res.data!));
   }
 

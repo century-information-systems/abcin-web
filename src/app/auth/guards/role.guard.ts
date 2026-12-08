@@ -37,3 +37,4 @@ export const secretaryRouteGuard = roleGuard('secretary');
 export const financialSecretaryRouteGuard = roleGuard('financial_secretary');
 export const clubRouteGuard = roleGuard('club');
 export const playerRouteGuard = roleGuard('player');
+export const technicalRouteGuard = roleGuard('technical');

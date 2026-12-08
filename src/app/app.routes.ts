@@ -7,6 +7,7 @@ import {
   playerRouteGuard,
   secretaryRouteGuard,
   superAdminRouteGuard,
+  technicalRouteGuard,
 } from './auth/guards/role.guard';
 
 // Role-segmented top level, each lazy-loaded — mirrors §2 "Roles &
@@ -58,5 +59,10 @@ export const routes: Routes = [
     path: 'finance',
     canActivate: [authGuard, financialSecretaryRouteGuard],
     loadChildren: () => import('./finance/finance.routes').then((m) => m.FINANCE_ROUTES),
+  },
+  {
+    path: 'technical',
+    canActivate: [authGuard, technicalRouteGuard],
+    loadChildren: () => import('./technical/technical.routes').then((m) => m.TECHNICAL_ROUTES),
   },
 ];

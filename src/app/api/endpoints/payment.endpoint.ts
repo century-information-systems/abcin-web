@@ -6,7 +6,8 @@ import {ApiEnvelope, PaginationMeta} from '../models/api-envelope.model';
 import {ListPaymentsParams, PaymentResource, PaymentSummary, PaymentType} from '../models/payment.model';
 
 /**
- * M7 payment endpoints on abcin-api. `club_id` is required when
+ * Payment endpoints on abcin-api. Paystack is the only method — there is no
+ * bank-transfer/confirm path anymore. `club_id` is required when
  * type === 'player_dues' (which club's due this is) and ignored for the two
  * club-paid types, where the backend resolves the payer's own club.
  */
@@ -38,19 +39,12 @@ export class PaymentEndpoint {
     return this.http.get<ApiEnvelope<PaymentSummary>>(`${this.baseUrl}/summary`).pipe(map((res) => res.data!));
   }
 
-  /** GET /payments/{id} — polled after a Paystack redirect. */
+  /** GET /payments/{id} */
   details(id: number): Observable<PaymentResource> {
     return this.http.get<ApiEnvelope<PaymentResource>>(`${this.baseUrl}/${id}`).pipe(map((res) => res.data!));
   }
 
-  /** POST /payments — bank transfer. */
-  createBankTransfer(type: PaymentType, clubId?: number): Observable<PaymentResource> {
-    return this.http
-      .post<ApiEnvelope<PaymentResource>>(this.baseUrl, {type, club_id: clubId})
-      .pipe(map((res) => res.data!));
-  }
-
-  /** POST /payments/paystack/initialize */
+  /** POST /payments/paystack/initialize — redirect the browser to the returned authorization_url. */
   initializePaystack(
     type: PaymentType,
     callbackUrl: string,
@@ -65,8 +59,15 @@ export class PaymentEndpoint {
       .pipe(map((res) => res.data!));
   }
 
-  /** PATCH /payments/{id}/confirm — bank-transfer reconciliation. */
-  confirm(id: number): Observable<PaymentResource> {
-    return this.http.patch<ApiEnvelope<PaymentResource>>(`${this.baseUrl}/${id}/confirm`, {}).pipe(map((res) => res.data!));
+  /** POST /payments/{id}/verify — called from the callback page the moment Paystack redirects back. */
+  verify(id: number): Observable<PaymentResource> {
+    return this.http.post<ApiEnvelope<PaymentResource>>(`${this.baseUrl}/${id}/verify`, {}).pipe(map((res) => res.data!));
+  }
+
+  /** GET /payments/{id}/certificate/base64 — a data URL, viewable inline or downloaded. */
+  certificate(id: number): Observable<string> {
+    return this.http
+      .get<ApiEnvelope<string>>(`${this.baseUrl}/${id}/certificate/base64`)
+      .pipe(map((res) => res.data!));
   }
 }

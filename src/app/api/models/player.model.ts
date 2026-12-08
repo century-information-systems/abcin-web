@@ -1,4 +1,4 @@
-// Mirrors the M4 player resources on abcin-api exactly:
+// Mirrors the player resources on abcin-api exactly:
 // App\Http\Resources\PlayerResource and PlayerService.
 
 import {ClubMemberResource, MemberCategory, MembershipType} from './club.model';
@@ -16,6 +16,8 @@ export interface PlayerResource {
   nin: string | null;
   category: MemberCategory | null;
   status: PlayerStatus;
+  photo_url: string | null;
+  verified_at: string | null;
   memberships?: ClubMemberResource[];
 }
 
@@ -28,13 +30,14 @@ export interface ListPlayersParams {
   per_page?: number;
 }
 
-/** Field names match UpdatePlayerRequest — never status or player_code. */
+/** Field names match UpdatePlayerRequest — never status, player_code, verified_at/by. */
 export interface UpdatePlayerDto {
   name?: string;
   phone?: string | null;
   gender?: 'male' | 'female' | null;
   date_of_birth?: string | null;
   category?: MemberCategory | null;
+  photo?: File | null;
 }
 
 /** Field names match RequestMembershipRequest. */

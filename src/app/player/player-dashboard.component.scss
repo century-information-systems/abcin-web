@@ -9,7 +9,7 @@
   line-height: 1.4;
 }
 
-// M7 — Monthly dues card.
+// Dues card.
 .fees__row {
   display: flex;
   align-items: center;
@@ -19,5 +19,61 @@
 
   strong {
     display: block;
+  }
+}
+
+.hero__identity {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.hero__logo {
+  flex: 0 0 auto;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: rgb(255 255 255 / 0.1);
+}
+
+.hero__logo--empty {
+  display: grid;
+  place-items: center;
+  color: var(--abcin-white);
+  font-size: 1.1rem;
+  font-weight: 900;
+}
+
+// Compact single-field upload tile for the profile dialog's passport photo.
+.upload--compact {
+  .upload__box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    position: relative;
+    padding: 0.625rem 0.75rem;
+    border: 1.5px dashed #d1d5db;
+    border-radius: var(--abcin-radius-sm);
+    font-size: var(--abcin-font-size-sm);
+    color: #6b7280;
+    cursor: pointer;
+
+    &.has-file {
+      border-style: solid;
+      border-color: #a7f3d0;
+      background: #f0fdf4;
+      color: #047857;
+    }
+  }
+
+  input[type='file'] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
   }
 }

@@ -51,7 +51,7 @@ export interface ClubSummary {
 export interface RegisterClubDetails {
   name: string;
   address: string;
-  cacDocument: File;
+  cacDocument?: File | null;
   logo?: File | null;
   chairmanName: string;
   chairmanPhone?: string;

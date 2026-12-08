@@ -36,7 +36,7 @@ export class Register implements OnInit {
       dateOfBirth: ['', [Validators.required]],
       gender: ['' as '' | 'male' | 'female', [Validators.required]],
       nin: ['', [Validators.required, Validators.pattern(/^\d{11}$/)]],
-      category: ['' as '' | 'active' | 'veteran' | 'junior'],
+      category: ['' as '' | 'active' | 'veteran'],
       password: ['', [Validators.required, Validators.minLength(8)]],
       password_confirmation: ['', [Validators.required]],
     },

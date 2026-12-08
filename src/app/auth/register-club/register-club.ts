@@ -113,26 +113,13 @@ export class RegisterClub {
       return;
     }
 
-    if (!this.cacFile()) {
-      this.cacError.set('Upload your CAC certificate to continue.');
-
-      return;
-    }
-
+    // CAC is optional — some clubs register before incorporating.
     this.step.set('review');
   }
 
   protected finish(): void {
     if (this.accountForm.invalid) {
       this.accountForm.markAllAsTouched();
-
-      return;
-    }
-
-    const cacDocument = this.cacFile();
-    if (!cacDocument) {
-      this.step.set('club');
-      this.cacError.set('Upload your CAC certificate to continue.');
 
       return;
     }
@@ -154,7 +141,7 @@ export class RegisterClub {
           club: {
             name: club.name.trim(),
             address: club.address.trim(),
-            cacDocument,
+            cacDocument: this.cacFile(),
             logo: this.logoFile(),
             chairmanName: holder,
             chairmanPhone: phone.trim(),

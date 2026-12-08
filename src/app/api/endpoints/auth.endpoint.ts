@@ -54,7 +54,9 @@ export class AuthEndpoint {
       append('chairman_name', club.chairmanName);
       append('chairman_phone', club.chairmanPhone);
       append('chairman_address', club.chairmanAddress);
-      form.append('cac_document', club.cacDocument, club.cacDocument.name);
+      if (club.cacDocument) {
+        form.append('cac_document', club.cacDocument, club.cacDocument.name);
+      }
       if (club.logo) {
         form.append('logo', club.logo, club.logo.name);
       }

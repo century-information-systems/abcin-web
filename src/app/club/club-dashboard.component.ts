@@ -5,15 +5,14 @@ import {Observable, forkJoin, map, of, switchMap, take, throwError} from 'rxjs';
 import {AuthEndpoint} from '../api/endpoints/auth.endpoint';
 import {ClubEndpoint} from '../api/endpoints/club.endpoint';
 import {PaymentEndpoint} from '../api/endpoints/payment.endpoint';
-import {ClubMemberResource, ClubResource, ClubStats, MemberCategory} from '../api/models/club.model';
-import {PaymentType} from '../api/models/payment.model';
+import {ClubMemberResource, ClubResource, ClubStats, DuesCadence, MemberCategory} from '../api/models/club.model';
 import {FORM_IMPORTS, FORMAT_IMPORTS, NAV_IMPORTS} from '../shared/shared-imports';
 import {NotificationActions} from '../store/notification/notification.actions';
 import {AuthActions} from '../store/auth/auth.actions';
 import {selectUser} from '../store/auth/auth.reducer';
 
 /**
- * M3 Club dashboard. The club is resolved from the logged-in account
+ * Club dashboard. The club is resolved from the logged-in account
  * (POST /auth/login does not embed it, GET /auth/me does), then the details,
  * stat tiles and roster all come from the club endpoints.
  */
@@ -47,25 +46,36 @@ import {selectUser} from '../store/auth/auth.reducer';
 
       <section class="club">
         <header class="hero">
-          <div class="hero__copy">
-            <p class="eyebrow">Dashboard</p>
-            <h1>{{ club()?.name ?? 'Club Dashboard' }}</h1>
-            @if (club(); as club) {
-              <div class="hero__meta">
-                <span class="tag">{{ club.club_code }}</span>
-                <span class="pill" [attr.data-status]="club.status">{{ club.status }}</span>
-                @if (club.registration_date) {
-                  <span class="hero__since">Registered {{ club.registration_date }}</span>
-                }
-              </div>
+          <div class="hero__identity">
+            @if (club()?.logo_url) {
+              <img class="hero__logo" [src]="club()!.logo_url" alt="" />
+            } @else {
+              <span class="hero__logo hero__logo--empty" aria-hidden="true">{{ initialsOf(club()?.name ?? 'Club') }}</span>
             }
+
+            <div class="hero__copy">
+              <p class="eyebrow">Dashboard</p>
+              <h1>{{ club()?.name ?? 'Club Dashboard' }}</h1>
+              @if (club(); as club) {
+                <div class="hero__meta">
+                  <span class="tag">{{ club.club_code }}</span>
+                  <span class="pill" [attr.data-status]="club.status">{{ club.status }}</span>
+                </div>
+              }
+            </div>
           </div>
 
           <div class="hero__actions">
             <button type="button" class="btn btn--onDark" [disabled]="!club()" (click)="openClubEdit()">
               Edit details
             </button>
-            <button type="button" class="btn btn--primary" [disabled]="!club()" (click)="openAdd()">
+            <button
+              type="button"
+              class="btn btn--primary"
+              [disabled]="!canAddMembers()"
+              [title]="canAddMembers() ? '' : 'Pay your registration fee to add members'"
+              (click)="openAdd()"
+            >
               Add member
             </button>
           </div>
@@ -82,12 +92,19 @@ import {selectUser} from '../store/auth/auth.reducer';
               <dd>{{ club.address }}</dd>
             </div>
             <div>
-              <dt>Club ID</dt>
-              <dd class="mono">{{ club.club_code }}</dd>
+              <dt>Dues</dt>
+              <dd>
+                @if (club.dues_amount_kobo) {
+                  {{ club.dues_amount_kobo / 100 | currency: 'NGN' : '₦' : '1.0-0' }}
+                  <span class="cap">/ {{ club.dues_cadence }}</span>
+                } @else {
+                  Off
+                }
+              </dd>
             </div>
             <div>
-              <dt>Status</dt>
-              <dd class="cap">{{ club.status }}</dd>
+              <dt>Registered</dt>
+              <dd>{{ club.registration_date ?? '—' }}</dd>
             </div>
           </dl>
         }
@@ -116,7 +133,7 @@ import {selectUser} from '../store/auth/auth.reducer';
           </span>
           <span class="stat__label">Pending approvals</span>
           <strong>{{ stats()?.pending_approvals ?? '—' }}</strong>
-          <em class="stat__note">Awaiting ABCIN sign-off</em>
+          <em class="stat__note">Awaiting your decision</em>
         </article>
 
         <article class="stat stat--muted">
@@ -126,61 +143,44 @@ import {selectUser} from '../store/auth/auth.reducer';
               <path d="M2.75 8.25h14.5M6.5 2.75v3M13.5 2.75v3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
             </svg>
           </span>
-          <span class="stat__label">Active events</span>
+          <span class="stat__label">Tournament calendar</span>
           <strong>—</strong>
-          <em class="stat__note">Opens when events go live</em>
+          <a class="stat__link" routerLink="/calendar">Active &amp; upcoming</a>
         </article>
 
-        <article class="stat stat--muted">
+        <article class="stat">
           <span class="stat__icon" aria-hidden="true">
-            <svg viewBox="0 0 20 20" fill="none">
-              <path d="M4.75 2.75h7l3.5 3.5v11h-10.5v-14.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
-              <path d="M11.5 2.75v3.5h3.5M7.25 11h5.5M7.25 13.75h3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
-            </svg>
+            @if (club()?.registration_fee_paid) {
+              <svg viewBox="0 0 20 20" fill="none"><path d="M5 10.5l3 3 7-7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="10" r="7.25" stroke="currentColor" stroke-width="1.4"/></svg>
+            } @else {
+              <svg viewBox="0 0 20 20" fill="none"><path d="M4.75 2.75h7l3.5 3.5v11h-10.5v-14.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" /><path d="M11.5 2.75v3.5h3.5M7.25 11h5.5M7.25 13.75h3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" /></svg>
+            }
           </span>
-          <span class="stat__label">Upcoming tournaments</span>
-          <strong>—</strong>
-          <a class="stat__link" routerLink="/tournaments">View calendar</a>
+          @if (!club()?.registration_fee_paid) {
+            <span class="stat__label">Registration fee</span>
+            <strong>{{ registrationFeeKobo / 100 | currency: 'NGN' : '₦' : '1.0-0' }}</strong>
+            <button type="button" class="stat__action" [disabled]="feeBusy()" (click)="payFee('club_registration')">Pay now</button>
+          } @else if (isRenewalDue()) {
+            <span class="stat__label">Annual renewal</span>
+            <strong>{{ renewalFeeKobo / 100 | currency: 'NGN' : '₦' : '1.0-0' }}</strong>
+            <button type="button" class="stat__action" [disabled]="feeBusy()" (click)="payFee('club_renewal')">Pay now</button>
+          } @else {
+            <span class="stat__label">Certificate</span>
+            <strong>Up to date</strong>
+            @if (club()?.certificate_payment_id) {
+              <button type="button" class="stat__action" [disabled]="certificateLoading()" (click)="openCertificate()">
+                {{ certificateLoading() ? 'Opening…' : 'View / download' }}
+              </button>
+            }
+          }
         </article>
       </div>
 
-      <section class="card">
-        <div class="card__head">
-          <h2>Fees &amp; Payments</h2>
-        </div>
-
-        @if (club(); as club) {
-          <div class="fees">
-            @if (!club.registration_fee_paid) {
-              <div class="fees__row">
-                <div>
-                  <strong>Registration fee</strong>
-                  <span class="muted-note">One-time, required before ABCIN can activate your club.</span>
-                </div>
-                <button type="button" class="btn btn--primary btn--sm" [disabled]="feeBusy()" (click)="openFeeDialog('club_registration')">
-                  Pay {{ registrationFeeKobo / 100 | currency: 'NGN' : '₦' : '1.0-0' }}
-                </button>
-              </div>
-            } @else {
-              <div class="fees__row">
-                <div>
-                  <strong>Annual renewal</strong>
-                  <span class="muted-note">
-                    @if (club.renewal_due_at) {
-                      Due {{ club.renewal_due_at }}
-                    } @else {
-                      Not due yet
-                    }
-                  </span>
-                </div>
-                <button type="button" class="btn btn--sm" [disabled]="feeBusy()" (click)="openFeeDialog('club_renewal')">
-                  Pay {{ renewalFeeKobo / 100 | currency: 'NGN' : '₦' : '1.0-0' }}
-                </button>
-              </div>
-            }
-          </div>
-        }
-      </section>
+      @if (feeError()) {
+        <section class="card card--error" role="alert">
+          <p>{{ feeError() }}</p>
+        </section>
+      }
 
       <section class="card">
         <div class="card__head">
@@ -191,7 +191,8 @@ import {selectUser} from '../store/auth/auth.reducer';
           <button
             type="button"
             class="btn btn--primary btn--sm"
-            [disabled]="!club()"
+            [disabled]="!canAddMembers()"
+            [title]="canAddMembers() ? '' : 'Pay your registration fee to add members'"
             (click)="openAdd()"
           >
             Add member
@@ -233,6 +234,8 @@ import {selectUser} from '../store/auth/auth.reducer';
                   <td colspan="5" class="empty">
                     @if (loading()) {
                       Loading members…
+                    } @else if (!canAddMembers()) {
+                      Pay your registration fee to start adding members.
                     } @else {
                       No members yet — add the first player to get started.
                     }
@@ -295,7 +298,6 @@ import {selectUser} from '../store/auth/auth.reducer';
               <select formControlName="category">
                 <option value="active">Active</option>
                 <option value="veteran">Veteran</option>
-                <option value="junior">Junior</option>
               </select>
             </label>
 
@@ -328,6 +330,14 @@ import {selectUser} from '../store/auth/auth.reducer';
           </div>
 
           <form [formGroup]="clubForm" (ngSubmit)="saveClub()">
+            <label class="upload upload--compact">
+              <span>Club logo</span>
+              <span class="upload__box" [class.has-file]="logoFile()">
+                <input type="file" accept="image/png,image/jpeg,image/webp" (change)="selectLogo($event)" />
+                <em>{{ logoFile()?.name || 'Click to upload a new logo' }}</em>
+              </span>
+            </label>
+
             <label>
               <span>Club name</span>
               <input type="text" formControlName="name" />
@@ -349,50 +359,27 @@ import {selectUser} from '../store/auth/auth.reducer';
               <input type="text" formControlName="chairman_name" placeholder="e.g. Adeleke Okonkwo" />
             </label>
 
-            <label>
-              <span>Monthly dues (₦)</span>
-              <input type="number" min="0" step="1" formControlName="monthly_dues" placeholder="Leave blank to turn dues off" />
-              <small class="hint">What each of your players pays you per month. Leave blank or 0 to turn dues off.</small>
-            </label>
+            <div class="field-row">
+              <label>
+                <span>Dues (₦)</span>
+                <input type="number" min="0" step="1" formControlName="dues_amount" placeholder="Leave blank to turn dues off" />
+              </label>
+
+              <label>
+                <span>Cadence</span>
+                <select formControlName="dues_cadence">
+                  <option value="yearly">Yearly</option>
+                  <option value="monthly">Monthly</option>
+                </select>
+              </label>
+            </div>
+            <small class="hint">What each of your players pays you, and how often. Leave the amount blank or 0 to turn dues off.</small>
 
             <div class="modal__actions">
               <button type="button" class="btn" (click)="closeClubDialog()">Cancel</button>
               <button type="submit" class="btn btn--primary" [disabled]="saving()">Save changes</button>
             </div>
           </form>
-        </div>
-      </div>
-    }
-
-    @if (feeDialogOpen()) {
-      <div class="modal">
-        <button type="button" class="modal__scrim" aria-label="Close dialog" (click)="closeFeeDialog()"></button>
-
-        <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="fee-dialog-title">
-          <div class="modal__head">
-            <h2 id="fee-dialog-title">
-              {{ payingFeeType() === 'club_registration' ? 'Pay registration fee' : 'Pay annual renewal' }}
-            </h2>
-            <button type="button" class="modal__close" aria-label="Close" (click)="closeFeeDialog()">×</button>
-          </div>
-
-          <p>
-            Amount:
-            <strong>{{ (payingFeeType() === 'club_registration' ? registrationFeeKobo : renewalFeeKobo) / 100 | currency: 'NGN' : '₦' : '1.0-0' }}</strong>
-          </p>
-
-          @if (feeError()) {
-            <em class="err" role="alert">{{ feeError() }}</em>
-          }
-
-          <div class="modal__actions">
-            <button type="button" class="btn" [disabled]="feeBusy()" (click)="payWithBankTransfer()">
-              Bank transfer
-            </button>
-            <button type="button" class="btn btn--primary" [disabled]="feeBusy()" (click)="payWithPaystack()">
-              Pay with Paystack
-            </button>
-          </div>
         </div>
       </div>
     }
@@ -406,15 +393,14 @@ export class ClubDashboardComponent implements OnInit {
   private readonly store = inject(Store);
   private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
 
-  // M7 — fixed club->ABCIN fees. Must match config/payments.php on abcin-api;
+  // Fixed club->ABCIN fees. Must match config/payments.php on abcin-api;
   // there's no dedicated "fees config" endpoint yet, so these are a stand-in.
   protected readonly registrationFeeKobo = 6000000; // ₦60,000
   protected readonly renewalFeeKobo = 5000000; // ₦50,000
 
-  protected readonly feeDialogOpen = signal(false);
-  protected readonly payingFeeType = signal<PaymentType | null>(null);
   protected readonly feeBusy = signal(false);
   protected readonly feeError = signal('');
+  protected readonly certificateLoading = signal(false);
 
   protected readonly club = signal<ClubResource | null>(null);
   protected readonly stats = signal<ClubStats | null>(null);
@@ -425,6 +411,7 @@ export class ClubDashboardComponent implements OnInit {
   protected readonly dialogOpen = signal(false);
   protected readonly editingId = signal<number | null>(null);
   protected readonly clubDialogOpen = signal(false);
+  protected readonly logoFile = signal<File | null>(null);
 
   protected readonly memberForm = new FormGroup({
     name: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
@@ -438,7 +425,8 @@ export class ClubDashboardComponent implements OnInit {
     address: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
     chairman_name: new FormControl('', {nonNullable: true}),
     // Naira in the UI; converted to kobo on submit. Empty means "off".
-    monthly_dues: new FormControl<number | null>(null, {validators: [Validators.min(0)]}),
+    dues_amount: new FormControl<number | null>(null, {validators: [Validators.min(0)]}),
+    dues_cadence: new FormControl<DuesCadence>('yearly', {nonNullable: true}),
   });
 
   protected logout(): void {
@@ -452,6 +440,16 @@ export class ClubDashboardComponent implements OnInit {
       .slice(0, 2)
       .map((part) => part[0]?.toUpperCase() ?? '')
       .join('');
+  }
+
+  protected canAddMembers(): boolean {
+    return this.club()?.registration_fee_paid ?? false;
+  }
+
+  protected isRenewalDue(): boolean {
+    const dueAt = this.club()?.renewal_due_at;
+
+    return !!dueAt && new Date(dueAt) <= new Date();
   }
 
   ngOnInit(): void {
@@ -516,6 +514,10 @@ export class ClubDashboardComponent implements OnInit {
   }
 
   protected openAdd(): void {
+    if (!this.canAddMembers()) {
+      return;
+    }
+
     this.editingId.set(null);
     this.memberForm.reset({name: '', email: '', phone: '', category: 'active'});
     this.dialogOpen.set(true);
@@ -602,17 +604,23 @@ export class ClubDashboardComponent implements OnInit {
       return;
     }
 
+    this.logoFile.set(null);
     this.clubForm.setValue({
       name: club.name,
       address: club.address,
       chairman_name: club.chairman_name ?? '',
-      monthly_dues: club.monthly_dues_kobo ? club.monthly_dues_kobo / 100 : null,
+      dues_amount: club.dues_amount_kobo ? club.dues_amount_kobo / 100 : null,
+      dues_cadence: club.dues_cadence,
     });
     this.clubDialogOpen.set(true);
   }
 
   protected closeClubDialog(): void {
     this.clubDialogOpen.set(false);
+  }
+
+  protected selectLogo(event: Event): void {
+    this.logoFile.set((event.target as HTMLInputElement).files?.[0] ?? null);
   }
 
   protected saveClub(): void {
@@ -623,7 +631,7 @@ export class ClubDashboardComponent implements OnInit {
       return;
     }
 
-    const {name, address, chairman_name, monthly_dues} = this.clubForm.getRawValue();
+    const {name, address, chairman_name, dues_amount, dues_cadence} = this.clubForm.getRawValue();
     this.saving.set(true);
 
     this.clubEndpoint
@@ -631,7 +639,9 @@ export class ClubDashboardComponent implements OnInit {
         name: name.trim(),
         address: address.trim(),
         chairman_name: chairman_name.trim(),
-        monthly_dues_kobo: Math.round((monthly_dues ?? 0) * 100),
+        dues_amount_kobo: Math.round((dues_amount ?? 0) * 100),
+        dues_cadence,
+        logo: this.logoFile(),
       })
       .subscribe({
         next: (updated) => {
@@ -647,23 +657,8 @@ export class ClubDashboardComponent implements OnInit {
       });
   }
 
-  protected openFeeDialog(type: PaymentType): void {
-    this.payingFeeType.set(type);
-    this.feeError.set('');
-    this.feeDialogOpen.set(true);
-  }
-
-  protected closeFeeDialog(): void {
-    this.feeDialogOpen.set(false);
-    this.payingFeeType.set(null);
-  }
-
-  protected payWithPaystack(): void {
-    const type = this.payingFeeType();
-    if (!type) {
-      return;
-    }
-
+  /** Redirects to Paystack's hosted checkout — no dialog, no bank transfer. */
+  protected payFee(type: 'club_registration' | 'club_renewal'): void {
     this.feeBusy.set(true);
     this.feeError.set('');
 
@@ -680,24 +675,22 @@ export class ClubDashboardComponent implements OnInit {
       });
   }
 
-  protected payWithBankTransfer(): void {
-    const type = this.payingFeeType();
-    if (!type) {
+  protected openCertificate(): void {
+    const paymentId = this.club()?.certificate_payment_id;
+    if (!paymentId) {
       return;
     }
 
-    this.feeBusy.set(true);
-    this.feeError.set('');
+    this.certificateLoading.set(true);
 
-    this.paymentEndpoint.createBankTransfer(type).subscribe({
-      next: () => {
-        this.feeBusy.set(false);
-        this.closeFeeDialog();
-        this.notify('success', 'Recorded — pending confirmation once we receive your transfer.');
+    this.paymentEndpoint.certificate(paymentId).subscribe({
+      next: (dataUrl) => {
+        this.certificateLoading.set(false);
+        window.open(dataUrl, '_blank');
       },
       error: (err) => {
-        this.feeBusy.set(false);
-        this.feeError.set(err.error?.message ?? 'That could not be recorded. Try again.');
+        this.certificateLoading.set(false);
+        this.notify('error', err.error?.message ?? 'Could not open the certificate.');
       },
     });
   }

@@ -1,8 +1,7 @@
-import {Component, DestroyRef, OnInit, inject, signal} from '@angular/core';
-import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {Component, OnInit, inject, signal} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {Store} from '@ngrx/store';
-import {interval, switchMap, take, takeWhile} from 'rxjs';
+import {take} from 'rxjs';
 import {PaymentEndpoint} from '../../api/endpoints/payment.endpoint';
 import {PaymentResource} from '../../api/models/payment.model';
 import {ROLE_HOME} from '../../auth/role';
@@ -10,11 +9,12 @@ import {selectRole} from '../../store/auth/auth.reducer';
 import {FORMAT_IMPORTS} from '../shared-imports';
 
 /**
- * M7 — where Paystack's hosted checkout redirects back to
- * (`callback_url` on initialize carries `?payment_id=`). The webhook is
- * what actually completes the payment server-side; this page only polls
- * GET /payments/{id} until that's landed, never trusting the redirect
- * itself as proof of payment.
+ * Where Paystack's hosted checkout redirects back to (`callback_url` on
+ * initialize carries `?payment_id=`). Triggers POST /payments/{id}/verify
+ * directly — the manual verify endpoint, not a wait-for-the-webhook poll —
+ * so the payer sees a result immediately rather than racing the webhook.
+ * Never trusts the redirect itself as proof of payment; verify re-checks
+ * against Paystack server-side either way.
  */
 @Component({
   selector: 'app-payment-callback',
@@ -28,6 +28,11 @@ import {FORMAT_IMPORTS} from '../shared-imports';
             <span class="callback__icon callback__icon--ok" aria-hidden="true">✓</span>
             <h1>Payment received</h1>
             <p>{{ payment()!.amount / 100 | currency: 'NGN' : '₦' : '1.0-2' }} — thank you.</p>
+            @if (payment()!.has_certificate) {
+              <button type="button" class="btn" [disabled]="certificateLoading()" (click)="openCertificate()">
+                {{ certificateLoading() ? 'Opening…' : 'View certificate' }}
+              </button>
+            }
           }
           @case ('failed') {
             <span class="callback__icon callback__icon--err" aria-hidden="true">✕</span>
@@ -39,6 +44,7 @@ import {FORMAT_IMPORTS} from '../shared-imports';
               <span class="callback__icon callback__icon--err" aria-hidden="true">✕</span>
               <h1>Something went wrong</h1>
               <p>{{ error() }}</p>
+              <button type="button" class="btn" [disabled]="verifying()" (click)="verify()">Verify payment</button>
             } @else {
               <span class="callback__spinner" aria-hidden="true"></span>
               <h1>Confirming your payment…</h1>
@@ -58,34 +64,55 @@ export class PaymentCallbackComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly paymentEndpoint = inject(PaymentEndpoint);
   private readonly store = inject(Store);
-  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly payment = signal<PaymentResource | null>(null);
   protected readonly error = signal('');
+  protected readonly verifying = signal(false);
+  protected readonly certificateLoading = signal(false);
+  private paymentId = 0;
 
   ngOnInit(): void {
-    const paymentId = Number(this.route.snapshot.queryParamMap.get('payment_id'));
+    this.paymentId = Number(this.route.snapshot.queryParamMap.get('payment_id'));
 
-    if (!paymentId) {
+    if (!this.paymentId) {
       this.error.set('No payment reference was found in the return link.');
 
       return;
     }
 
-    // Fetch immediately (first paint isn't a blank spinner for 2s), then
-    // keep polling every 2s until the webhook has resolved it either way.
-    interval(2000)
-      .pipe(
-        switchMap(() => this.paymentEndpoint.details(paymentId)),
-        takeWhile((payment) => payment.status === 'pending', true),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: (payment) => this.payment.set(payment),
-        error: (err) => this.error.set(err.error?.message ?? 'Could not check this payment.'),
-      });
+    this.verify();
+  }
 
-    this.paymentEndpoint.details(paymentId).subscribe((payment) => this.payment.set(payment));
+  protected verify(): void {
+    this.verifying.set(true);
+    this.error.set('');
+
+    this.paymentEndpoint.verify(this.paymentId).subscribe({
+      next: (payment) => {
+        this.payment.set(payment);
+        this.verifying.set(false);
+      },
+      error: (err) => {
+        this.verifying.set(false);
+        this.error.set(err.error?.message ?? 'Could not check this payment.');
+      },
+    });
+  }
+
+  /** Opens the PDF in a new tab — the data URL itself, decoded from the API's private base64 response. */
+  protected openCertificate(): void {
+    this.certificateLoading.set(true);
+
+    this.paymentEndpoint.certificate(this.paymentId).subscribe({
+      next: (dataUrl) => {
+        this.certificateLoading.set(false);
+        window.open(dataUrl, '_blank');
+      },
+      error: (err) => {
+        this.certificateLoading.set(false);
+        this.error.set(err.error?.message ?? 'Could not open the certificate.');
+      },
+    });
   }
 
   protected backToDashboard(): void {

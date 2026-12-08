@@ -283,6 +283,24 @@ select:focus {
   font-weight: 600;
 }
 
+.detail__photo {
+  display: block;
+  width: 72px;
+  height: 72px;
+  margin: 4px 0 18px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #dcfce7;
+}
+
+.detail__photo--empty {
+  display: grid;
+  place-items: center;
+  color: #166534;
+  font-size: 1.1rem;
+  font-weight: 900;
+}
+
 .detail__title {
   margin: 22px 0 10px;
   color: #6b7280;

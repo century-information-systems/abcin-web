@@ -1,11 +1,13 @@
-// Mirrors the M3 club resources on abcin-api exactly:
+// Mirrors the club resources on abcin-api exactly:
 // App\Http\Resources\{ClubResource, ClubOfficialResource, MemberResource,
 // PlayerResource} and ClubService::stats().
 
 export type ClubStatus = 'pending' | 'active' | 'suspended';
-export type MemberCategory = 'active' | 'veteran' | 'junior';
+// Junior removed — only Active/Veteran, matching the real ABCIN roster.
+export type MemberCategory = 'active' | 'veteran';
 export type MemberStatus = 'pending' | 'approved' | 'rejected';
 export type MembershipType = 'primary' | 'secondary';
+export type DuesCadence = 'monthly' | 'yearly';
 
 export interface ClubOfficialResource {
   id: number;
@@ -30,10 +32,14 @@ export interface ClubResource {
   has_cac_document: boolean;
   members_count?: number;
   officials?: ClubOfficialResource[];
-  // M7 — kobo; null/0 means dues are off for this club's players.
-  monthly_dues_kobo: number | null;
+  // Kobo; null/0 means dues are off for this club's players.
+  dues_amount_kobo: number | null;
+  dues_cadence: DuesCadence;
   registration_fee_paid: boolean;
   renewal_due_at: string | null;
+  // The most recent completed registration/renewal payment — whichever
+  // certificate the dashboard's fee card currently offers (null if none yet).
+  certificate_payment_id: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -96,6 +102,7 @@ export interface UpdateClubDto {
   chairman_name?: string;
   logo?: File | null;
   cac_document?: File | null;
-  // M7 — kobo; 0 turns dues off for this club's players.
-  monthly_dues_kobo?: number;
+  // Kobo; 0 turns dues off for this club's players.
+  dues_amount_kobo?: number;
+  dues_cadence?: DuesCadence;
 }

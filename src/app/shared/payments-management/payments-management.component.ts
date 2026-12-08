@@ -2,7 +2,7 @@ import {Component, OnInit, inject, signal} from '@angular/core';
 import {Store} from '@ngrx/store';
 import {PaymentEndpoint} from '../../api/endpoints/payment.endpoint';
 import {PaginationMeta} from '../../api/models/api-envelope.model';
-import {ListPaymentsParams, PaymentMethod, PaymentResource, PaymentStatus, PaymentSummary, PaymentType} from '../../api/models/payment.model';
+import {ListPaymentsParams, PaymentResource, PaymentStatus, PaymentSummary, PaymentType} from '../../api/models/payment.model';
 import {NotificationActions} from '../../store/notification/notification.actions';
 import {FORMAT_IMPORTS} from '../shared-imports';
 
@@ -25,7 +25,7 @@ const EMPTY_SUMMARY: PaymentSummary = {total_revenue: 0, pending_payments: 0, th
         <div>
           <p class="eyebrow">Finance</p>
           <h1>Payments &amp; Transactions</h1>
-          <p class="lede">Club registration/renewal fees and player dues, Paystack and bank transfer alike.</p>
+          <p class="lede">Club registration/renewal fees and player dues, via Paystack.</p>
         </div>
         <span class="count">{{ meta().total }} payments</span>
       </header>
@@ -51,11 +51,6 @@ const EMPTY_SUMMARY: PaymentSummary = {total_revenue: 0, pending_payments: 0, th
           <option value="club_registration">Club registration</option>
           <option value="club_renewal">Club renewal</option>
           <option value="player_dues">Player dues</option>
-        </select>
-        <select aria-label="Filter by method" [value]="method()" (change)="onMethodChange($event)">
-          <option value="">All methods</option>
-          <option value="paystack">Paystack</option>
-          <option value="bank_transfer">Bank transfer</option>
         </select>
         <select aria-label="Filter by status" [value]="status()" (change)="onStatusChange($event)">
           <option value="">All statuses</option>
@@ -101,9 +96,9 @@ const EMPTY_SUMMARY: PaymentSummary = {total_revenue: 0, pending_payments: 0, th
                     <span class="pill" [attr.data-status]="payment.status">{{ payment.status }}</span>
                   </td>
                   <td class="right actions">
-                    @if (payment.status === 'pending' && payment.method === 'bank_transfer') {
-                      <button type="button" class="ghost" [disabled]="actingId() === payment.id" (click)="confirm(payment)">
-                        Confirm
+                    @if (payment.status !== 'completed') {
+                      <button type="button" class="ghost" [disabled]="actingId() === payment.id" (click)="verify(payment)">
+                        Verify payment
                       </button>
                     }
                   </td>
@@ -157,7 +152,6 @@ export class PaymentsManagementComponent implements OnInit {
   protected readonly loading = signal(true);
   protected readonly error = signal('');
   protected readonly type = signal<PaymentType | ''>('');
-  protected readonly method = signal<PaymentMethod | ''>('');
   protected readonly status = signal<PaymentStatus | ''>('');
   protected readonly actingId = signal<number | null>(null);
 
@@ -177,11 +171,6 @@ export class PaymentsManagementComponent implements OnInit {
     this.goToPage(1);
   }
 
-  protected onMethodChange(event: Event): void {
-    this.method.set((event.target as HTMLSelectElement).value as PaymentMethod | '');
-    this.goToPage(1);
-  }
-
   protected onStatusChange(event: Event): void {
     this.status.set((event.target as HTMLSelectElement).value as PaymentStatus | '');
     this.goToPage(1);
@@ -192,19 +181,19 @@ export class PaymentsManagementComponent implements OnInit {
     this.load();
   }
 
-  protected confirm(payment: PaymentResource): void {
+  protected verify(payment: PaymentResource): void {
     this.actingId.set(payment.id);
 
-    this.paymentEndpoint.confirm(payment.id).subscribe({
+    this.paymentEndpoint.verify(payment.id).subscribe({
       next: (updated) => {
         this.payments.update((items) => items.map((item) => (item.id === updated.id ? updated : item)));
         this.actingId.set(null);
-        this.notify('success', 'Payment confirmed.');
+        this.notify(updated.status === 'completed' ? 'success' : 'info', `Payment ${updated.status}.`);
         this.loadSummary();
       },
       error: (err) => {
         this.actingId.set(null);
-        this.notify('error', err.error?.message ?? 'That payment could not be confirmed.');
+        this.notify('error', err.error?.message ?? 'That payment could not be checked.');
       },
     });
   }
@@ -213,7 +202,7 @@ export class PaymentsManagementComponent implements OnInit {
     this.loading.set(true);
     this.error.set('');
 
-    const params: ListPaymentsParams = {type: this.type(), method: this.method(), status: this.status(), page: this.page};
+    const params: ListPaymentsParams = {type: this.type(), status: this.status(), page: this.page};
 
     this.paymentEndpoint.list(params).subscribe({
       next: ({data, meta}) => {

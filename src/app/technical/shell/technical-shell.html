@@ -1,0 +1,65 @@
+<div class="shell">
+  <aside class="shell__sidebar">
+    <div class="shell__brand">
+      <img class="shell__brand-mark" src="images/abcin-logo.png" alt="" width="34" height="34" />
+      <div>
+        <p class="shell__brand-name">ABCIN</p>
+        <p class="shell__brand-sub">Technical Portal</p>
+      </div>
+    </div>
+
+    <nav class="shell__nav" aria-label="Technical sections">
+      @for (item of navItems; track item.label) {
+        @if (item.comingSoon) {
+          <span class="nav-item nav-item--soon">
+            <span class="nav-item__icon" aria-hidden="true">
+              @switch (item.icon) {
+                @case ('tournaments') {
+                  <svg viewBox="0 0 20 20" fill="none"><rect x="2.75" y="4.25" width="14.5" height="13" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M2.75 8.25h14.5M6.5 2.75v3M13.5 2.75v3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+                }
+                @case ('rankings') {
+                  <svg viewBox="0 0 20 20" fill="none"><path d="M4 16V9m6 7V4m6 12v-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                }
+              }
+            </span>
+            <span class="nav-item__label">{{ item.label }}</span>
+            <span class="nav-item__tag">Soon</span>
+          </span>
+        } @else {
+          <a class="nav-item" [routerLink]="item.route" routerLinkActive="nav-item--active" ariaCurrentWhenActive="page">
+            <span class="nav-item__icon" aria-hidden="true">
+              @switch (item.icon) {
+                @case ('players') {
+                  <svg viewBox="0 0 20 20" fill="none"><path d="M5 10.5l3 3 7-7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="10" r="7.25" stroke="currentColor" stroke-width="1.4"/></svg>
+                }
+              }
+            </span>
+            <span class="nav-item__label">{{ item.label }}</span>
+          </a>
+        }
+      }
+    </nav>
+
+    <button type="button" class="shell__signout" (click)="logout()">
+      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3M13 14l4-4-4-4M7 10h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Sign out
+    </button>
+  </aside>
+
+  <div class="shell__main">
+    <header class="shell__topbar">
+      <p class="shell__crumb">Technical</p>
+      <div class="shell__user">
+        <span class="shell__avatar">{{ (user()?.name ?? 'TE').slice(0, 2).toUpperCase() }}</span>
+        <div class="shell__user-text">
+          <p class="shell__user-name">{{ user()?.name ?? 'Technical' }}</p>
+          <p class="shell__user-role">Technical</p>
+        </div>
+      </div>
+    </header>
+
+    <main class="shell__content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

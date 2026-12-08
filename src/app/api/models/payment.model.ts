@@ -1,10 +1,13 @@
-// Mirrors App\Http\Resources\PaymentResource on abcin-api (M7). Three money
+// Mirrors App\Http\Resources\PaymentResource on abcin-api. Three money
 // flows share one resource: club_registration/club_renewal (Club pays
 // ABCIN a fixed amount) and player_dues (Player pays a specific club's own
-// monthly_dues_kobo — a dual-club player pays each club separately).
+// dues_amount_kobo — a dual-club player pays each club separately).
+// Paystack is the only method; bank_transfer stays as a type only for any
+// historical row — nothing creates one anymore.
 export type PaymentType = 'club_registration' | 'club_renewal' | 'player_dues' | 'event_fee';
 export type PaymentMethod = 'paystack' | 'bank_transfer';
 export type PaymentStatus = 'pending' | 'completed' | 'failed';
+export type DuesCadence = 'monthly' | 'yearly';
 
 export interface PaymentResource {
   id: number;
@@ -15,8 +18,8 @@ export interface PaymentResource {
   paystack_reference: string | null;
   club: {id: number; name: string};
   payable: {type: 'club' | 'player'; id: number; name: string};
-  confirmed_by: string | null;
-  confirmed_at: string | null;
+  has_certificate: boolean;
+  completed_at: string | null;
   created_at: string;
 }
 

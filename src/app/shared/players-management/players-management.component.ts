@@ -5,21 +5,24 @@ import {PlayerEndpoint} from '../../api/endpoints/player.endpoint';
 import {PaginationMeta} from '../../api/models/api-envelope.model';
 import {MemberCategory} from '../../api/models/club.model';
 import {PlayerResource, PlayerStatus} from '../../api/models/player.model';
+import {FORMAT_IMPORTS} from '../shared-imports';
 import {NotificationActions} from '../../store/notification/notification.actions';
 import {selectRole} from '../../store/auth/auth.reducer';
 
 const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, last_page: 1};
 
 /**
- * M4 Players Management — the Super Admin / Secretary listing behind
- * GET /players. Deliberately its own screen rather than a privileged mode of
- * the public /players page: that page is a directory for visitors, this one
- * is a moderation tool (search by status/category, approve, suspend) and the
- * two have almost nothing in common besides both showing players.
+ * Players Management — the Super Admin / Secretary / Financial Secretary /
+ * Technical listing behind GET /players. Deliberately its own screen rather
+ * than a privileged mode of the public /players page: that page is a
+ * directory for visitors, this one is a moderation tool (search by
+ * status/category, verify identity, suspend) and the two have almost
+ * nothing in common besides both showing players.
  */
 @Component({
   selector: 'app-players-management',
   standalone: true,
+  imports: [...FORMAT_IMPORTS],
   template: `
     <section class="page">
       <header class="page__head">
@@ -27,8 +30,8 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
           <p class="eyebrow">Administration</p>
           <h1>Players Management</h1>
           <p class="lede">
-            Every registered player, newest first. New registrations stay pending until ABCIN
-            approves them and issues a player ID.
+            Every registered player, newest first. A player needs a NIN on file before their
+            identity can be verified and ABCIN issues a player ID.
           </p>
         </div>
         <span class="count">{{ meta().total }} players</span>
@@ -53,7 +56,6 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
           <option value="">All categories</option>
           <option value="active">Active</option>
           <option value="veteran">Veteran</option>
-          <option value="junior">Junior</option>
         </select>
         <button type="button" class="btn btn--primary" (click)="submitSearch()">Search</button>
       </div>
@@ -91,26 +93,18 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
                     <span class="pill" [attr.data-status]="player.status">{{ player.status }}</span>
                   </td>
                   <td class="right actions">
+                    <button type="button" class="ghost" (click)="view(player)">View</button>
+                    @if (canVerify() && player.status === 'pending') {
+                      <button type="button" class="ghost" [disabled]="actingId() === player.id" (click)="verify(player)">
+                        Verify
+                      </button>
+                    }
                     @if (canChangeStatus()) {
                       @if (player.status === 'suspended') {
-                        <button
-                          type="button"
-                          class="ghost"
-                          [disabled]="actingId() === player.id"
-                          (click)="approve(player)"
-                        >
+                        <button type="button" class="ghost" [disabled]="actingId() === player.id" (click)="verify(player)">
                           Reinstate
                         </button>
-                      } @else if (player.status === 'pending') {
-                        <button
-                          type="button"
-                          class="ghost"
-                          [disabled]="actingId() === player.id"
-                          (click)="approve(player)"
-                        >
-                          Approve
-                        </button>
-                      } @else {
+                      } @else if (player.status === 'active') {
                         <button
                           type="button"
                           class="ghost ghost--danger"
@@ -120,17 +114,6 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
                           Suspend
                         </button>
                       }
-                    } @else if (player.status === 'pending') {
-                      <button
-                        type="button"
-                        class="ghost"
-                        [disabled]="actingId() === player.id"
-                        (click)="approve(player)"
-                      >
-                        Approve
-                      </button>
-                    } @else {
-                      <span class="read-only">—</span>
                     }
                   </td>
                 </tr>
@@ -170,6 +153,66 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
         </footer>
       </section>
     </section>
+
+    @if (detailOpen()) {
+      @if (detail(); as player) {
+        <div class="modal">
+          <button type="button" class="modal__scrim" aria-label="Close dialog" (click)="closeDetail()"></button>
+
+          <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="player-detail-title">
+            <div class="modal__head">
+              <div>
+                <h2 id="player-detail-title">{{ player.name }}</h2>
+                <p class="modal__meta">
+                  <span class="mono">{{ player.player_code ?? 'No player ID yet' }}</span>
+                  <span class="pill" [attr.data-status]="player.status">{{ player.status }}</span>
+                </p>
+              </div>
+              <button type="button" class="modal__close" aria-label="Close" (click)="closeDetail()">×</button>
+            </div>
+
+            @if (player.photo_url) {
+              <img class="detail__photo" [src]="player.photo_url" alt="" />
+            } @else {
+              <span class="detail__photo detail__photo--empty" aria-hidden="true">{{ initialsOf(player.name) }}</span>
+            }
+
+            <dl class="detail">
+              <div>
+                <dt>NIN</dt>
+                <dd>{{ player.nin ?? 'Not on file' }}</dd>
+              </div>
+              <div>
+                <dt>Category</dt>
+                <dd class="cap">{{ player.category ?? '—' }}</dd>
+              </div>
+              <div>
+                <dt>Contact</dt>
+                <dd>{{ player.email ?? player.phone ?? '—' }}</dd>
+              </div>
+              <div>
+                <dt>Verified</dt>
+                <dd>{{ player.verified_at ? (player.verified_at | date: 'mediumDate') : 'Not yet' }}</dd>
+              </div>
+            </dl>
+
+            @if (canVerify() && player.status === 'pending') {
+              @if (!player.nin) {
+                <p class="muted">This player has no NIN on file yet — they must add one before they can be verified.</p>
+              } @else {
+                <button type="button" class="btn btn--primary" [disabled]="actingId() === player.id" (click)="verify(player)">
+                  Verify identity
+                </button>
+              }
+            }
+
+            <div class="modal__actions">
+              <button type="button" class="btn" (click)="closeDetail()">Close</button>
+            </div>
+          </div>
+        </div>
+      }
+    }
   `,
   styleUrl: './players-management.component.scss',
 })
@@ -185,8 +228,12 @@ export class PlayersManagementComponent implements OnInit {
   protected readonly status = signal<PlayerStatus | ''>('');
   protected readonly category = signal<MemberCategory | ''>('');
   protected readonly actingId = signal<number | null>(null);
-  // Secretary can approve (per PlayerPolicy); only Super Admin can suspend.
+  // Only Super Admin can suspend/reinstate; verify is also open to Secretary/Technical.
   protected readonly canChangeStatus = signal(false);
+  protected readonly canVerify = signal(false);
+
+  protected readonly detailOpen = signal(false);
+  protected readonly detail = signal<PlayerResource | null>(null);
 
   private page = 1;
 
@@ -194,9 +241,21 @@ export class PlayersManagementComponent implements OnInit {
     this.store
       .select(selectRole)
       .pipe(take(1))
-      .subscribe((role) => this.canChangeStatus.set(role === 'super_admin'));
+      .subscribe((role) => {
+        this.canChangeStatus.set(role === 'super_admin');
+        this.canVerify.set(role === 'super_admin' || role === 'secretary' || role === 'technical');
+      });
 
     this.load();
+  }
+
+  protected initialsOf(name: string): string {
+    return name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? '')
+      .join('');
   }
 
   protected submitSearch(): void {
@@ -225,8 +284,18 @@ export class PlayersManagementComponent implements OnInit {
     this.load();
   }
 
-  protected approve(player: PlayerResource): void {
-    this.updateStatus(player, this.playerEndpoint.approve(player.id), 'Player approved.');
+  protected view(player: PlayerResource): void {
+    this.detail.set(player);
+    this.detailOpen.set(true);
+  }
+
+  protected closeDetail(): void {
+    this.detailOpen.set(false);
+    this.detail.set(null);
+  }
+
+  protected verify(player: PlayerResource): void {
+    this.updateStatus(player, this.playerEndpoint.verify(player.id), 'Player verified.');
   }
 
   protected suspend(player: PlayerResource): void {
@@ -239,6 +308,9 @@ export class PlayersManagementComponent implements OnInit {
     request.subscribe({
       next: (updated) => {
         this.players.update((players) => players.map((item) => (item.id === updated.id ? {...item, ...updated} : item)));
+        if (this.detail()?.id === updated.id) {
+          this.detail.set(updated);
+        }
         this.actingId.set(null);
         this.notify('success', message);
       },

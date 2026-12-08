@@ -14,7 +14,7 @@ import {NotificationActions} from '../store/notification/notification.actions';
 import {selectUser} from '../store/auth/auth.reducer';
 
 /**
- * M4 Player dashboard. The player is resolved from the logged-in account
+ * Player dashboard. The player is resolved from the logged-in account
  * (POST /auth/login does not embed it, GET /auth/me does), same pattern as
  * the club dashboard. Leaving a club isn't wired yet — there's no endpoint
  * for a player to remove their own membership, only a club removing one of
@@ -51,19 +51,27 @@ import {selectUser} from '../store/auth/auth.reducer';
 
       <section class="club">
         <header class="hero">
-          <div class="hero__copy">
-            <p class="eyebrow">Dashboard</p>
-            <h1>{{ player()?.name ?? 'Player Dashboard' }}</h1>
-            @if (player(); as player) {
-              <div class="hero__meta">
-                @if (player.player_code) {
-                  <span class="tag">{{ player.player_code }}</span>
-                } @else {
-                  <span class="hero__since">Player ID issues once ABCIN approves your account</span>
-                }
-                <span class="pill" [attr.data-status]="player.status">{{ player.status }}</span>
-              </div>
+          <div class="hero__identity">
+            @if (player()?.photo_url) {
+              <img class="hero__logo" [src]="player()!.photo_url" alt="" />
+            } @else {
+              <span class="hero__logo hero__logo--empty" aria-hidden="true">{{ initialsOf(player()?.name ?? 'Player') }}</span>
             }
+
+            <div class="hero__copy">
+              <p class="eyebrow">Dashboard</p>
+              <h1>{{ player()?.name ?? 'Player Dashboard' }}</h1>
+              @if (player(); as player) {
+                <div class="hero__meta">
+                  @if (player.player_code) {
+                    <span class="tag">{{ player.player_code }}</span>
+                  } @else {
+                    <span class="hero__since">Player ID issues once ABCIN verifies your account</span>
+                  }
+                  <span class="pill" [attr.data-status]="player.status">{{ player.status }}</span>
+                </div>
+              }
+            </div>
           </div>
 
           <div class="hero__actions">
@@ -91,8 +99,8 @@ import {selectUser} from '../store/auth/auth.reducer';
               <dd>{{ player.phone ?? '—' }}</dd>
             </div>
             <div>
-              <dt>Status</dt>
-              <dd class="cap">{{ player.status }}</dd>
+              <dt>NIN</dt>
+              <dd>{{ player.nin ?? 'Not on file' }}</dd>
             </div>
           </dl>
         }
@@ -120,7 +128,7 @@ import {selectUser} from '../store/auth/auth.reducer';
           </span>
           <span class="stat__label">Pending requests</span>
           <strong>{{ pendingMembershipCount() }}</strong>
-          <em class="stat__note">Awaiting ABCIN sign-off</em>
+          <em class="stat__note">Awaiting a decision</em>
         </article>
 
         <article class="stat stat--muted">
@@ -130,21 +138,9 @@ import {selectUser} from '../store/auth/auth.reducer';
               <path d="M2.75 8.25h14.5M6.5 2.75v3M13.5 2.75v3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
             </svg>
           </span>
-          <span class="stat__label">Active events</span>
+          <span class="stat__label">Tournament calendar</span>
           <strong>—</strong>
-          <em class="stat__note">Opens when events go live</em>
-        </article>
-
-        <article class="stat stat--muted">
-          <span class="stat__icon" aria-hidden="true">
-            <svg viewBox="0 0 20 20" fill="none">
-              <path d="M4.75 2.75h7l3.5 3.5v11h-10.5v-14.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
-              <path d="M11.5 2.75v3.5h3.5M7.25 11h5.5M7.25 13.75h3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
-            </svg>
-          </span>
-          <span class="stat__label">Upcoming tournaments</span>
-          <strong>—</strong>
-          <a class="stat__link" routerLink="/tournaments">View calendar</a>
+          <a class="stat__link" routerLink="/calendar">Active &amp; upcoming</a>
         </article>
       </div>
 
@@ -200,26 +196,31 @@ import {selectUser} from '../store/auth/auth.reducer';
           </table>
         </div>
       </section>
+
       @if (payableMemberships().length > 0) {
         <section class="card">
           <div class="card__head">
-            <h2>Monthly dues</h2>
+            <h2>Dues</h2>
           </div>
+
+          @if (feeError()) {
+            <em class="err" role="alert">{{ feeError() }}</em>
+          }
 
           <div class="fees">
             @for (membership of payableMemberships(); track membership.id) {
               <div class="fees__row">
                 <div>
                   <strong>{{ membership.club?.name }}</strong>
-                  <span class="muted-note">{{ membership.type }} club</span>
+                  <span class="muted-note">{{ membership.type }} club · {{ membership.club!.dues_cadence }}</span>
                 </div>
                 <button
                   type="button"
                   class="btn btn--primary btn--sm"
                   [disabled]="feeBusy()"
-                  (click)="openDuesDialog(membership)"
+                  (click)="payDues(membership)"
                 >
-                  Pay {{ (membership.club!.monthly_dues_kobo! / 100) | currency: 'NGN' : '₦' : '1.0-0' }}
+                  Pay {{ (membership.club!.dues_amount_kobo! / 100) | currency: 'NGN' : '₦' : '1.0-0' }}
                 </button>
               </div>
             }
@@ -227,37 +228,6 @@ import {selectUser} from '../store/auth/auth.reducer';
         </section>
       }
     </section>
-
-    @if (duesDialogOpen()) {
-      <div class="modal">
-        <button type="button" class="modal__scrim" aria-label="Close dialog" (click)="closeDuesDialog()"></button>
-
-        <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="dues-dialog-title">
-          <div class="modal__head">
-            <h2 id="dues-dialog-title">Pay {{ duesMembership()?.club?.name }} dues</h2>
-            <button type="button" class="modal__close" aria-label="Close" (click)="closeDuesDialog()">×</button>
-          </div>
-
-          <p>
-            Amount:
-            <strong>{{ (duesMembership()?.club?.monthly_dues_kobo ?? 0) / 100 | currency: 'NGN' : '₦' : '1.0-0' }}</strong>
-          </p>
-
-          @if (feeError()) {
-            <em class="err" role="alert">{{ feeError() }}</em>
-          }
-
-          <div class="modal__actions">
-            <button type="button" class="btn" [disabled]="feeBusy()" (click)="payDuesWithBankTransfer()">
-              Bank transfer
-            </button>
-            <button type="button" class="btn btn--primary" [disabled]="feeBusy()" (click)="payDuesWithPaystack()">
-              Pay with Paystack
-            </button>
-          </div>
-        </div>
-      </div>
-    }
 
     @if (profileDialogOpen()) {
       <div class="modal">
@@ -270,6 +240,14 @@ import {selectUser} from '../store/auth/auth.reducer';
           </div>
 
           <form [formGroup]="profileForm" (ngSubmit)="saveProfile()">
+            <label class="upload upload--compact">
+              <span>Passport photo</span>
+              <span class="upload__box" [class.has-file]="photoFile()">
+                <input type="file" accept="image/png,image/jpeg,image/webp" (change)="selectPhoto($event)" />
+                <em>{{ photoFile()?.name || 'Click to upload (optional)' }}</em>
+              </span>
+            </label>
+
             <label>
               <span>Full name</span>
               <input type="text" formControlName="name" />
@@ -298,7 +276,6 @@ import {selectUser} from '../store/auth/auth.reducer';
                 <option value="">Not set</option>
                 <option value="active">Active</option>
                 <option value="veteran">Veteran</option>
-                <option value="junior">Junior</option>
               </select>
             </label>
 
@@ -361,10 +338,8 @@ export class PlayerDashboardComponent implements OnInit {
   private readonly paymentEndpoint = inject(PaymentEndpoint);
   private readonly store = inject(Store);
 
-  // M7 — one card per approved membership whose club has dues on; a club
-  // with dues off (null/0 monthly_dues_kobo) is simply never shown here.
-  protected readonly duesDialogOpen = signal(false);
-  protected readonly duesMembership = signal<ClubMemberResource | null>(null);
+  // One card per approved membership whose club has dues on; a club with
+  // dues off (null/0 dues_amount_kobo) is simply never shown here.
   protected readonly feeBusy = signal(false);
   protected readonly feeError = signal('');
 
@@ -378,12 +353,13 @@ export class PlayerDashboardComponent implements OnInit {
   protected readonly requestDialogOpen = signal(false);
   protected readonly clubs = signal<ClubResource[]>([]);
   protected readonly clubsLoading = signal(false);
+  protected readonly photoFile = signal<File | null>(null);
 
   protected readonly profileForm = new FormGroup({
     name: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
     phone: new FormControl('', {nonNullable: true}),
     gender: new FormControl<'' | 'male' | 'female'>('', {nonNullable: true}),
-    category: new FormControl<'' | 'active' | 'veteran' | 'junior'>('', {nonNullable: true}),
+    category: new FormControl<'' | 'active' | 'veteran'>('', {nonNullable: true}),
   });
 
   protected readonly requestForm = new FormGroup({
@@ -400,7 +376,7 @@ export class PlayerDashboardComponent implements OnInit {
   }
 
   protected payableMemberships(): ClubMemberResource[] {
-    return this.memberships().filter((m) => m.status === 'approved' && (m.club?.monthly_dues_kobo ?? 0) > 0);
+    return this.memberships().filter((m) => m.status === 'approved' && (m.club?.dues_amount_kobo ?? 0) > 0);
   }
 
   protected logout(): void {
@@ -463,6 +439,7 @@ export class PlayerDashboardComponent implements OnInit {
       return;
     }
 
+    this.photoFile.set(null);
     this.profileForm.setValue({
       name: player.name,
       phone: player.phone ?? '',
@@ -474,6 +451,10 @@ export class PlayerDashboardComponent implements OnInit {
 
   protected closeProfileDialog(): void {
     this.profileDialogOpen.set(false);
+  }
+
+  protected selectPhoto(event: Event): void {
+    this.photoFile.set((event.target as HTMLInputElement).files?.[0] ?? null);
   }
 
   protected saveProfile(): void {
@@ -493,6 +474,7 @@ export class PlayerDashboardComponent implements OnInit {
         phone: phone.trim() || null,
         gender: gender || null,
         category: category || null,
+        photo: this.photoFile(),
       })
       .subscribe({
         next: (updated) => {
@@ -544,7 +526,7 @@ export class PlayerDashboardComponent implements OnInit {
         this.memberships.update((memberships) => [membership, ...memberships]);
         this.saving.set(false);
         this.closeRequestDialog();
-        this.notify('success', 'Membership requested — awaiting ABCIN sign-off.');
+        this.notify('success', 'Membership requested.');
       },
       error: (err) => {
         this.saving.set(false);
@@ -553,19 +535,9 @@ export class PlayerDashboardComponent implements OnInit {
     });
   }
 
-  protected openDuesDialog(membership: ClubMemberResource): void {
-    this.duesMembership.set(membership);
-    this.feeError.set('');
-    this.duesDialogOpen.set(true);
-  }
-
-  protected closeDuesDialog(): void {
-    this.duesDialogOpen.set(false);
-    this.duesMembership.set(null);
-  }
-
-  protected payDuesWithPaystack(): void {
-    const clubId = this.duesMembership()?.club?.id;
+  /** Redirects to Paystack's hosted checkout — no dialog, no bank transfer. */
+  protected payDues(membership: ClubMemberResource): void {
+    const clubId = membership.club?.id;
     if (!clubId) {
       return;
     }
@@ -584,28 +556,6 @@ export class PlayerDashboardComponent implements OnInit {
           this.feeError.set(err.error?.message ?? 'Could not start the payment. Try again.');
         },
       });
-  }
-
-  protected payDuesWithBankTransfer(): void {
-    const clubId = this.duesMembership()?.club?.id;
-    if (!clubId) {
-      return;
-    }
-
-    this.feeBusy.set(true);
-    this.feeError.set('');
-
-    this.paymentEndpoint.createBankTransfer('player_dues', clubId).subscribe({
-      next: () => {
-        this.feeBusy.set(false);
-        this.closeDuesDialog();
-        this.notify('success', 'Recorded — pending confirmation once we receive your transfer.');
-      },
-      error: (err) => {
-        this.feeBusy.set(false);
-        this.feeError.set(err.error?.message ?? 'That could not be recorded. Try again.');
-      },
-    });
   }
 
   private notify(level: 'success' | 'error' | 'info', message: string): void {

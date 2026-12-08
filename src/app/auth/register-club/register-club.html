@@ -65,7 +65,7 @@
 
           <div class="field-row field-row--2">
             <label class="upload">
-              <span class="label-text label-text--required">Club CAC Certificate</span>
+              <span class="label-text">Club CAC Certificate (optional)</span>
               <span class="upload__box" [class.has-file]="cacFile()">
                 <input
                   id="cac-document"
@@ -140,7 +140,7 @@
             </div>
             <div>
               <dt>Club CAC Certificate</dt>
-              <dd>{{ cacFile()?.name }}</dd>
+              <dd>{{ cacFile()?.name || 'Not uploaded' }}</dd>
             </div>
             <div>
               <dt>Club Logo</dt>
