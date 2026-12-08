@@ -5,6 +5,7 @@ import {PlayerEndpoint} from '../../api/endpoints/player.endpoint';
 import {PaginationMeta} from '../../api/models/api-envelope.model';
 import {ImportReport, MemberCategory} from '../../api/models/club.model';
 import {PlayerResource, PlayerStatus} from '../../api/models/player.model';
+import {downloadCsv} from '../download-csv';
 import {FORMAT_IMPORTS} from '../shared-imports';
 import {NotificationActions} from '../../store/notification/notification.actions';
 import {selectRole} from '../../store/auth/auth.reducer';
@@ -36,6 +37,7 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
         </div>
         <div class="card__head-actions">
           @if (canImport()) {
+            <button type="button" class="link-btn" (click)="downloadSampleRoster()">Download sample</button>
             <label class="btn" [class.is-disabled]="importing()">
               {{ importing() ? 'Importing…' : 'Import roster' }}
               <input type="file" accept=".csv,.xlsx,.xls" hidden [disabled]="importing()" (change)="importRoster($event)" />
@@ -304,6 +306,14 @@ export class PlayersManagementComponent implements OnInit {
   protected closeDetail(): void {
     this.detailOpen.set(false);
     this.detail.set(null);
+  }
+
+  /** Admin import uses the sheet's own club columns to place each player. */
+  protected downloadSampleRoster(): void {
+    downloadCsv('players-sample.csv', ['name', 'primary_club', 'secondary_club', 'phone', 'category'], [
+      ['Ada Lovelace', 'Lagos Badminton Club', '', '08011112222', 'active'],
+      ['Chidi Okafor', 'Gombe Badminton Club', 'Team Plateau BC', '08033334444', 'veteran'],
+    ]);
   }
 
   protected importRoster(event: Event): void {

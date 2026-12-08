@@ -459,6 +459,17 @@ select:focus {
   cursor: not-allowed;
 }
 
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #16a34a;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .ghost {
   padding: 6px 9px;
   border: 0;

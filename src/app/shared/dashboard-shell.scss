@@ -315,6 +315,17 @@
   cursor: not-allowed;
 }
 
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--abcin-brand, #16a34a);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .card__head h2 {
   display: flex;
   align-items: center;

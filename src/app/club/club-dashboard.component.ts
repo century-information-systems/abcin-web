@@ -8,6 +8,7 @@ import {PaymentEndpoint} from '../api/endpoints/payment.endpoint';
 import {TransferWindowEndpoint} from '../api/endpoints/transfer-window.endpoint';
 import {ClubMemberResource, ClubResource, ClubStats, DuesCadence, MemberCategory} from '../api/models/club.model';
 import {TransferWindowResource} from '../api/models/transfer-window.model';
+import {downloadCsv} from '../shared/download-csv';
 import {FORM_IMPORTS, FORMAT_IMPORTS, NAV_IMPORTS} from '../shared/shared-imports';
 import {NotificationActions} from '../store/notification/notification.actions';
 import {AuthActions} from '../store/auth/auth.actions';
@@ -200,6 +201,7 @@ import {selectUser} from '../store/auth/auth.reducer';
             <span class="count">{{ members().length }}</span>
           </h2>
           <div class="card__head-actions">
+            <button type="button" class="link-btn" (click)="downloadSampleRoster()">Download sample</button>
             <label
               class="btn btn--sm"
               [class.is-disabled]="!canAddMembers() || importing()"
@@ -631,6 +633,14 @@ export class ClubDashboardComponent implements OnInit {
       },
       error: (err) => this.notify('error', err.error?.message ?? 'That member could not be removed.'),
     });
+  }
+
+  /** A club's own import ignores the sheet's club columns — the sample only needs name/phone/category. */
+  protected downloadSampleRoster(): void {
+    downloadCsv('roster-sample.csv', ['name', 'phone', 'category'], [
+      ['Ada Lovelace', '08011112222', 'active'],
+      ['Chidi Okafor', '08033334444', 'veteran'],
+    ]);
   }
 
   protected importRoster(event: Event): void {

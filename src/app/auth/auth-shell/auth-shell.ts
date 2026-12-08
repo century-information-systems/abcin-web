@@ -1,4 +1,5 @@
 import {Component, input} from '@angular/core';
+import {RouterLink} from '@angular/router';
 import {AuthTab, AuthTabs} from '../auth-tabs/auth-tabs';
 
 /**
@@ -12,7 +13,7 @@ import {AuthTab, AuthTabs} from '../auth-tabs/auth-tabs';
 @Component({
   selector: 'app-auth-shell',
   standalone: true,
-  imports: [AuthTabs],
+  imports: [AuthTabs, RouterLink],
   template: `
     <section class="auth" [class.auth--bare]="bare()">
       @if (!bare()) {
@@ -23,6 +24,11 @@ import {AuthTab, AuthTabs} from '../auth-tabs/auth-tabs';
 
       <main class="auth__main">
         <header class="auth__bar">
+          <a class="auth__exit" routerLink="/" aria-label="Back to the ABCIN homepage">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M15 5 5 15M5 5l10 10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+          </a>
           <app-auth-tabs [active]="active()" />
         </header>
 
