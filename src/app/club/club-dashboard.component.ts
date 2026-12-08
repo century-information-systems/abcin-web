@@ -5,7 +5,9 @@ import {Observable, forkJoin, map, of, switchMap, take, throwError} from 'rxjs';
 import {AuthEndpoint} from '../api/endpoints/auth.endpoint';
 import {ClubEndpoint} from '../api/endpoints/club.endpoint';
 import {PaymentEndpoint} from '../api/endpoints/payment.endpoint';
+import {TransferWindowEndpoint} from '../api/endpoints/transfer-window.endpoint';
 import {ClubMemberResource, ClubResource, ClubStats, DuesCadence, MemberCategory} from '../api/models/club.model';
+import {TransferWindowResource} from '../api/models/transfer-window.model';
 import {FORM_IMPORTS, FORMAT_IMPORTS, NAV_IMPORTS} from '../shared/shared-imports';
 import {NotificationActions} from '../store/notification/notification.actions';
 import {AuthActions} from '../store/auth/auth.actions';
@@ -41,6 +43,15 @@ import {selectUser} from '../store/auth/auth.reducer';
         <section class="card card--error" role="alert">
           <h2>This dashboard could not load</h2>
           <p>{{ loadError() }}</p>
+        </section>
+      }
+
+      @if (openTransferWindow(); as window) {
+        <section class="card card--notice" role="status">
+          <p>
+            A club transfer window is open — <strong>{{ window.name }}</strong>, closing
+            {{ window.closes_at | date: 'mediumDate' }}. Players may change clubs until then.
+          </p>
         </section>
       }
 
@@ -188,15 +199,31 @@ import {selectUser} from '../store/auth/auth.reducer';
             Club members
             <span class="count">{{ members().length }}</span>
           </h2>
-          <button
-            type="button"
-            class="btn btn--primary btn--sm"
-            [disabled]="!canAddMembers()"
-            [title]="canAddMembers() ? '' : 'Pay your registration fee to add members'"
-            (click)="openAdd()"
-          >
-            Add member
-          </button>
+          <div class="card__head-actions">
+            <label
+              class="btn btn--sm"
+              [class.is-disabled]="!canAddMembers() || importing()"
+              [title]="canAddMembers() ? 'Upload a CSV or Excel roster' : 'Pay your registration fee to add members'"
+            >
+              {{ importing() ? 'Importing…' : 'Import roster' }}
+              <input
+                type="file"
+                accept=".csv,.xlsx,.xls"
+                hidden
+                [disabled]="!canAddMembers() || importing()"
+                (change)="importRoster($event)"
+              />
+            </label>
+            <button
+              type="button"
+              class="btn btn--primary btn--sm"
+              [disabled]="!canAddMembers()"
+              [title]="canAddMembers() ? '' : 'Pay your registration fee to add members'"
+              (click)="openAdd()"
+            >
+              Add member
+            </button>
+          </div>
         </div>
 
         <div class="table-wrap">
@@ -390,6 +417,7 @@ export class ClubDashboardComponent implements OnInit {
   private readonly clubEndpoint = inject(ClubEndpoint);
   private readonly authEndpoint = inject(AuthEndpoint);
   private readonly paymentEndpoint = inject(PaymentEndpoint);
+  private readonly transferWindowEndpoint = inject(TransferWindowEndpoint);
   private readonly store = inject(Store);
   private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
 
@@ -412,6 +440,8 @@ export class ClubDashboardComponent implements OnInit {
   protected readonly editingId = signal<number | null>(null);
   protected readonly clubDialogOpen = signal(false);
   protected readonly logoFile = signal<File | null>(null);
+  protected readonly importing = signal(false);
+  protected readonly openTransferWindow = signal<TransferWindowResource | null>(null);
 
   protected readonly memberForm = new FormGroup({
     name: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
@@ -479,6 +509,11 @@ export class ClubDashboardComponent implements OnInit {
           );
         },
       });
+
+    this.transferWindowEndpoint.current().subscribe({
+      next: (status) => this.openTransferWindow.set(status.is_open ? status.current : null),
+      error: () => this.openTransferWindow.set(null),
+    });
   }
 
   /**
@@ -595,6 +630,37 @@ export class ClubDashboardComponent implements OnInit {
         this.notify('success', 'Member removed.');
       },
       error: (err) => this.notify('error', err.error?.message ?? 'That member could not be removed.'),
+    });
+  }
+
+  protected importRoster(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    const club = this.club();
+    input.value = '';
+
+    if (!file || !club || !this.canAddMembers()) {
+      return;
+    }
+
+    this.importing.set(true);
+
+    this.clubEndpoint.importMembers(club.id, file).subscribe({
+      next: (report) => {
+        this.importing.set(false);
+        this.clubEndpoint.members(club.id).subscribe((members) => this.members.set(members));
+        this.refreshStats();
+
+        const skipped = report.skipped.length ? `, ${report.skipped.length} skipped` : '';
+        this.notify(
+          'success',
+          `Import complete: ${report.created} added, ${report.matched} matched${skipped}.`,
+        );
+      },
+      error: (err) => {
+        this.importing.set(false);
+        this.notify('error', err.error?.message ?? 'That file could not be imported.');
+      },
     });
   }
 

@@ -6,8 +6,10 @@ import {AuthEndpoint} from '../api/endpoints/auth.endpoint';
 import {ClubEndpoint} from '../api/endpoints/club.endpoint';
 import {PaymentEndpoint} from '../api/endpoints/payment.endpoint';
 import {PlayerEndpoint} from '../api/endpoints/player.endpoint';
+import {TransferWindowEndpoint} from '../api/endpoints/transfer-window.endpoint';
 import {ClubMemberResource, ClubResource, MembershipType} from '../api/models/club.model';
 import {PlayerResource} from '../api/models/player.model';
+import {TransferWindowResource} from '../api/models/transfer-window.model';
 import {FORM_IMPORTS, FORMAT_IMPORTS, NAV_IMPORTS} from '../shared/shared-imports';
 import {AuthActions} from '../store/auth/auth.actions';
 import {NotificationActions} from '../store/notification/notification.actions';
@@ -46,6 +48,15 @@ import {selectUser} from '../store/auth/auth.reducer';
         <section class="card card--error" role="alert">
           <h2>This dashboard could not load</h2>
           <p>{{ loadError() }}</p>
+        </section>
+      }
+
+      @if (openTransferWindow(); as window) {
+        <section class="card card--notice" role="status">
+          <p>
+            A club transfer window is open — <strong>{{ window.name }}</strong>, closing
+            {{ window.closes_at | date: 'mediumDate' }}. You may request a new primary club until then.
+          </p>
         </section>
       }
 
@@ -336,6 +347,7 @@ export class PlayerDashboardComponent implements OnInit {
   private readonly clubEndpoint = inject(ClubEndpoint);
   private readonly authEndpoint = inject(AuthEndpoint);
   private readonly paymentEndpoint = inject(PaymentEndpoint);
+  private readonly transferWindowEndpoint = inject(TransferWindowEndpoint);
   private readonly store = inject(Store);
 
   // One card per approved membership whose club has dues on; a club with
@@ -354,6 +366,7 @@ export class PlayerDashboardComponent implements OnInit {
   protected readonly clubs = signal<ClubResource[]>([]);
   protected readonly clubsLoading = signal(false);
   protected readonly photoFile = signal<File | null>(null);
+  protected readonly openTransferWindow = signal<TransferWindowResource | null>(null);
 
   protected readonly profileForm = new FormGroup({
     name: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
@@ -408,6 +421,11 @@ export class PlayerDashboardComponent implements OnInit {
           this.loadError.set(err.error?.message ?? 'Check your connection and reload the page.');
         },
       });
+
+    this.transferWindowEndpoint.current().subscribe({
+      next: (status) => this.openTransferWindow.set(status.is_open ? status.current : null),
+      error: () => this.openTransferWindow.set(null),
+    });
   }
 
   /**

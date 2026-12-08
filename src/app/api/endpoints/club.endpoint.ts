@@ -7,6 +7,7 @@ import {
   ClubMemberResource,
   ClubResource,
   ClubStats,
+  ImportReport,
   ListClubsParams,
   SaveClubMemberDto,
   UpdateClubDto,
@@ -135,6 +136,16 @@ export class ClubEndpoint {
     return this.http
       .delete<ApiEnvelope<null>>(`${this.baseUrl}/${clubId}/members/${memberId}`)
       .pipe(map(() => undefined));
+  }
+
+  /** POST /clubs/{club}/members/import — a club bulk-uploading its own roster. */
+  importMembers(clubId: number, file: File): Observable<ImportReport> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+
+    return this.http
+      .post<ApiEnvelope<ImportReport>>(`${this.baseUrl}/${clubId}/members/import`, form)
+      .pipe(map((res) => res.data!));
   }
 
   /** GET /clubs/{club}/media/cac/base64 — the private CAC certificate as a data URL. */

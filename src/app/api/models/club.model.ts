@@ -94,6 +94,14 @@ export interface SaveClubMemberDto {
   type?: MembershipType;
 }
 
+/** Response of POST …/members/import and POST /players/import. */
+export interface ImportReport {
+  created: number;
+  matched: number;
+  memberships: number;
+  skipped: {row: number; reason: string}[];
+}
+
 /** Field names match UpdateClubRequest. */
 export interface UpdateClubDto {
   name?: string;

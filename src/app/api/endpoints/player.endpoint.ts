@@ -3,7 +3,7 @@ import {Injectable, inject} from '@angular/core';
 import {Observable, map} from 'rxjs';
 import {environment} from '../../../environments/environment';
 import {ApiEnvelope, PaginationMeta} from '../models/api-envelope.model';
-import {ClubMemberResource} from '../models/club.model';
+import {ClubMemberResource, ImportReport} from '../models/club.model';
 import {ListPlayersParams, PlayerResource, RequestMembershipDto, UpdatePlayerDto} from '../models/player.model';
 
 /**
@@ -82,6 +82,16 @@ export class PlayerEndpoint {
   suspend(id: number): Observable<PlayerResource> {
     return this.http
       .post<ApiEnvelope<PlayerResource>>(`${this.baseUrl}/${id}/suspend`, {})
+      .pipe(map((res) => res.data!));
+  }
+
+  /** POST /players/import — admin bulk-uploading any club's roster (uses the sheet's own club columns). */
+  import(file: File): Observable<ImportReport> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+
+    return this.http
+      .post<ApiEnvelope<ImportReport>>(`${this.baseUrl}/import`, form)
       .pipe(map((res) => res.data!));
   }
 

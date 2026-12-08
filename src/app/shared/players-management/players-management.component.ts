@@ -3,7 +3,7 @@ import {Store} from '@ngrx/store';
 import {Observable, take} from 'rxjs';
 import {PlayerEndpoint} from '../../api/endpoints/player.endpoint';
 import {PaginationMeta} from '../../api/models/api-envelope.model';
-import {MemberCategory} from '../../api/models/club.model';
+import {ImportReport, MemberCategory} from '../../api/models/club.model';
 import {PlayerResource, PlayerStatus} from '../../api/models/player.model';
 import {FORMAT_IMPORTS} from '../shared-imports';
 import {NotificationActions} from '../../store/notification/notification.actions';
@@ -34,7 +34,15 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
             identity can be verified and ABCIN issues a player ID.
           </p>
         </div>
-        <span class="count">{{ meta().total }} players</span>
+        <div class="card__head-actions">
+          @if (canImport()) {
+            <label class="btn" [class.is-disabled]="importing()">
+              {{ importing() ? 'Importing…' : 'Import roster' }}
+              <input type="file" accept=".csv,.xlsx,.xls" hidden [disabled]="importing()" (change)="importRoster($event)" />
+            </label>
+          }
+          <span class="count">{{ meta().total }} players</span>
+        </div>
       </header>
 
       <div class="toolbar">
@@ -231,6 +239,9 @@ export class PlayersManagementComponent implements OnInit {
   // Only Super Admin can suspend/reinstate; verify is also open to Secretary/Technical.
   protected readonly canChangeStatus = signal(false);
   protected readonly canVerify = signal(false);
+  // Only Super Admin/Secretary can bulk-import — mirrors PlayerPolicy::import.
+  protected readonly canImport = signal(false);
+  protected readonly importing = signal(false);
 
   protected readonly detailOpen = signal(false);
   protected readonly detail = signal<PlayerResource | null>(null);
@@ -244,6 +255,7 @@ export class PlayersManagementComponent implements OnInit {
       .subscribe((role) => {
         this.canChangeStatus.set(role === 'super_admin');
         this.canVerify.set(role === 'super_admin' || role === 'secretary' || role === 'technical');
+        this.canImport.set(role === 'super_admin' || role === 'secretary');
       });
 
     this.load();
@@ -292,6 +304,32 @@ export class PlayersManagementComponent implements OnInit {
   protected closeDetail(): void {
     this.detailOpen.set(false);
     this.detail.set(null);
+  }
+
+  protected importRoster(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+
+    if (!file) {
+      return;
+    }
+
+    this.importing.set(true);
+
+    this.playerEndpoint.import(file).subscribe({
+      next: (report: ImportReport) => {
+        this.importing.set(false);
+        this.load();
+
+        const skipped = report.skipped.length ? `, ${report.skipped.length} skipped` : '';
+        this.notify('success', `Import complete: ${report.created} added, ${report.matched} matched${skipped}.`);
+      },
+      error: (err) => {
+        this.importing.set(false);
+        this.notify('error', err.error?.message ?? 'That file could not be imported.');
+      },
+    });
   }
 
   protected verify(player: PlayerResource): void {

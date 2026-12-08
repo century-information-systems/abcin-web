@@ -45,6 +45,14 @@ export const ADMIN_ROUTES: Routes = [
           ),
         data: {title: 'Payments & Transactions'},
       },
+      {
+        path: 'transfer-windows',
+        loadComponent: () =>
+          import('../shared/transfer-windows-management/transfer-windows-management.component').then(
+            (m) => m.TransferWindowsManagementComponent,
+          ),
+        data: {title: 'Transfer Windows'},
+      },
     ],
   },
 ];

@@ -6,7 +6,7 @@ import {selectUser} from '../../store/auth/auth.reducer';
 
 interface NavItem {
   label: string;
-  icon: 'clubs' | 'players' | 'approvals' | 'payments' | 'coordinators' | 'reports' | 'audit' | 'settings';
+  icon: 'clubs' | 'players' | 'approvals' | 'payments' | 'transfers' | 'coordinators' | 'reports' | 'audit' | 'settings';
   route?: string;
   comingSoon?: boolean;
 }
@@ -20,7 +20,8 @@ interface NavItem {
  * Coordinators (M6) and Reports/Audit Logs/Settings (M11) are listed
  * "Coming soon" so the sidebar reads as the design's full section map,
  * not just what happens to exist yet. Payments & Transactions (M7) is a
- * real link now, shared with FinanceShell's own nav.
+ * real link now, shared with FinanceShell's own nav. Transfer Windows is
+ * brought forward from M11 as part of the post-M7 batch.
  */
 @Component({
   selector: 'app-admin-shell',
@@ -39,6 +40,7 @@ export class AdminShell {
     {label: 'Players', icon: 'players', route: '/admin/players'},
     {label: 'Approvals', icon: 'approvals', route: '/admin/approvals'},
     {label: 'Payments & Transactions', icon: 'payments', route: '/admin/payments'},
+    {label: 'Transfer Windows', icon: 'transfers', route: '/admin/transfer-windows'},
     {label: 'Coordinators & Zonal Reps', icon: 'coordinators', comingSoon: true},
     {label: 'Reports & Analytics', icon: 'reports', comingSoon: true},
     {label: 'Audit Logs', icon: 'audit', comingSoon: true},

@@ -447,6 +447,18 @@ select:focus {
   font-size: 0.68rem;
 }
 
+.card__head-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.btn.is-disabled {
+  opacity: 0.55;
+  pointer-events: none;
+  cursor: not-allowed;
+}
+
 .ghost {
   padding: 6px 9px;
   border: 0;
