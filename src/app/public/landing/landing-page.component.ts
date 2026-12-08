@@ -1,7 +1,9 @@
 import {Component, inject, OnDestroy, OnInit, signal} from '@angular/core';
 import {NewsArticleResource} from '../../api/models/news.model';
 import {TournamentResource} from '../../api/models/tournament.model';
+import {RankingBoard, formatPointsChange, ordinal} from '../../api/models/ranking.model';
 import {NewsEndpoint} from '../../api/endpoints/news.endpoint';
+import {RankingEndpoint} from '../../api/endpoints/ranking.endpoint';
 import {TournamentEndpoint} from '../../api/endpoints/tournament.endpoint';
 import {NAV_IMPORTS} from '../../shared/shared-imports';
 import {
@@ -78,6 +80,7 @@ import {TournamentsGridComponent} from './tournaments-grid.component';
 })
 export class LandingPageComponent implements OnInit, OnDestroy {
   private readonly newsEndpoint = inject(NewsEndpoint);
+  private readonly rankingEndpoint = inject(RankingEndpoint);
   private readonly tournamentEndpoint = inject(TournamentEndpoint);
 
   protected stories: NewsArticleResource[] = [];
@@ -107,6 +110,10 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     this.tournamentEndpoint.list().subscribe((response) => {
       this.tournaments = response.data;
       this.activeTournamentIndex = 0;
+    });
+    // M9 — the leaderboards are the Content Manager's numbers, not sample data.
+    this.rankingEndpoint.boards().subscribe((response) => {
+      this.rankingCards = response.data.map((board) => this.toRankingCard(board));
     });
     this.startSlideshow();
   }
@@ -143,9 +150,9 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     }
   }
 
-  // The three-card strip under the hero. Like the live-scores and rankings
-  // sample data below, these stand in until the tournaments endpoint carries
-  // event series, poster art and result links.
+  // The three-card strip under the hero. Like the live-scores sample data
+  // below, these stand in until the tournaments endpoint carries event series,
+  // poster art and result links (M10).
   protected readonly featuredTournaments: FeaturedTournamentCard[] = [
     {
       id: 'featured-african-youth',
@@ -181,9 +188,8 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     },
   ];
 
-  // Sample cards until the match and ranking endpoints expose these fields.
-  // Logo and photo slots stay empty so the templates render initials tiles;
-  // drop real assets in and they take over via the *Url fields.
+  // Live match cards still stand in — the match centre arrives with M10's
+  // bracket engine.
   protected readonly matchCards: LiveMatchCard[] = [
     {id: 'live-1', state: 'live', status: 'Live - Men', competition: 'ABCIN Festival Cup', category: 'Doubles - Male - 10:00AM - 11:00AM', monogram: 'AFC'},
     {id: 'live-2', state: 'live', status: 'Live - Women', competition: 'African Youth Games', category: 'Singles - Female - 11:00AM - 12:00PM', monogram: 'AYG'},
@@ -193,90 +199,28 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     {id: 'last-2', state: 'last', status: 'Final - Women', competition: 'African Youth Games', category: 'Singles - Female - 09:00AM - 10:00AM', monogram: 'AYG'},
   ];
 
-  protected readonly rankingCards: RankingCard[] = [
-    {
-      id: 'rank-1',
-      discipline: 'badminton',
-      event: 'Olympic Paris 2024',
-      name: 'Aiseli Sheu',
-      club: 'All Stars Badminton Club',
-      initials: 'AS',
-      worldRank: '1st',
-      worldDelta: '+1',
-      points: '02',
-      pointsDelta: '+2',
-      moves: [
-        {opponent: 'Nikolai Osipov', delta: 1},
-        {opponent: 'Mathias Boe', delta: 2},
-        {opponent: 'Lin Tsu', delta: 1},
-        {opponent: 'Yongxian Zhang', delta: 1},
-        {opponent: 'Rong Lanbao', delta: 1},
-        {opponent: 'Yuki Lin', delta: 1},
-        {opponent: 'Koki Watanabe', delta: 1},
-        {opponent: 'Ratchanok Intanon', delta: 1},
-        {opponent: 'Hendra Setiawan', delta: 1},
-      ],
-    },
-    {
-      id: 'rank-2',
-      discipline: 'badminton',
-      event: 'Olympic Paris 2024',
-      name: 'Meriem Ennes Bolaji',
-      club: 'Compass Badminton Club',
-      initials: 'MB',
-      worldRank: '1st',
-      worldDelta: '+1',
-      points: '03',
-      pointsDelta: '+1',
-      moves: [
-        {opponent: 'Marcus Gideon', delta: 1},
-        {opponent: 'Viktor Axelsen', delta: 1},
-        {opponent: 'Chen Ching', delta: 1},
-        {opponent: 'Lee Zii Jia', delta: 1},
-        {opponent: 'Kento Momota', delta: 1},
-        {opponent: 'Jonatan Christie', delta: 1},
-        {opponent: 'Shi Yuqi', delta: 1},
-        {opponent: 'Anthony Ginting', delta: 1},
-        {opponent: 'Kiran George', delta: 1},
-      ],
-    },
-    {
-      id: 'rank-3',
-      discipline: 'para',
-      event: 'Para Badminton Worlds 2024',
-      name: 'Chinwe Okafor',
-      club: 'Abuja Para Badminton Club',
-      initials: 'CO',
-      worldRank: '1st',
-      worldDelta: '+2',
-      points: '04',
-      pointsDelta: '+3',
-      moves: [
-        {opponent: 'Daiki Kajiwara', delta: 2},
-        {opponent: 'Cheah Liek Hou', delta: 1},
-        {opponent: 'Qu Zimo', delta: 1},
-        {opponent: 'Suhas Yathiraj', delta: 1},
-        {opponent: 'Lucas Mazur', delta: 1},
-        {opponent: 'Pramod Bhagat', delta: -1},
-      ],
-    },
-    {
-      id: 'rank-4',
-      discipline: 'para',
-      event: 'Para Badminton Worlds 2024',
-      name: 'Tunde Bakare',
-      club: 'Lagos Para Badminton Club',
-      initials: 'TB',
-      worldRank: '2nd',
-      worldDelta: '+1',
-      points: '05',
-      pointsDelta: '+2',
-      moves: [
-        {opponent: 'Fredy Setiawan', delta: 1},
-        {opponent: 'Hikmat Ramdani', delta: 1},
-        {opponent: 'Maudy Jaenal', delta: 1},
-        {opponent: 'Khalid Anwar', delta: -1},
-      ],
-    },
-  ];
+  protected rankingCards: RankingCard[] = [];
+
+  /**
+   * One card per ranking category, led by its current number one. Opponent-level
+   * movement needs the per-match history that arrives with M10's results, so
+   * `moves` stays empty and the card hides that list until then.
+   */
+  private toRankingCard(board: RankingBoard): RankingCard {
+    const leader = board.entries[0];
+
+    return {
+      id: `rank-${board.category.id}`,
+      discipline: board.category.discipline,
+      event: `${board.category.name} · ${board.category.period}`,
+      name: leader?.player_name ?? 'Unranked',
+      club: leader?.club_name ?? 'No player ranked yet',
+      initials: leader?.initials ?? '—',
+      worldRank: leader ? ordinal(leader.rank) : '—',
+      worldDelta: '—',
+      points: leader ? leader.points.toLocaleString('en-NG') : '—',
+      pointsDelta: leader ? formatPointsChange(leader.points_change) : '—',
+      moves: [],
+    };
+  }
 }

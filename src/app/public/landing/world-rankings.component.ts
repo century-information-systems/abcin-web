@@ -71,16 +71,18 @@ export interface RankingCard {
               </div>
             </div>
 
-            <ul class="rank-moves">
-              @for (move of card.moves; track move.opponent) {
-                <li>
-                  <span>{{ move.opponent }}</span>
-                  <strong [class.is-down]="move.delta < 0">
-                    {{ move.delta > 0 ? '+' : '' }}{{ move.delta }}
-                  </strong>
-                </li>
-              }
-            </ul>
+            @if (card.moves.length > 0) {
+              <ul class="rank-moves">
+                @for (move of card.moves; track move.opponent) {
+                  <li>
+                    <span>{{ move.opponent }}</span>
+                    <strong [class.is-down]="move.delta < 0">
+                      {{ move.delta > 0 ? '+' : '' }}{{ move.delta }}
+                    </strong>
+                  </li>
+                }
+              </ul>
+            }
           </article>
         } @empty {
           <p class="band-empty">No rankings for this discipline yet.</p>
