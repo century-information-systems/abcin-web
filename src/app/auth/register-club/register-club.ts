@@ -3,6 +3,7 @@ import {toSignal} from '@angular/core/rxjs-interop';
 import {FormBuilder, Validators} from '@angular/forms';
 import {Router} from '@angular/router';
 import {Store} from '@ngrx/store';
+import {PasswordFieldComponent} from '../../shared/password-field/password-field.component';
 import {FORM_IMPORTS, NAV_IMPORTS} from '../../shared/shared-imports';
 import {passwordsMatch} from '../../shared/validators/password-match.validator';
 import {AuthActions} from '../../store/auth/auth.actions';
@@ -25,7 +26,7 @@ const LOGO_MAX_BYTES = 2 * 1024 * 1024;
 @Component({
   selector: 'app-register-club',
   standalone: true,
-  imports: [...FORM_IMPORTS, ...NAV_IMPORTS],
+  imports: [...FORM_IMPORTS, ...NAV_IMPORTS, PasswordFieldComponent],
   templateUrl: './register-club.html',
   styleUrl: './register-club.scss',
 })

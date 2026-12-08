@@ -1,6 +1,7 @@
 import {Component, inject} from '@angular/core';
 import {FormBuilder, Validators} from '@angular/forms';
 import {Store} from '@ngrx/store';
+import {PasswordFieldComponent} from '../../shared/password-field/password-field.component';
 import {FORM_IMPORTS, NAV_IMPORTS} from '../../shared/shared-imports';
 import {AuthActions} from '../../store/auth/auth.actions';
 
@@ -10,7 +11,7 @@ import {AuthActions} from '../../store/auth/auth.actions';
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [...FORM_IMPORTS, ...NAV_IMPORTS],
+  imports: [...FORM_IMPORTS, ...NAV_IMPORTS, PasswordFieldComponent],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })

@@ -48,10 +48,10 @@
           <input type="text" formControlName="identifier" placeholder="you@example.com or 0803 000 0000" autocomplete="username" />
         </label>
 
-        <label>
+        <div class="field">
           <span class="label-text">Password <span class="required">*</span></span>
-          <input type="password" formControlName="password" placeholder="Enter your password" />
-        </label>
+          <app-password-field formControlName="password" placeholder="Enter your password" />
+        </div>
 
         <div class="row-between">
           <label class="checkbox-label">

@@ -3,6 +3,7 @@ import {ActivatedRoute, Router} from '@angular/router';
 import {FormBuilder, Validators} from '@angular/forms';
 import {Store} from '@ngrx/store';
 import {AuthEndpoint} from '../../api/endpoints/auth.endpoint';
+import {PasswordFieldComponent} from '../../shared/password-field/password-field.component';
 import {FORM_IMPORTS, NAV_IMPORTS} from '../../shared/shared-imports';
 import {NotificationActions} from '../../store/notification/notification.actions';
 import {passwordsMatch} from '../../shared/validators/password-match.validator';
@@ -10,7 +11,7 @@ import {passwordsMatch} from '../../shared/validators/password-match.validator';
 @Component({
   selector: 'app-reset-password',
   standalone: true,
-  imports: [...FORM_IMPORTS, ...NAV_IMPORTS],
+  imports: [...FORM_IMPORTS, ...NAV_IMPORTS, PasswordFieldComponent],
   templateUrl: './reset-password.html',
   styleUrl: './reset-password.scss',
 })

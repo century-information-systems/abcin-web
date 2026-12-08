@@ -133,15 +133,15 @@
         }
 
         <div class="field-row field-row--2">
-          <label>
+          <div class="field">
             <span class="label-text">Password <span class="required">*</span></span>
-            <input type="password" formControlName="password" placeholder="At least 8 characters, with a number" />
-          </label>
+            <app-password-field formControlName="password" placeholder="At least 8 characters, with a number" autocomplete="new-password" />
+          </div>
 
-          <label>
+          <div class="field">
             <span class="label-text">Confirm Password <span class="required">*</span></span>
-            <input type="password" formControlName="password_confirmation" />
-          </label>
+            <app-password-field formControlName="password_confirmation" autocomplete="new-password" />
+          </div>
         </div>
 
         @if (form.hasError('passwordMismatch') && form.controls.password_confirmation.touched) {

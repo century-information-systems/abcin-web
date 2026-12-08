@@ -159,7 +159,8 @@
     gap: 1rem;
   }
 
-  label {
+  label,
+  .field {
     display: flex;
     flex-direction: column;
     gap: 0.375rem;
@@ -281,7 +282,8 @@
 
     // Labels in a row stretch to the tallest one; pushing the input to the
     // bottom keeps inputs aligned even if one label wraps to two lines.
-    label {
+    label,
+    .field {
       flex: 1;
       min-width: 0;
       justify-content: space-between;

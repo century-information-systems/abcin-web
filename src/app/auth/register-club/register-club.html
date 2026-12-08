@@ -199,14 +199,14 @@
           }
 
           <div class="field-row field-row--2">
-            <label>
+            <div class="field">
               <span class="label-text label-text--required">Password</span>
-              <input type="password" formControlName="password" placeholder="At least 8 characters, with a number" />
-            </label>
-            <label>
+              <app-password-field formControlName="password" placeholder="At least 8 characters, with a number" autocomplete="new-password" />
+            </div>
+            <div class="field">
               <span class="label-text label-text--required">Confirm password</span>
-              <input type="password" formControlName="password_confirmation" />
-            </label>
+              <app-password-field formControlName="password_confirmation" autocomplete="new-password" />
+            </div>
           </div>
           @if (accountForm.controls.password.touched && accountForm.controls.password.invalid) {
             <p class="field-error">At least 8 characters.</p>

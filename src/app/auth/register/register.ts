@@ -2,6 +2,7 @@ import {Component, OnInit, inject, signal} from '@angular/core';
 import {FormBuilder, Validators} from '@angular/forms';
 import {ActivatedRoute, Router} from '@angular/router';
 import {Store} from '@ngrx/store';
+import {PasswordFieldComponent} from '../../shared/password-field/password-field.component';
 import {FORM_IMPORTS, NAV_IMPORTS} from '../../shared/shared-imports';
 import {AuthActions} from '../../store/auth/auth.actions';
 import {passwordsMatch} from '../../shared/validators/password-match.validator';
@@ -12,7 +13,7 @@ import {passwordsMatch} from '../../shared/validators/password-match.validator';
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [...FORM_IMPORTS, ...NAV_IMPORTS],
+  imports: [...FORM_IMPORTS, ...NAV_IMPORTS, PasswordFieldComponent],
   templateUrl: './register.html',
   styleUrl: './register.scss',
 })
