@@ -5,7 +5,9 @@ import {MemberCategory} from './club.model';
 export interface UserResource {
   id: number;
   name: string;
-  email: string;
+  // Optional at registration — a user with no email signed up with phone
+  // only and skipped OTP verification (see RegisterRequest on the API).
+  email: string | null;
   phone: string;
   role: Role;
   status: 'pending' | 'active' | 'suspended';
@@ -60,7 +62,9 @@ export interface RegisterClubDetails {
 
 export interface RegisterRequest {
   name: string;
-  email: string;
+  // Optional — phone (required) is always on file, so there's always at
+  // least one way to log in. No email means no OTP step either.
+  email?: string;
   phone: string;
   password: string;
   password_confirmation: string;

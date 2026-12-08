@@ -1,6 +1,7 @@
 import {inject} from '@angular/core';
 import {Router} from '@angular/router';
 import {Actions, createEffect, ofType} from '@ngrx/effects';
+import {Store} from '@ngrx/store';
 import {catchError, exhaustMap, map, of, tap} from 'rxjs';
 import {AuthEndpoint} from '../../api/endpoints/auth.endpoint';
 import {ROLE_HOME} from '../../auth/role';
@@ -63,7 +64,12 @@ export const register$ = createEffect(
             AuthActions.registerSuccess({
               userId: user.id,
               email: user.email,
-              landing: payload.type === 'club' ? 'verification-sent' : 'otp',
+              landing:
+                user.status === 'active'
+                  ? 'active'
+                  : payload.type === 'club'
+                    ? 'verification-sent'
+                    : 'otp',
               devOtp,
             }),
           ),
@@ -82,10 +88,24 @@ export const register$ = createEffect(
 );
 
 export const registerSuccessRedirect$ = createEffect(
-  (actions$ = inject(Actions), router = inject(Router)) =>
+  (actions$ = inject(Actions), router = inject(Router), store = inject(Store)) =>
     actions$.pipe(
       ofType(AuthActions.registerSuccess),
       tap(({userId, email, landing, devOtp}) => {
+        // No email on file — nothing was sent, there's no code to enter.
+        // The account is already active, so go straight to login.
+        if (landing === 'active') {
+          store.dispatch(
+            NotificationActions.show({
+              level: 'success',
+              message: 'Registered. You can log in now with your phone number and password.',
+            }),
+          );
+          router.navigateByUrl('/auth/login');
+
+          return;
+        }
+
         if (landing === 'verification-sent') {
           router.navigate(['/auth/verification-sent'], {queryParams: {userId, email, devOtp}});
 

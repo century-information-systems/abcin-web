@@ -44,8 +44,8 @@
 
       <form [formGroup]="form" (ngSubmit)="submit()">
         <label>
-          <span class="label-text">Email Address <span class="required">*</span></span>
-          <input type="email" formControlName="identifier" placeholder="you@example.com" />
+          <span class="label-text">Email or Phone Number <span class="required">*</span></span>
+          <input type="text" formControlName="identifier" placeholder="you@example.com or 0803 000 0000" autocomplete="username" />
         </label>
 
         <label>

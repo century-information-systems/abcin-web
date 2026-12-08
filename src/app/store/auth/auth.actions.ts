@@ -19,11 +19,13 @@ export const AuthActions = createActionGroup({
     // Register
     Register: props<{payload: RegisterRequest}>(),
     // `landing` picks the post-registration screen: clubs get the
-    // "verification code sent" page, players go straight to the OTP form.
+    // "verification code sent" page, players go straight to the OTP form —
+    // unless no email was given at all (email is optional), in which case
+    // the account is already active and there's no OTP step to land on.
     'Register Success': props<{
       userId: number;
-      email: string;
-      landing: 'otp' | 'verification-sent';
+      email: string | null;
+      landing: 'otp' | 'verification-sent' | 'active';
       // Local dev only — see AuthService::devOtpCodeFor on the API.
       devOtp?: string;
     }>(),

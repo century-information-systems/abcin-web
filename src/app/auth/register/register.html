@@ -79,8 +79,15 @@
 
         <div class="field-row field-row--2">
           <label>
-            <span class="label-text">Email Address <span class="required">*</span></span>
+            <span class="label-text">Email Address (optional)</span>
             <input type="email" formControlName="email" placeholder="you@example.com" />
+            @if (form.controls.email.touched && form.controls.email.invalid) {
+              <p class="field-error">Enter a valid email address, or leave this blank.</p>
+            }
+            <small class="field-hint">
+              No email? You can still sign in later with your phone number — just without a
+              verification code.
+            </small>
           </label>
 
           <label>

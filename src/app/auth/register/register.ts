@@ -31,7 +31,7 @@ export class Register implements OnInit {
       firstName: ['', [Validators.required]],
       middleName: [''],
       lastName: ['', [Validators.required]],
-      email: ['', [Validators.required, Validators.email]],
+      email: ['', [Validators.email]],
       phone: ['', [Validators.required]],
       dateOfBirth: ['', [Validators.required]],
       gender: ['' as '' | 'male' | 'female', [Validators.required]],

@@ -112,8 +112,7 @@
           }
 
           <p class="note">
-            <strong>Next:</strong> create the account your club officials will sign in with, then
-            verify your email address.
+            <strong>Next:</strong> create the account your club officials will sign in with.
           </p>
 
           <div class="button-row">
@@ -174,11 +173,15 @@
           </div>
 
           <label>
-            <span class="label-text label-text--required">Email address</span>
+            <span class="label-text">Email address (optional)</span>
             <input type="email" formControlName="email" placeholder="you@example.com" (input)="clearServerErrors()" />
+            <small class="field-hint">
+              No email? You can still sign in later with your phone number — just without a
+              verification code.
+            </small>
           </label>
           @if (accountForm.controls.email.touched && accountForm.controls.email.invalid) {
-            <p class="field-error">Enter a valid email address.</p>
+            <p class="field-error">Enter a valid email address, or leave this blank.</p>
           }
           @if (serverError('email')) {
             <p class="field-error" role="alert">{{ serverError('email') }}</p>
