@@ -6,6 +6,7 @@ import {PaginationMeta} from '../../api/models/api-envelope.model';
 import {ApprovalKind} from '../../api/models/approval.model';
 import {ClubMemberResource} from '../../api/models/club.model';
 import {PlayerResource} from '../../api/models/player.model';
+import {DATE_LONG} from '../date-formats';
 import {FORMAT_IMPORTS} from '../../shared/shared-imports';
 import {NotificationActions} from '../../store/notification/notification.actions';
 import {selectRole} from '../../store/auth/auth.reducer';
@@ -80,7 +81,7 @@ function isMembership(row: ClubMemberResource | PlayerResource): row is ClubMemb
                     </td>
                     <td>{{ row.club?.name ?? '—' }}</td>
                     <td class="cap">{{ row.type }}</td>
-                    <td class="mono">{{ row.joined_at ? (row.joined_at | date: 'mediumDate') : '—' }}</td>
+                    <td class="mono">{{ row.joined_at ? (row.joined_at | date: DATE_LONG) : '—' }}</td>
                     <td class="right actions">
                       <button type="button" class="ghost" [disabled]="actingId() === row.id" (click)="approveMembership(row)">
                         Approve
@@ -221,6 +222,7 @@ export class ApprovalsManagementComponent implements OnInit {
   private readonly store = inject(Store);
 
   protected readonly kind = signal<ApprovalKind>('membership');
+  protected readonly DATE_LONG = DATE_LONG;
   protected readonly rows = signal<(ClubMemberResource | PlayerResource)[]>([]);
   protected readonly meta = signal<PaginationMeta>(EMPTY_META);
   protected readonly loading = signal(true);

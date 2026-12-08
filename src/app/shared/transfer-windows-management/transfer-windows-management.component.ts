@@ -4,6 +4,7 @@ import {Store} from '@ngrx/store';
 import {TransferWindowEndpoint} from '../../api/endpoints/transfer-window.endpoint';
 import {PaginationMeta} from '../../api/models/api-envelope.model';
 import {TransferWindowResource} from '../../api/models/transfer-window.model';
+import {DATETIME_LONG} from '../date-formats';
 import {FORM_IMPORTS, FORMAT_IMPORTS} from '../shared-imports';
 import {NotificationActions} from '../../store/notification/notification.actions';
 
@@ -56,8 +57,8 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
               @for (window of windows(); track window.id) {
                 <tr>
                   <td>{{ window.name }}</td>
-                  <td class="mono">{{ window.opens_at | date: 'medium' }}</td>
-                  <td class="mono">{{ window.closes_at | date: 'medium' }}</td>
+                  <td class="mono">{{ window.opens_at | date: DATETIME_LONG }}</td>
+                  <td class="mono">{{ window.closes_at | date: DATETIME_LONG }}</td>
                   <td>
                     <span class="pill" [attr.data-status]="window.is_open ? 'active' : 'pending'">
                       {{ window.is_open ? 'Open' : 'Closed' }}
@@ -146,6 +147,7 @@ export class TransferWindowsManagementComponent implements OnInit {
   private readonly transferWindowEndpoint = inject(TransferWindowEndpoint);
   private readonly store = inject(Store);
 
+  protected readonly DATETIME_LONG = DATETIME_LONG;
   protected readonly windows = signal<TransferWindowResource[]>([]);
   protected readonly meta = signal<PaginationMeta>(EMPTY_META);
   protected readonly loading = signal(true);

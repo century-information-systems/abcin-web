@@ -10,6 +10,7 @@ import {TransferWindowEndpoint} from '../api/endpoints/transfer-window.endpoint'
 import {ClubMemberResource, ClubResource, MembershipType} from '../api/models/club.model';
 import {PlayerResource} from '../api/models/player.model';
 import {TransferWindowResource} from '../api/models/transfer-window.model';
+import {DATE_LONG} from '../shared/date-formats';
 import {FORM_IMPORTS, FORMAT_IMPORTS, NAV_IMPORTS} from '../shared/shared-imports';
 import {AuthActions} from '../store/auth/auth.actions';
 import {NotificationActions} from '../store/notification/notification.actions';
@@ -55,7 +56,7 @@ import {selectUser} from '../store/auth/auth.reducer';
         <section class="card card--notice" role="status">
           <p>
             A club transfer window is open — <strong>{{ window.name }}</strong>, closing
-            {{ window.closes_at | date: 'mediumDate' }}. You may request a new primary club until then.
+            {{ window.closes_at | date: DATE_LONG }}. You may request a new primary club until then.
           </p>
         </section>
       }
@@ -103,7 +104,7 @@ import {selectUser} from '../store/auth/auth.reducer';
             </div>
             <div>
               <dt>Date of birth</dt>
-              <dd>{{ player.date_of_birth ?? '—' }}</dd>
+              <dd>{{ player.date_of_birth ? (player.date_of_birth | date: DATE_LONG) : '—' }}</dd>
             </div>
             <div>
               <dt>Phone</dt>
@@ -355,6 +356,7 @@ export class PlayerDashboardComponent implements OnInit {
   protected readonly feeBusy = signal(false);
   protected readonly feeError = signal('');
 
+  protected readonly DATE_LONG = DATE_LONG;
   protected readonly player = signal<PlayerResource | null>(null);
   protected readonly memberships = signal<ClubMemberResource[]>([]);
   protected readonly loading = signal(true);

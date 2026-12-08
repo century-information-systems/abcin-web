@@ -4,6 +4,8 @@ import {Observable, take} from 'rxjs';
 import {ClubEndpoint} from '../../api/endpoints/club.endpoint';
 import {PaginationMeta} from '../../api/models/api-envelope.model';
 import {ClubResource, ClubStatus} from '../../api/models/club.model';
+import {DATE_LONG} from '../date-formats';
+import {FORMAT_IMPORTS} from '../shared-imports';
 import {NotificationActions} from '../../store/notification/notification.actions';
 import {selectRole} from '../../store/auth/auth.reducer';
 
@@ -17,6 +19,7 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
 @Component({
   selector: 'app-clubs-management',
   standalone: true,
+  imports: [...FORMAT_IMPORTS],
   template: `
     <section class="page">
       <header class="page__head">
@@ -78,7 +81,7 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
                   </td>
                   <td>{{ club.chairman_name ?? '—' }}</td>
                   <td class="num">{{ club.members_count ?? 0 }}</td>
-                  <td class="mono">{{ club.registration_date ?? '—' }}</td>
+                  <td class="mono">{{ club.registration_date ? (club.registration_date | date: DATE_LONG) : '—' }}</td>
                   <td>
                     <span class="pill" [attr.data-status]="club.status">{{ club.status }}</span>
                   </td>
@@ -182,7 +185,7 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
                 </div>
                 <div>
                   <dt>Registered</dt>
-                  <dd>{{ club.registration_date ?? '—' }}</dd>
+                  <dd>{{ club.registration_date ? (club.registration_date | date: DATE_LONG) : '—' }}</dd>
                 </div>
                 <div>
                   <dt>Members</dt>
@@ -264,6 +267,7 @@ export class ClubsManagementComponent implements OnInit {
   private readonly clubEndpoint = inject(ClubEndpoint);
   private readonly store = inject(Store);
 
+  protected readonly DATE_LONG = DATE_LONG;
   protected readonly clubs = signal<ClubResource[]>([]);
   protected readonly meta = signal<PaginationMeta>(EMPTY_META);
   protected readonly loading = signal(true);

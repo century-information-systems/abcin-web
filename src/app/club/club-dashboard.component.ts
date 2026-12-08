@@ -8,6 +8,7 @@ import {PaymentEndpoint} from '../api/endpoints/payment.endpoint';
 import {TransferWindowEndpoint} from '../api/endpoints/transfer-window.endpoint';
 import {ClubMemberResource, ClubResource, ClubStats, DuesCadence, MemberCategory} from '../api/models/club.model';
 import {TransferWindowResource} from '../api/models/transfer-window.model';
+import {DATE_LONG} from '../shared/date-formats';
 import {downloadCsv} from '../shared/download-csv';
 import {FORM_IMPORTS, FORMAT_IMPORTS, NAV_IMPORTS} from '../shared/shared-imports';
 import {NotificationActions} from '../store/notification/notification.actions';
@@ -51,7 +52,7 @@ import {selectUser} from '../store/auth/auth.reducer';
         <section class="card card--notice" role="status">
           <p>
             A club transfer window is open — <strong>{{ window.name }}</strong>, closing
-            {{ window.closes_at | date: 'mediumDate' }}. Players may change clubs until then.
+            {{ window.closes_at | date: DATE_LONG }}. Players may change clubs until then.
           </p>
         </section>
       }
@@ -116,7 +117,7 @@ import {selectUser} from '../store/auth/auth.reducer';
             </div>
             <div>
               <dt>Registered</dt>
-              <dd>{{ club.registration_date ?? '—' }}</dd>
+              <dd>{{ club.registration_date ? (club.registration_date | date: DATE_LONG) : '—' }}</dd>
             </div>
           </dl>
         }
@@ -425,6 +426,7 @@ export class ClubDashboardComponent implements OnInit {
 
   // Fixed club->ABCIN fees. Must match config/payments.php on abcin-api;
   // there's no dedicated "fees config" endpoint yet, so these are a stand-in.
+  protected readonly DATE_LONG = DATE_LONG;
   protected readonly registrationFeeKobo = 6000000; // ₦60,000
   protected readonly renewalFeeKobo = 5000000; // ₦50,000
 

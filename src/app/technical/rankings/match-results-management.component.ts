@@ -8,6 +8,7 @@ import {PaginationMeta} from '../../api/models/api-envelope.model';
 import {MatchOutcome, MatchResultResource} from '../../api/models/match-result.model';
 import {PlayerResource} from '../../api/models/player.model';
 import {RankingCategory} from '../../api/models/ranking.model';
+import {DATE_LONG} from '../../shared/date-formats';
 import {FORM_IMPORTS, FORMAT_IMPORTS} from '../../shared/shared-imports';
 import {NotificationActions} from '../../store/notification/notification.actions';
 
@@ -77,7 +78,7 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
                     <span class="pill" [attr.data-status]="row.result === 'win' ? 'active' : 'suspended'">{{ row.result }}</span>
                   </td>
                   <td class="right">{{ row.points }}</td>
-                  <td class="mono">{{ row.played_on | date: 'mediumDate' }}</td>
+                  <td class="mono">{{ row.played_on | date: DATE_LONG }}</td>
                   <td class="right">
                     <button type="button" class="ghost ghost--danger" [disabled]="actingId() === row.id" (click)="remove(row)">
                       Delete
@@ -236,6 +237,7 @@ export class MatchResultsManagementComponent implements OnInit {
   private readonly playerEndpoint = inject(PlayerEndpoint);
   private readonly store = inject(Store);
 
+  protected readonly DATE_LONG = DATE_LONG;
   protected readonly rows = signal<MatchResultResource[]>([]);
   protected readonly meta = signal<PaginationMeta>(EMPTY_META);
   protected readonly loading = signal(true);

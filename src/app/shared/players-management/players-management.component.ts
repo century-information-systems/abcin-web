@@ -5,6 +5,7 @@ import {PlayerEndpoint} from '../../api/endpoints/player.endpoint';
 import {PaginationMeta} from '../../api/models/api-envelope.model';
 import {ImportReport, MemberCategory} from '../../api/models/club.model';
 import {PlayerResource, PlayerStatus} from '../../api/models/player.model';
+import {DATE_LONG} from '../date-formats';
 import {downloadCsv} from '../download-csv';
 import {FORMAT_IMPORTS} from '../shared-imports';
 import {NotificationActions} from '../../store/notification/notification.actions';
@@ -202,7 +203,7 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
               </div>
               <div>
                 <dt>Verified</dt>
-                <dd>{{ player.verified_at ? (player.verified_at | date: 'mediumDate') : 'Not yet' }}</dd>
+                <dd>{{ player.verified_at ? (player.verified_at | date: DATE_LONG) : 'Not yet' }}</dd>
               </div>
             </dl>
 
@@ -230,6 +231,7 @@ export class PlayersManagementComponent implements OnInit {
   private readonly playerEndpoint = inject(PlayerEndpoint);
   private readonly store = inject(Store);
 
+  protected readonly DATE_LONG = DATE_LONG;
   protected readonly players = signal<PlayerResource[]>([]);
   protected readonly meta = signal<PaginationMeta>(EMPTY_META);
   protected readonly loading = signal(true);

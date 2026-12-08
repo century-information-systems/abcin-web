@@ -40,12 +40,14 @@ function toResource(article: NewsArticleApiResource): NewsArticleResource {
   };
 }
 
+// CR-5 — dates read in words everywhere ("8 December 2026"), never an
+// abbreviated month.
 function formatPublishedAt(iso: string | null): string {
   if (!iso) {
     return '';
   }
 
-  return new Date(iso).toLocaleDateString('en-GB', {day: '2-digit', month: 'short'});
+  return new Date(iso).toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric'});
 }
 
 function summarize(body: string): string {

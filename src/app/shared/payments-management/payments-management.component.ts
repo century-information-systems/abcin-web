@@ -3,6 +3,7 @@ import {Store} from '@ngrx/store';
 import {PaymentEndpoint} from '../../api/endpoints/payment.endpoint';
 import {PaginationMeta} from '../../api/models/api-envelope.model';
 import {ListPaymentsParams, PaymentResource, PaymentStatus, PaymentSummary, PaymentType} from '../../api/models/payment.model';
+import {DATE_LONG} from '../date-formats';
 import {NotificationActions} from '../../store/notification/notification.actions';
 import {FORMAT_IMPORTS} from '../shared-imports';
 
@@ -91,7 +92,7 @@ const EMPTY_SUMMARY: PaymentSummary = {total_revenue: 0, pending_payments: 0, th
                   </td>
                   <td class="num">{{ payment.amount / 100 | currency: 'NGN' : '₦' : '1.0-0' }}</td>
                   <td class="cap">{{ payment.method.replace('_', ' ') }}</td>
-                  <td class="mono">{{ payment.created_at | date: 'mediumDate' }}</td>
+                  <td class="mono">{{ payment.created_at | date: DATE_LONG }}</td>
                   <td>
                     <span class="pill" [attr.data-status]="payment.status">{{ payment.status }}</span>
                   </td>
@@ -146,6 +147,7 @@ export class PaymentsManagementComponent implements OnInit {
   private readonly paymentEndpoint = inject(PaymentEndpoint);
   private readonly store = inject(Store);
 
+  protected readonly DATE_LONG = DATE_LONG;
   protected readonly payments = signal<PaymentResource[]>([]);
   protected readonly summary = signal<PaymentSummary>(EMPTY_SUMMARY);
   protected readonly meta = signal<PaginationMeta>(EMPTY_META);
