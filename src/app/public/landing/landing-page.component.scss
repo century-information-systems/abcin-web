@@ -90,65 +90,51 @@ h1 {
 }
 
 .hero-court {
+  position: relative;
   height: 100%;
   min-height: 620px;
-  position: relative;
-  background:
-    linear-gradient(135deg, rgb(22 163 74 / 20%), transparent 50%),
-    radial-gradient(circle at 50% 42%, #374151 0, #1f2937 55%, #111827 100%);
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--abcin-bg);
   clip-path: polygon(13% 0, 100% 0, 100% 100%, 0 100%);
 }
 
-.court-lines {
+.hero-slides,
+.hero-slide {
   position: absolute;
-  inset: 12% 8% 10%;
-  border: 3px solid rgb(255 255 255 / 38%);
-  box-shadow: inset 0 0 0 90px rgb(22 163 74 / 8%);
-  transform: perspective(700px) rotateY(-8deg);
+  inset: 0;
 }
 
-.court-lines::before,
-.court-lines::after {
-  content: '';
-  position: absolute;
-  background: rgb(255 255 255 / 38%);
-}
-
-.court-lines::before {
-  width: 3px;
-  height: 100%;
-  left: 50%;
-}
-
-.court-lines::after {
-  height: 3px;
+.hero-slide {
   width: 100%;
-  top: 50%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 1.6s ease-in-out;
+  // Luminosity keeps the picture's light and shade but hands the colour over
+  // to the panel's navy underneath — the photos read as faded, blue-tinted
+  // memories rather than a slideshow of event snapshots.
+  mix-blend-mode: luminosity;
 }
 
-.shuttlecock {
-  position: absolute;
-  z-index: 2;
-  width: 80px;
-  height: 80px;
-  left: 46%;
-  top: 36%;
-  border-radius: 50%;
-  background: var(--abcin-white);
-  box-shadow: 0 18px 35px rgb(0 0 0 / 35%);
-  transform: rotate(22deg);
+.hero-slide.is-active {
+  opacity: 0.6;
 }
 
-.shuttlecock::after {
-  content: '';
+// The wash the placeholder court used, now laid over the slides: brand-green
+// glow top-left and a navy vignette to the edges.
+.hero-tint {
   position: absolute;
-  width: 30px;
-  height: 70px;
-  left: 25px;
-  bottom: -55px;
-  border-radius: 6px;
-  background: var(--abcin-white);
-  clip-path: polygon(0 0, 100% 0, 55% 100%);
+  inset: 0;
+  background:
+    linear-gradient(135deg, rgb(22 163 74 / 22%), transparent 50%),
+    radial-gradient(circle at 50% 42%, rgb(55 65 81 / 30%) 0, rgb(31 41 55 / 62%) 55%, rgb(17 24 39 / 90%) 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-slide {
+    transition: none;
+  }
 }
 
 /* Video highlights */
@@ -220,6 +206,15 @@ h1 {
 
   .hero-court {
     min-height: 280px;
+    // Stacked below the copy the panel is full-width, so the desktop slant
+    // would read as a chipped corner rather than a design edge.
+    clip-path: none;
+  }
+
+  // The band is far wider than it is tall; bias the crop upward so faces and
+  // banners stay in frame instead of centring on torsos.
+  .hero-slide {
+    object-position: center 30%;
   }
 
   .highlights {

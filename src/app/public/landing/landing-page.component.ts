@@ -1,4 +1,4 @@
-import {Component, inject, OnInit} from '@angular/core';
+import {Component, inject, OnDestroy, OnInit, signal} from '@angular/core';
 import {NewsArticleResource} from '../../api/models/news.model';
 import {TournamentResource} from '../../api/models/tournament.model';
 import {NewsEndpoint} from '../../api/endpoints/news.endpoint';
@@ -43,8 +43,12 @@ import {TournamentsGridComponent} from './tournaments-grid.component';
         }
       </div>
       <div class="hero-court" aria-hidden="true">
-        <div class="shuttlecock"></div>
-        <div class="court-lines"></div>
+        <div class="hero-slides">
+          @for (slide of heroSlides; track slide; let i = $index) {
+            <img class="hero-slide" [class.is-active]="i === currentSlide()" [src]="slide" alt="" />
+          }
+        </div>
+        <span class="hero-tint"></span>
       </div>
     </section>
 
@@ -66,13 +70,25 @@ import {TournamentsGridComponent} from './tournaments-grid.component';
   `,
   styleUrl: './landing-page.component.scss',
 })
-export class LandingPageComponent implements OnInit {
+export class LandingPageComponent implements OnInit, OnDestroy {
   private readonly newsEndpoint = inject(NewsEndpoint);
   private readonly tournamentEndpoint = inject(TournamentEndpoint);
 
   protected stories: NewsArticleResource[] = [];
   protected tournaments: TournamentResource[] = [];
   protected activeTournamentIndex = 0;
+
+  // Decorative slideshow of ABCIN event photography. The panel is aria-hidden,
+  // so the slides carry no alt text — they fade in and out for atmosphere only.
+  protected readonly heroSlides = [
+    '/images/hero/plateau-governors-cup-arena.jpg',
+    '/images/hero/lamido-fombina-runners-up.jpg',
+    '/images/hero/plateau-2026-first-position.jpg',
+    '/images/hero/festival-final-celebration.jpg',
+  ];
+  protected readonly currentSlide = signal(0);
+
+  private slideTimer?: ReturnType<typeof setInterval>;
 
   protected get featuredTournament(): TournamentResource | undefined {
     return this.tournaments[this.activeTournamentIndex] ?? this.tournaments[0];
@@ -86,6 +102,26 @@ export class LandingPageComponent implements OnInit {
       this.tournaments = response.data;
       this.activeTournamentIndex = 0;
     });
+    this.startSlideshow();
+  }
+
+  ngOnDestroy(): void {
+    if (this.slideTimer) {
+      clearInterval(this.slideTimer);
+    }
+  }
+
+  // Advance the hero photo every few seconds; reduced-motion users keep the
+  // first frame instead of a looping fade.
+  private startSlideshow(): void {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion || this.heroSlides.length < 2) {
+      return;
+    }
+
+    this.slideTimer = setInterval(() => {
+      this.currentSlide.update((index) => (index + 1) % this.heroSlides.length);
+    }, 6000);
   }
 
   protected showPreviousTournament(): void {
