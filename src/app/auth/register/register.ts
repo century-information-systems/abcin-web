@@ -1,10 +1,13 @@
-import {Component, OnInit, inject, signal} from '@angular/core';
+import {Component, OnInit, effect, inject, signal} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {FormBuilder, Validators} from '@angular/forms';
 import {ActivatedRoute, Router} from '@angular/router';
 import {Store} from '@ngrx/store';
 import {PasswordFieldComponent} from '../../shared/password-field/password-field.component';
 import {FORM_IMPORTS, NAV_IMPORTS} from '../../shared/shared-imports';
 import {AuthActions} from '../../store/auth/auth.actions';
+import {selectAuthErrors} from '../../store/auth/auth.reducer';
+import {nigerianPhone, normalizeNigerianPhone} from '../../shared/validators/nigerian-phone.validator';
 import {passwordsMatch} from '../../shared/validators/password-match.validator';
 
 // M4 — the full player profile (date of birth, gender, NIN, category)
@@ -26,6 +29,9 @@ export class Register implements OnInit {
   // Players only: club registration has its own page because the API expects
   // the club record and CAC/logo uploads alongside the account.
   protected readonly type = signal<'player'>('player');
+  protected readonly submitting = signal(false);
+
+  private readonly serverErrors = toSignal(this.store.select(selectAuthErrors), {initialValue: {}});
 
   protected readonly form = this.fb.nonNullable.group(
     {
@@ -33,7 +39,7 @@ export class Register implements OnInit {
       middleName: [''],
       lastName: ['', [Validators.required]],
       email: ['', [Validators.email]],
-      phone: ['', [Validators.required]],
+      phone: ['', [Validators.required, nigerianPhone()]],
       dateOfBirth: ['', [Validators.required]],
       gender: ['' as '' | 'male' | 'female', [Validators.required]],
       nin: ['', [Validators.required, Validators.pattern(/^\d{11}$/)]],
@@ -43,6 +49,16 @@ export class Register implements OnInit {
     },
     {validators: [passwordsMatch('password', 'password_confirmation')]},
   );
+
+  constructor() {
+    // The global toast (authFailureToast$) shows the message; this just
+    // un-sticks the submit button once a failure comes back.
+    effect(() => {
+      if (Object.keys(this.serverErrors()).length > 0) {
+        this.submitting.set(false);
+      }
+    });
+  }
 
   ngOnInit(): void {
     // Old links to /auth/register?type=club still exist in bookmarks and in the
@@ -75,12 +91,13 @@ export class Register implements OnInit {
     } = this.form.getRawValue();
     const name = [firstName, middleName, lastName].filter((part) => part.trim().length > 0).join(' ');
 
+    this.submitting.set(true);
     this.store.dispatch(
       AuthActions.register({
         payload: {
           name,
           email,
-          phone,
+          phone: normalizeNigerianPhone(phone.trim()),
           password,
           password_confirmation,
           type: this.type(),
