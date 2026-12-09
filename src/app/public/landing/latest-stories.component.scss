@@ -33,6 +33,7 @@
   color: var(--abcin-bg);
   font-size: clamp(2rem, 4vw, 3.25rem);
   letter-spacing: -0.04em;
+  text-wrap: balance;
 }
 
 .section-heading > a {
@@ -52,11 +53,18 @@
   border-radius: var(--abcin-radius-md);
   background: var(--abcin-white);
   box-shadow: 0 12px 36px rgb(17 24 39 / 8%);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.news-grid article:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 22px 48px rgb(17 24 39 / 14%);
 }
 
 .story-image {
   position: relative;
   aspect-ratio: 1.9;
+  overflow: hidden;
 }
 
 .story-image img {
@@ -64,11 +72,27 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 0.5s ease;
+}
+
+.news-grid article:hover .story-image img {
+  transform: scale(1.05);
+}
+
+// Bottom scrim: the photographs are bright, and captions start right under
+// the image edge, so a touch of shade gives the card a base.
+.story-image::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 52%, rgb(17 24 39 / 32%));
+  pointer-events: none;
 }
 
 .featured-badge {
   position: absolute;
   inset: 12px auto auto 12px;
+  z-index: 1;
   padding: 0.5em;
 }
 
@@ -88,12 +112,20 @@
   color: var(--abcin-bg);
   font-size: 1.25rem;
   line-height: 1.35;
+  text-wrap: pretty;
 }
 
 .story-copy a {
   color: var(--abcin-brand);
   font-weight: 800;
   text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.story-copy a:hover {
+  color: #15803d;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 @media (max-width: 760px) {

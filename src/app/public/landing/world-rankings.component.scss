@@ -65,6 +65,12 @@
   border-radius: var(--abcin-radius-md);
   background: var(--abcin-bg);
   color: var(--abcin-white);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.rank-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 22px 48px rgb(17 24 39 / 22%);
 }
 
 .rank-event {
@@ -99,6 +105,7 @@
   border-radius: 50%;
   object-fit: cover;
   background: #dcfce7;
+  box-shadow: 0 0 0 3px rgb(22 163 74 / 28%);
 }
 
 .rank-avatar--empty {
@@ -153,7 +160,7 @@
   gap: 8px;
   padding: 10px 14px;
   border-radius: 6px;
-  background: var(--abcin-brand);
+  background: linear-gradient(135deg, #16a34a, #15803d);
 }
 
 .rank-stats strong {

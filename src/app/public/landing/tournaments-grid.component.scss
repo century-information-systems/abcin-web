@@ -24,6 +24,7 @@
   color: var(--abcin-bg);
   font-size: clamp(2rem, 4vw, 3.25rem);
   letter-spacing: -0.04em;
+  text-wrap: balance;
 }
 
 .tournament-grid {
@@ -40,6 +41,12 @@
   border-radius: var(--abcin-radius-md);
   background: var(--abcin-white);
   box-shadow: 0 12px 36px rgb(17 24 39 / 6%);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tournament-grid article:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 20px 42px rgb(17 24 39 / 13%);
 }
 
 .tournament-date {
@@ -48,7 +55,7 @@
   place-content: center;
   text-align: center;
   border-radius: var(--abcin-radius-md) 0 0 var(--abcin-radius-md);
-  background: var(--abcin-brand);
+  background: linear-gradient(160deg, #16a34a, #0f5132);
   color: var(--abcin-white);
 }
 

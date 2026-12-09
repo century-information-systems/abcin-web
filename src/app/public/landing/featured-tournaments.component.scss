@@ -21,6 +21,12 @@
   border-radius: 5px;
   background: var(--abcin-white);
   box-shadow: 0 14px 30px rgb(17 24 39 / 12%);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 24px 48px rgb(17 24 39 / 18%);
+  }
 }
 
 .tournament-card__poster {
@@ -32,6 +38,16 @@
   background: var(--abcin-white);
 }
 
+// A soft top-light over the mark, so the coloured poster panels have the same
+// modelling as the white one instead of sitting flat.
+.tournament-card__poster::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 80% at 50% 0%, rgb(255 255 255 / 30%), transparent 62%);
+  pointer-events: none;
+}
+
 .tournament-card__poster[data-poster='crest'] {
   background: #fbe3ec;
 }
@@ -41,6 +57,9 @@
 }
 
 .tournament-card__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   position: absolute;
   top: 12px;
   right: 12px;
@@ -52,6 +71,23 @@
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  box-shadow: 0 6px 16px rgb(22 163 74 / 40%);
+}
+
+// The "Live" chip blinks like the match-centre badges.
+.tournament-card__badge::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #bbf7d0;
+  animation: badge-blink 1.6s ease-in-out infinite;
+}
+
+@keyframes badge-blink {
+  50% {
+    opacity: 0.3;
+  }
 }
 
 /* The federations' marks are drawn rather than shipped as logos: a green
@@ -187,5 +223,11 @@
   // taller than the text it introduces.
   .tournament-card__poster {
     aspect-ratio: 16 / 9;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tournament-card__badge::before {
+    animation: none;
   }
 }
