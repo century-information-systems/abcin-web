@@ -272,6 +272,7 @@ export class PublicLayoutComponent {
         {label: 'News', path: '/news'},
         {label: 'Gallery', path: '/gallery'},
         {label: 'Tournaments', path: '/tournaments'},
+        {label: 'Clubs', path: '/clubs'},
         {label: 'Players', path: '/players'},
         {label: 'Rankings', path: '/ranking'},
         {label: 'Video highlights', path: '/highlights'},
@@ -302,6 +303,7 @@ export class PublicLayoutComponent {
   protected readonly primaryNav = [
     {label: 'Home', path: '/', exact: true},
     {label: 'Gallery', path: '/gallery'},
+    {label: 'Clubs', path: '/clubs'},
     {label: 'Players', path: '/players'},
     {label: 'Ranking', path: '/ranking'},
     {label: 'Calendar', path: '/calendar'},
@@ -311,6 +313,7 @@ export class PublicLayoutComponent {
   protected readonly moreLinks = [
     {label: 'News', path: '/news'},
     {label: 'Gallery', path: '/gallery'},
+    {label: 'Clubs', path: '/clubs'},
     {label: 'Tournaments', path: '/', fragment: 'tournaments'},
     {label: 'Rankings', path: '/', fragment: 'rankings'},
     {label: 'Sign in', path: '/auth/login'},

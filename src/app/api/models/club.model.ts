@@ -92,6 +92,40 @@ export interface ClubMemberResource {
   club?: ClubResource;
 }
 
+/** CR-12 — an exco as shown on the public club page; mirrors PublicClubOfficialResource. */
+export interface PublicClubOfficialResource {
+  id: number;
+  name: string;
+  role: string;
+  title: string | null;
+  photo_url: string | null;
+}
+
+/**
+ * CR-11 — the public, logged-out-visible club directory card/details.
+ * Deliberately narrow — no CAC, phone, email, or payment figures; mirrors
+ * PublicClubResource exactly.
+ */
+export interface PublicClubResource {
+  id: number;
+  club_code: string;
+  name: string;
+  state: string | null;
+  chairman_name: string | null;
+  registration_date: string | null;
+  logo_url: string | null;
+  members_count?: number;
+  in_good_standing: boolean;
+  excos: PublicClubOfficialResource[];
+}
+
+export interface ListPublicClubsParams {
+  search?: string;
+  state?: string;
+  page?: number;
+  per_page?: number;
+}
+
 /** GET /clubs/{club}/stats — the dashboard stat tiles. */
 export interface ClubStats {
   total_players: number;

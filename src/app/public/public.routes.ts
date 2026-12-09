@@ -23,6 +23,16 @@ export const PUBLIC_ROUTES: Routes = [
         loadComponent: () => import('./gallery/gallery-page.component').then((m) => m.GalleryPageComponent),
         data: {title: 'ABCIN — Gallery'},
       },
+      // CR-11 — the public clubs directory.
+      {
+        path: 'clubs',
+        loadComponent: () => import('./clubs/clubs-page.component').then((m) => m.ClubsPageComponent),
+        data: {title: 'ABCIN — Clubs'},
+      },
+      {
+        path: 'clubs/:clubId',
+        loadComponent: () => import('./clubs/club-details.component').then((m) => m.ClubDetailsComponent),
+      },
       // M2 stubs — the header links to these; each is replaced by its real
       // page as it lands.
       {
