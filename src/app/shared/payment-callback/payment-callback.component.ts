@@ -99,14 +99,14 @@ export class PaymentCallbackComponent implements OnInit {
     });
   }
 
-  /** Opens the PDF in a new tab — the data URL itself, decoded from the API's private base64 response. */
+  /** Opens the PDF in a new tab via a blob object URL — see PaymentEndpoint::certificate(). */
   protected openCertificate(): void {
     this.certificateLoading.set(true);
 
     this.paymentEndpoint.certificate(this.paymentId).subscribe({
-      next: (dataUrl) => {
+      next: (blob) => {
         this.certificateLoading.set(false);
-        window.open(dataUrl, '_blank');
+        window.open(URL.createObjectURL(blob), '_blank');
       },
       error: (err) => {
         this.certificateLoading.set(false);

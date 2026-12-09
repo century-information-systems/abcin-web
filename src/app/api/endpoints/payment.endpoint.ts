@@ -64,10 +64,16 @@ export class PaymentEndpoint {
     return this.http.post<ApiEnvelope<PaymentResource>>(`${this.baseUrl}/${id}/verify`, {}).pipe(map((res) => res.data!));
   }
 
-  /** GET /payments/{id}/certificate/base64 — a data URL, viewable inline or downloaded. */
-  certificate(id: number): Observable<string> {
-    return this.http
-      .get<ApiEnvelope<string>>(`${this.baseUrl}/${id}/certificate/base64`)
-      .pipe(map((res) => res.data!));
+  /**
+   * GET /payments/{id}/certificate — the real PDF, streamed. Fetched as a
+   * blob (not a bare `window.open(url)`) so the request still carries the
+   * Sanctum bearer token; a plain navigation wouldn't. Several browsers
+   * (notably Safari) also refuse to open a `data:` URI as a top-level
+   * navigation target, which is why this replaced the old base64 JSON
+   * endpoint — callers should turn the blob into an object URL and open
+   * that instead.
+   */
+  certificate(id: number): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/${id}/certificate`, {responseType: 'blob'});
   }
 }

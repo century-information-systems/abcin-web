@@ -74,7 +74,7 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
         <section class="card card--error" role="alert">
           <p>
             @if (club()?.standing_reason === 'registration_unpaid') {
-              Your club's registration fee hasn't been paid yet — pay it to add members and manage your roster.
+              Your club's annual registration fee hasn't been paid yet — pay it to add members and manage your roster.
             } @else {
               Your club's annual renewal is overdue — pay it to regain full access. Until then you can view
               your data but not edit it.
@@ -210,7 +210,7 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
             }
           </span>
           @if (!club()?.registration_fee_paid) {
-            <span class="stat__label">Registration fee</span>
+            <span class="stat__label">Annual Registration Fee</span>
             <strong>{{ registrationFeeKobo / 100 | currency: 'NGN' : '₦' : '1.0-0' }}</strong>
             <button type="button" class="stat__action" [disabled]="feeBusy()" (click)="payFee('club_registration')">Pay now</button>
           } @else if (isRenewalDue()) {
@@ -1167,9 +1167,9 @@ export class ClubDashboardComponent implements OnInit {
     this.certificateLoading.set(true);
 
     this.paymentEndpoint.certificate(paymentId).subscribe({
-      next: (dataUrl) => {
+      next: (blob) => {
         this.certificateLoading.set(false);
-        window.open(dataUrl, '_blank');
+        window.open(URL.createObjectURL(blob), '_blank');
       },
       error: (err) => {
         this.certificateLoading.set(false);

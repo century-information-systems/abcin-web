@@ -37,8 +37,25 @@ import {ControlValueAccessor, NG_VALUE_ACCESSOR} from '@angular/forms';
     </span>
   `,
   styles: `
+    /*
+     * Style encapsulation means the host form's global input rules
+     * (auth-shell.scss / clubs-management.component.scss) never reach
+     * into this component's own view — duplicate the same look here,
+     * sourced from the same tokens, so this input matches every other one.
+     */
     .password-field { position: relative; display: block; }
-    .password-field input { width: 100%; padding-right: 2.5rem; }
+    .password-field input {
+      width: 100%;
+      padding: 0.625rem 2.5rem 0.625rem 0.75rem;
+      border: 1px solid #d1d5db;
+      border-radius: var(--abcin-radius-sm);
+      font-size: var(--abcin-font-size-base);
+      font-family: inherit;
+    }
+    .password-field input:focus {
+      outline: 2px solid var(--abcin-brand);
+      outline-offset: 1px;
+    }
     .password-field__toggle {
       position: absolute;
       top: 50%;

@@ -3,6 +3,7 @@ import {FormControl, FormGroup, Validators} from '@angular/forms';
 import {Store} from '@ngrx/store';
 import {Observable, take} from 'rxjs';
 import {ClubEndpoint} from '../../api/endpoints/club.endpoint';
+import {StateEndpoint} from '../../api/endpoints/state.endpoint';
 import {PaginationMeta} from '../../api/models/api-envelope.model';
 import {ClubResource, ClubStatus} from '../../api/models/club.model';
 import {DATE_LONG} from '../date-formats';
@@ -348,7 +349,12 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
 
                 <label>
                   <span>State (optional)</span>
-                  <input type="text" formControlName="club_state" placeholder="e.g. Lagos" />
+                  <select formControlName="club_state">
+                    <option value="">Select state</option>
+                    @for (state of states(); track state) {
+                      <option [value]="state">{{ state }}</option>
+                    }
+                  </select>
                 </label>
 
                 <label>
@@ -399,6 +405,7 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
 })
 export class ClubsManagementComponent implements OnInit {
   private readonly clubEndpoint = inject(ClubEndpoint);
+  private readonly stateEndpoint = inject(StateEndpoint);
   private readonly store = inject(Store);
 
   protected readonly DATE_LONG = DATE_LONG;
@@ -431,6 +438,7 @@ export class ClubsManagementComponent implements OnInit {
   protected readonly registerLogoFile = signal<File | null>(null);
   protected readonly registerLogoError = signal('');
   protected readonly registerLogoTouched = signal(false);
+  protected readonly states = signal<string[]>([]);
 
   protected readonly registerForm = new FormGroup(
     {
@@ -458,6 +466,7 @@ export class ClubsManagementComponent implements OnInit {
       });
 
     this.load();
+    this.stateEndpoint.list().subscribe((states) => this.states.set(states));
   }
 
   protected submitSearch(): void {

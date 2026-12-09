@@ -12,7 +12,6 @@ import {
   FeaturedTournamentsComponent,
 } from './featured-tournaments.component';
 import {LatestStoriesComponent} from './latest-stories.component';
-import {LiveMatchCard, LiveScoresComponent} from './live-scores.component';
 import {WorldRankingsComponent} from './world-rankings.component';
 import {TournamentsGridComponent} from './tournaments-grid.component';
 
@@ -23,7 +22,6 @@ import {TournamentsGridComponent} from './tournaments-grid.component';
     ...NAV_IMPORTS,
     FeaturedTournamentsComponent,
     LatestStoriesComponent,
-    LiveScoresComponent,
     WorldRankingsComponent,
     TournamentsGridComponent,
   ],
@@ -62,8 +60,6 @@ import {TournamentsGridComponent} from './tournaments-grid.component';
     <app-featured-tournaments [cards]="featuredTournaments" />
 
     <app-latest-stories id="news" [stories]="stories()" />
-
-    <app-live-scores [matches]="matchCards" />
 
     <app-world-rankings id="rankings" [cards]="rankingCards()" />
 
@@ -169,9 +165,8 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     }
   }
 
-  // The three-card strip under the hero. Like the live-scores sample data
-  // below, these stand in until the tournaments endpoint carries event series,
-  // poster art and result links (M10).
+  // The three-card strip under the hero. These stand in until the tournaments
+  // endpoint carries event series, poster art and result links (M10).
   protected readonly featuredTournaments: FeaturedTournamentCard[] = [
     {
       id: 'featured-african-youth',
@@ -214,16 +209,5 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     {short: 'BFN', name: 'Badminton Federation of Nigeria'},
     {short: 'BWF', name: 'Badminton World Federation'},
     {short: 'BCA', name: 'Badminton Confederation of Africa'},
-  ];
-
-  // Live match cards still stand in — the match centre arrives with M10's
-  // bracket engine.
-  protected readonly matchCards: LiveMatchCard[] = [
-    {id: 'live-1', state: 'live', status: 'Live - Men', competition: 'ABCIN Festival Cup', category: 'Doubles - Male - 10:00AM - 11:00AM', monogram: 'AFC'},
-    {id: 'live-2', state: 'live', status: 'Live - Women', competition: 'African Youth Games', category: 'Singles - Female - 11:00AM - 12:00PM', monogram: 'AYG'},
-    {id: 'more-1', state: 'more', status: 'Upcoming - Men', competition: 'ABCIN National Open', category: 'Doubles - Mixed - 2:00PM - 3:00PM', monogram: 'ANO'},
-    {id: 'more-2', state: 'more', status: 'Upcoming - Women', competition: 'Lagos Junior Open', category: 'Singles - Female - 3:00PM - 4:00PM', monogram: 'LJO'},
-    {id: 'last-1', state: 'last', status: 'Final - Men', competition: 'ABCIN Festival Cup', category: 'Doubles - Male - 08:00AM - 09:00AM', monogram: 'AFC'},
-    {id: 'last-2', state: 'last', status: 'Final - Women', competition: 'African Youth Games', category: 'Singles - Female - 09:00AM - 10:00AM', monogram: 'AYG'},
   ];
 }
