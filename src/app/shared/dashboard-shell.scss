@@ -649,13 +649,15 @@ form {
   gap: 16px;
 }
 
-label {
+label,
+.field {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-label > span {
+label > span,
+.field > span {
   color: #6b7280;
   font-size: 0.62rem;
   font-weight: 800;

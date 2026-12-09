@@ -1,7 +1,7 @@
-import {Component, OnInit, inject, signal} from '@angular/core';
+import {Component, OnInit, computed, inject, signal} from '@angular/core';
 import {FormControl, FormGroup, Validators} from '@angular/forms';
 import {Store} from '@ngrx/store';
-import {Observable, map, of, switchMap, take, throwError} from 'rxjs';
+import {Observable, catchError, forkJoin, map, of, switchMap, take, throwError} from 'rxjs';
 import {AuthEndpoint} from '../api/endpoints/auth.endpoint';
 import {ClubEndpoint} from '../api/endpoints/club.endpoint';
 import {PaymentEndpoint} from '../api/endpoints/payment.endpoint';
@@ -321,26 +321,42 @@ import {selectUser} from '../store/auth/auth.reducer';
           </div>
 
           <form [formGroup]="requestForm" (ngSubmit)="saveRequest()">
-            <label>
-              <span>Club</span>
-              <select formControlName="club_id">
-                <option value="" disabled>{{ clubsLoading() ? 'Loading clubs…' : 'Select a club' }}</option>
-                @for (club of clubs(); track club.id) {
-                  <option [value]="club.id">{{ club.name }} ({{ club.club_code }})</option>
-                }
-              </select>
-              @if (requestForm.controls.club_id.touched && requestForm.controls.club_id.invalid) {
-                <em class="err">Choose a club to request.</em>
-              }
-            </label>
+            <p class="muted-note">You can request a primary and a secondary club at the same time.</p>
 
-            <label>
-              <span>Membership type</span>
-              <select formControlName="type">
-                <option value="primary">Primary</option>
-                <option value="secondary">Secondary</option>
-              </select>
-            </label>
+            <div class="field">
+              <span>Primary club</span>
+              @if (hasPrimary()) {
+                <select disabled><option>You already have a primary club</option></select>
+              } @else {
+                <select formControlName="primary_club_id">
+                  <option value="">{{ clubsLoading() ? 'Loading clubs…' : 'No primary club' }}</option>
+                  @for (club of clubs(); track club.id) {
+                    <option [value]="club.id">{{ club.name }} ({{ club.club_code }})</option>
+                  }
+                </select>
+              }
+            </div>
+
+            <div class="field">
+              <span>Secondary club</span>
+              @if (hasSecondary()) {
+                <select disabled><option>You already have a secondary club</option></select>
+              } @else {
+                <select formControlName="secondary_club_id">
+                  <option value="">{{ clubsLoading() ? 'Loading clubs…' : 'No secondary club' }}</option>
+                  @for (club of clubs(); track club.id) {
+                    <option [value]="club.id">{{ club.name }} ({{ club.club_code }})</option>
+                  }
+                </select>
+              }
+            </div>
+
+            @if (requestForm.touched && requestForm.hasError('atLeastOneClub')) {
+              <em class="err">Choose at least one club.</em>
+            }
+            @if (requestForm.touched && requestForm.hasError('sameClubTwice')) {
+              <em class="err">Pick two different clubs for primary and secondary.</em>
+            }
 
             <div class="modal__actions">
               <button type="button" class="btn" (click)="closeRequestDialog()">Cancel</button>
@@ -370,6 +386,12 @@ export class PlayerDashboardComponent implements OnInit {
   protected readonly duesPeriodLabel = duesPeriodLabel;
   protected readonly player = signal<PlayerResource | null>(null);
   protected readonly memberships = signal<ClubMemberResource[]>([]);
+  protected readonly hasPrimary = computed(() =>
+    this.memberships().some((m) => m.type === 'primary' && m.status !== 'rejected'),
+  );
+  protected readonly hasSecondary = computed(() =>
+    this.memberships().some((m) => m.type === 'secondary' && m.status !== 'rejected'),
+  );
   protected readonly loading = signal(true);
   protected readonly loadError = signal('');
   protected readonly saving = signal(false);
@@ -388,10 +410,34 @@ export class PlayerDashboardComponent implements OnInit {
     category: new FormControl<'' | 'active' | 'veteran'>('', {nonNullable: true}),
   });
 
-  protected readonly requestForm = new FormGroup({
-    club_id: new FormControl<number | ''>('', {nonNullable: true, validators: [Validators.required]}),
-    type: new FormControl<MembershipType>('primary', {nonNullable: true}),
-  });
+  // Lets a player pick a primary and a secondary club in the same step —
+  // no category restricts this; Active and Veteran players both get both
+  // slots. Whichever slot(s) already has a non-rejected membership is
+  // disabled in the template rather than offered again.
+  protected readonly requestForm = new FormGroup(
+    {
+      primary_club_id: new FormControl<number | ''>(''),
+      secondary_club_id: new FormControl<number | ''>(''),
+    },
+    {
+      validators: [
+        (group) => {
+          const primary = group.get('primary_club_id')!.value;
+          const secondary = group.get('secondary_club_id')!.value;
+
+          if (!primary && !secondary) {
+            return {atLeastOneClub: true};
+          }
+
+          if (primary && secondary && primary === secondary) {
+            return {sameClubTwice: true};
+          }
+
+          return null;
+        },
+      ],
+    },
+  );
 
   protected activeMembershipCount(): number {
     return this.memberships().filter((m) => m.status !== 'rejected').length;
@@ -522,7 +568,7 @@ export class PlayerDashboardComponent implements OnInit {
   }
 
   protected openRequest(): void {
-    this.requestForm.reset({club_id: '', type: 'primary'});
+    this.requestForm.reset({primary_club_id: '', secondary_club_id: ''});
     this.requestDialogOpen.set(true);
 
     if (this.clubs().length === 0) {
@@ -549,20 +595,49 @@ export class PlayerDashboardComponent implements OnInit {
       return;
     }
 
-    const {club_id, type} = this.requestForm.getRawValue();
+    const {primary_club_id, secondary_club_id} = this.requestForm.getRawValue();
+    // Each request is caught on its own: picking both at once shouldn't mean
+    // a rejection on one (e.g. already a member there) silently drops the
+    // other that would otherwise have gone through.
+    const requestOne = (clubId: number, type: MembershipType) =>
+      this.playerEndpoint
+        .requestMembership(player.id, {club_id: clubId, type})
+        .pipe(catchError(() => of(null)));
+
+    const requests: Observable<ClubMemberResource | null>[] = [];
+
+    if (primary_club_id) {
+      requests.push(requestOne(primary_club_id, 'primary'));
+    }
+
+    if (secondary_club_id) {
+      requests.push(requestOne(secondary_club_id, 'secondary'));
+    }
+
     this.saving.set(true);
 
-    this.playerEndpoint.requestMembership(player.id, {club_id: club_id as number, type}).subscribe({
-      next: (membership) => {
-        this.memberships.update((memberships) => [membership, ...memberships]);
-        this.saving.set(false);
+    forkJoin(requests).subscribe((results) => {
+      const newMemberships = results.filter((m): m is ClubMemberResource => m !== null);
+      const failures = results.length - newMemberships.length;
+
+      this.memberships.update((memberships) => [...newMemberships, ...memberships]);
+      this.saving.set(false);
+
+      if (failures === 0) {
         this.closeRequestDialog();
-        this.notify('success', 'Membership requested.');
-      },
-      error: (err) => {
-        this.saving.set(false);
-        this.notify('error', err.error?.message ?? 'That request could not be sent.');
-      },
+        this.notify('success', newMemberships.length > 1 ? 'Both clubs requested.' : 'Membership requested.');
+
+        return;
+      }
+
+      if (newMemberships.length > 0) {
+        this.closeRequestDialog();
+        this.notify('error', 'One request went through; the other could not be sent.');
+
+        return;
+      }
+
+      this.notify('error', 'That request could not be sent.');
     });
   }
 
