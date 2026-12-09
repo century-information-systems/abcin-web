@@ -47,46 +47,6 @@
 
       @if (step() === 'club') {
         <form [formGroup]="clubForm" (ngSubmit)="goReview()">
-          @if (existingClub(); as selected) {
-            <p class="note">
-              Registering as <strong>{{ selected.name }}</strong> — already on ABCIN's records.
-              <button type="button" class="link-button" (click)="clearExistingClub()">Not your club? Change</button>
-            </p>
-          } @else {
-            <div class="field">
-              <span class="label-text">Already an ABCIN club? Search for it</span>
-              <input
-                type="text"
-                [value]="unclaimedSearch()"
-                (input)="onUnclaimedSearchInput($event)"
-                placeholder="Start typing your club's name…"
-              />
-              <small class="field-hint">
-                Found here? Selecting it links this registration to ABCIN's existing record for your
-                club instead of creating a new one. Nothing found, or don't recognize your club? Just
-                fill in the form below as a brand-new club.
-              </small>
-            </div>
-            @if (unclaimedLoading()) {
-              <p class="search-note">Searching…</p>
-            } @else if (unclaimedResults().length) {
-              <ul class="club-picker">
-                @for (result of unclaimedResults(); track result.id) {
-                  <li>
-                    <button type="button" (click)="selectExistingClub(result)">
-                      {{ result.name }}
-                      @if (result.state) {
-                        <span class="search-note">{{ result.state }}</span>
-                      }
-                    </button>
-                  </li>
-                }
-              </ul>
-            } @else if (unclaimedSearch().trim().length >= 2) {
-              <p class="search-note">No match — register as a new club below.</p>
-            }
-          }
-
           <label>
             <span class="label-text label-text--required">Club Name</span>
             <input type="text" formControlName="name" placeholder="e.g. Lagos Badminton Club" />

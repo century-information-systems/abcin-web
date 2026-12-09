@@ -51,7 +51,6 @@ export class AuthEndpoint {
     if (club) {
       append('club_name', club.name);
       append('club_address', club.address);
-      append('existing_club_id', club.existingClubId != null ? String(club.existingClubId) : undefined);
       append('chairman_name', club.chairmanName);
       append('chairman_phone', club.chairmanPhone);
       append('chairman_address', club.chairmanAddress);

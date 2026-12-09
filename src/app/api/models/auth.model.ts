@@ -58,17 +58,6 @@ export interface RegisterClubDetails {
   chairmanName: string;
   chairmanPhone?: string;
   chairmanAddress?: string;
-  // Picking an imported-but-unclaimed club (see UnclaimedClubResource)
-  // attaches this account to that existing record instead of creating a
-  // duplicate — see ClubService::claimExisting on the API.
-  existingClubId?: number | null;
-}
-
-/** GET /public/clubs/unclaimed?search= — the registration pick-list entry. */
-export interface UnclaimedClubResource {
-  id: number;
-  name: string;
-  state: string | null;
 }
 
 export interface RegisterRequest {

@@ -4,8 +4,6 @@ import {FormBuilder, Validators} from '@angular/forms';
 import {Router} from '@angular/router';
 import {Actions, ofType} from '@ngrx/effects';
 import {Store} from '@ngrx/store';
-import {PublicClubEndpoint} from '../../api/endpoints/public-club.endpoint';
-import {UnclaimedClubResource} from '../../api/models/auth.model';
 import {PasswordFieldComponent} from '../../shared/password-field/password-field.component';
 import {FORM_IMPORTS, NAV_IMPORTS} from '../../shared/shared-imports';
 import {nigerianPhone, normalizeNigerianPhone} from '../../shared/validators/nigerian-phone.validator';
@@ -41,8 +39,6 @@ export class RegisterClub {
   private readonly store = inject(Store);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly publicClubEndpoint = inject(PublicClubEndpoint);
-  private unclaimedSearchTimer?: ReturnType<typeof setTimeout>;
 
   protected readonly step = signal<Step>('club');
   protected readonly submitting = signal(false);
@@ -77,16 +73,6 @@ export class RegisterClub {
   // "Next" button has actually been pressed without one, so it doesn't
   // nag before the person has had a chance to pick a file.
   protected readonly logoRequiredTouched = signal(false);
-
-  // Picking an imported-but-unclaimed club attaches this registration to
-  // that existing record instead of creating a duplicate — see
-  // ClubService::claimExisting on the API. Searching starts empty (no
-  // results shown) so a brand-new club's form doesn't open under a list of
-  // 350+ names by default.
-  protected readonly existingClub = signal<UnclaimedClubResource | null>(null);
-  protected readonly unclaimedSearch = signal('');
-  protected readonly unclaimedResults = signal<UnclaimedClubResource[]>([]);
-  protected readonly unclaimedLoading = signal(false);
 
   protected readonly accountForm = this.fb.nonNullable.group(
     {
@@ -178,42 +164,6 @@ export class RegisterClub {
     this.showServerErrors.set(false);
   }
 
-  protected onUnclaimedSearchInput(event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
-    this.unclaimedSearch.set(value);
-
-    clearTimeout(this.unclaimedSearchTimer);
-
-    if (value.trim().length < 2) {
-      this.unclaimedResults.set([]);
-
-      return;
-    }
-
-    this.unclaimedSearchTimer = setTimeout(() => {
-      this.unclaimedLoading.set(true);
-      this.publicClubEndpoint.listUnclaimed(value.trim()).subscribe({
-        next: (results) => {
-          this.unclaimedResults.set(results);
-          this.unclaimedLoading.set(false);
-        },
-        error: () => this.unclaimedLoading.set(false),
-      });
-    }, 300);
-  }
-
-  protected selectExistingClub(club: UnclaimedClubResource): void {
-    this.existingClub.set(club);
-    this.unclaimedResults.set([]);
-    this.unclaimedSearch.set('');
-    this.clubForm.patchValue({name: club.name});
-  }
-
-  /** Back to registering as a brand-new club — the name field stays editable either way. */
-  protected clearExistingClub(): void {
-    this.existingClub.set(null);
-  }
-
   protected goReview(): void {
     if (this.clubForm.invalid) {
       this.clubForm.markAllAsTouched();
@@ -263,7 +213,6 @@ export class RegisterClub {
             chairmanName: holder,
             chairmanPhone: normalizedPhone,
             chairmanAddress: club.address.trim(),
-            existingClubId: this.existingClub()?.id ?? null,
           },
         },
       }),

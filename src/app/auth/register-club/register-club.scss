@@ -105,46 +105,6 @@
   }
 }
 
-// ---------- Existing-club picker ----------
-
-.search-note {
-  margin: -0.5rem 0 0;
-  color: var(--abcin-bg-light);
-  font-size: var(--abcin-font-size-sm);
-}
-
-.club-picker {
-  margin: -0.5rem 0 0;
-  padding: 0;
-  list-style: none;
-  max-height: 220px;
-  overflow-y: auto;
-  border: 1px solid #e5e7eb;
-  border-radius: var(--abcin-radius-sm);
-
-  li + li {
-    border-top: 1px solid #f3f4f6;
-  }
-
-  button {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    width: 100%;
-    padding: 0.6rem 0.85rem;
-    border: none;
-    background: none;
-    font-size: var(--abcin-font-size-sm);
-    text-align: left;
-    cursor: pointer;
-
-    &:hover {
-      background: #f0fdf4;
-    }
-  }
-}
-
 // ---------- Step actions ----------
 
 // Unlike .button-row's two-equal-secondary-buttons case (Login's "Register

@@ -3,7 +3,6 @@ import {Injectable, inject} from '@angular/core';
 import {Observable, map} from 'rxjs';
 import {environment} from '../../../environments/environment';
 import {ApiEnvelope, PaginationMeta} from '../models/api-envelope.model';
-import {UnclaimedClubResource} from '../models/auth.model';
 import {ListPublicClubsParams, PublicClubResource} from '../models/club.model';
 
 /** CR-11 — the public, logged-out-visible clubs directory: GET /public/clubs(/{club}). */
@@ -33,14 +32,5 @@ export class PublicClubEndpoint {
     return this.http
       .get<ApiEnvelope<PublicClubResource>>(`${this.baseUrl}/${id}`)
       .pipe(map((res) => res.data!));
-  }
-
-  /** GET /public/clubs/unclaimed?search= — the registration form's club pick-list. */
-  listUnclaimed(search?: string): Observable<UnclaimedClubResource[]> {
-    const query = search ? new HttpParams().set('search', search) : new HttpParams();
-
-    return this.http
-      .get<ApiEnvelope<UnclaimedClubResource[]>>(`${this.baseUrl}/unclaimed`, {params: query})
-      .pipe(map((res) => res.data ?? []));
   }
 }
