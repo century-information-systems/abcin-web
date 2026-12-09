@@ -1,4 +1,4 @@
-import {Component, DestroyRef, ElementRef, HostListener, OnInit, inject, signal, viewChild} from '@angular/core';
+import {Component, DestroyRef, ElementRef, HostListener, OnInit, computed, inject, signal, viewChild} from '@angular/core';
 import {FormControl, FormGroup, Validators} from '@angular/forms';
 import {Store} from '@ngrx/store';
 import {Observable, forkJoin, map, of, switchMap, take, throwError} from 'rxjs';
@@ -61,6 +61,27 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
         </section>
       }
 
+      @if (readOnly()) {
+        <section class="card card--error" role="alert">
+          <p>
+            @if (club()?.standing_reason === 'registration_unpaid') {
+              Your club's registration fee hasn't been paid yet — pay it to add members and manage your roster.
+            } @else {
+              Your club's annual renewal is overdue — pay it to regain full access. Until then you can view
+              your data but not edit it.
+            }
+            <button
+              type="button"
+              class="stat__action"
+              [disabled]="feeBusy()"
+              (click)="payFee(club()?.standing_reason === 'registration_unpaid' ? 'club_registration' : 'club_renewal')"
+            >
+              Pay now
+            </button>
+          </p>
+        </section>
+      }
+
       <section class="club">
         <header class="hero">
           <div class="hero__identity">
@@ -83,14 +104,20 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
           </div>
 
           <div class="hero__actions">
-            <button type="button" class="btn btn--onDark" [disabled]="!club()" (click)="openClubEdit()">
+            <button
+              type="button"
+              class="btn btn--onDark"
+              [disabled]="!club() || readOnly()"
+              [title]="readOnly() ? 'Pay your outstanding fee to edit your club' : ''"
+              (click)="openClubEdit()"
+            >
               Edit details
             </button>
             <button
               type="button"
               class="btn btn--primary"
               [disabled]="!canAddMembers()"
-              [title]="canAddMembers() ? '' : 'Pay your registration fee to add members'"
+              [title]="canAddMembers() ? '' : 'Pay your outstanding fee to add members'"
               (click)="openAdd()"
             >
               Add member
@@ -210,7 +237,7 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
             <label
               class="btn btn--sm"
               [class.is-disabled]="!canAddMembers() || importing()"
-              [title]="canAddMembers() ? 'Upload a CSV or Excel roster' : 'Pay your registration fee to add members'"
+              [title]="canAddMembers() ? 'Upload a CSV or Excel roster' : 'Pay your outstanding fee to add members'"
             >
               {{ importing() ? 'Importing…' : 'Import roster' }}
               <input
@@ -225,7 +252,7 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
               type="button"
               class="btn btn--primary btn--sm"
               [disabled]="!canAddMembers()"
-              [title]="canAddMembers() ? '' : 'Pay your registration fee to add members'"
+              [title]="canAddMembers() ? '' : 'Pay your outstanding fee to add members'"
               (click)="openAdd()"
             >
               Add member
@@ -257,8 +284,13 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
                     <span class="pill" [attr.data-status]="member.status">{{ member.status }}</span>
                   </td>
                   <td class="right">
-                    <button type="button" class="ghost" (click)="openEdit(member)">Edit</button>
-                    <button type="button" class="ghost ghost--danger" (click)="removeMember(member)">
+                    <button type="button" class="ghost" [disabled]="readOnly()" (click)="openEdit(member)">Edit</button>
+                    <button
+                      type="button"
+                      class="ghost ghost--danger"
+                      [disabled]="readOnly()"
+                      (click)="removeMember(member)"
+                    >
                       Remove
                     </button>
                   </td>
@@ -269,7 +301,7 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
                     @if (loading()) {
                       Loading members…
                     } @else if (!canAddMembers()) {
-                      Pay your registration fee to start adding members.
+                      Pay your outstanding fee to start adding members.
                     } @else {
                       No members yet — add the first player to get started.
                     }
@@ -415,6 +447,7 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
                 <span>Cadence</span>
                 <select formControlName="dues_cadence">
                   <option value="yearly">Yearly</option>
+                  <option value="quarterly">Quarterly</option>
                   <option value="monthly">Monthly</option>
                 </select>
               </label>
@@ -474,6 +507,9 @@ export class ClubDashboardComponent implements OnInit {
   protected readonly importing = signal(false);
   protected readonly openTransferWindow = signal<TransferWindowResource | null>(null);
 
+  // CR-8 — view-only until paid: unpaid registration or a lapsed renewal.
+  protected readonly readOnly = computed(() => !(this.club()?.in_good_standing ?? true));
+
   protected readonly memberForm = new FormGroup({
     name: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
     email: new FormControl('', {nonNullable: true, validators: [Validators.email]}),
@@ -504,13 +540,11 @@ export class ClubDashboardComponent implements OnInit {
   }
 
   protected canAddMembers(): boolean {
-    return this.club()?.registration_fee_paid ?? false;
+    return (this.club()?.registration_fee_paid ?? false) && !this.readOnly();
   }
 
   protected isRenewalDue(): boolean {
-    const dueAt = this.club()?.renewal_due_at;
-
-    return !!dueAt && new Date(dueAt) <= new Date();
+    return this.club()?.standing_reason === 'renewal_overdue';
   }
 
   ngOnInit(): void {

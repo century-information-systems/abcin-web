@@ -7,7 +7,7 @@ import {ClubEndpoint} from '../api/endpoints/club.endpoint';
 import {PaymentEndpoint} from '../api/endpoints/payment.endpoint';
 import {PlayerEndpoint} from '../api/endpoints/player.endpoint';
 import {TransferWindowEndpoint} from '../api/endpoints/transfer-window.endpoint';
-import {ClubMemberResource, ClubResource, MembershipType} from '../api/models/club.model';
+import {ClubMemberResource, ClubResource, MembershipType, duesPeriodLabel} from '../api/models/club.model';
 import {PlayerResource} from '../api/models/player.model';
 import {TransferWindowResource} from '../api/models/transfer-window.model';
 import {DATE_LONG} from '../shared/date-formats';
@@ -225,7 +225,10 @@ import {selectUser} from '../store/auth/auth.reducer';
               <div class="fees__row">
                 <div>
                   <strong>{{ membership.club?.name }}</strong>
-                  <span class="muted-note">{{ membership.type }} club · {{ membership.club!.dues_cadence }}</span>
+                  <span class="muted-note">
+                    {{ membership.type }} club · {{ membership.club!.dues_cadence }} ·
+                    {{ duesPeriodLabel(membership.club!.dues_cadence) }}
+                  </span>
                 </div>
                 <button
                   type="button"
@@ -364,6 +367,7 @@ export class PlayerDashboardComponent implements OnInit {
   protected readonly feeError = signal('');
 
   protected readonly DATE_LONG = DATE_LONG;
+  protected readonly duesPeriodLabel = duesPeriodLabel;
   protected readonly player = signal<PlayerResource | null>(null);
   protected readonly memberships = signal<ClubMemberResource[]>([]);
   protected readonly loading = signal(true);

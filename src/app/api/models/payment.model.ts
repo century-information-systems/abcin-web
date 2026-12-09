@@ -7,7 +7,6 @@
 export type PaymentType = 'club_registration' | 'club_renewal' | 'player_dues' | 'event_fee';
 export type PaymentMethod = 'paystack' | 'bank_transfer';
 export type PaymentStatus = 'pending' | 'completed' | 'failed';
-export type DuesCadence = 'monthly' | 'yearly';
 
 export interface PaymentResource {
   id: number;

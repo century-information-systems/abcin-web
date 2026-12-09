@@ -7,7 +7,22 @@ export type ClubStatus = 'pending' | 'active' | 'suspended';
 export type MemberCategory = 'active' | 'veteran';
 export type MemberStatus = 'pending' | 'approved' | 'rejected';
 export type MembershipType = 'primary' | 'secondary';
-export type DuesCadence = 'monthly' | 'yearly';
+export type DuesCadence = 'monthly' | 'quarterly' | 'yearly';
+
+/** Mirrors App\Enums\DuesCadence::periodLabel() — the period a dues payment covers, right now. */
+export function duesPeriodLabel(cadence: DuesCadence): string {
+  const now = new Date();
+
+  if (cadence === 'monthly') {
+    return now.toLocaleDateString('en-GB', {month: 'long', year: 'numeric'});
+  }
+
+  if (cadence === 'quarterly') {
+    return `Q${Math.floor(now.getMonth() / 3) + 1} ${now.getFullYear()}`;
+  }
+
+  return `${now.getFullYear()}`;
+}
 
 export interface ClubOfficialResource {
   id: number;
@@ -40,6 +55,13 @@ export interface ClubResource {
   // The most recent completed registration/renewal payment — whichever
   // certificate the dashboard's fee card currently offers (null if none yet).
   certificate_payment_id: number | null;
+  // CR-9 — a club that was already in the DB before self-registration
+  // existed never owes the ₦60,000 registration fee, only the renewal.
+  is_existing: boolean;
+  // CR-8 — unpaid registration OR a lapsed renewal; Super Admin is exempt
+  // from the access gate this drives regardless of this flag.
+  in_good_standing: boolean;
+  standing_reason: 'registration_unpaid' | 'renewal_overdue' | null;
   created_at: string;
   updated_at: string;
 }

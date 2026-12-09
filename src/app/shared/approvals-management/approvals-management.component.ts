@@ -1,15 +1,16 @@
-import {Component, OnInit, inject, signal} from '@angular/core';
+import {Component, OnInit, computed, inject, signal} from '@angular/core';
 import {Store} from '@ngrx/store';
 import {take} from 'rxjs';
 import {ApprovalEndpoint} from '../../api/endpoints/approval.endpoint';
+import {ClubEndpoint} from '../../api/endpoints/club.endpoint';
 import {PaginationMeta} from '../../api/models/api-envelope.model';
 import {ApprovalKind} from '../../api/models/approval.model';
-import {ClubMemberResource} from '../../api/models/club.model';
+import {ClubMemberResource, ClubResource} from '../../api/models/club.model';
 import {PlayerResource} from '../../api/models/player.model';
 import {DATE_LONG} from '../date-formats';
 import {FORMAT_IMPORTS} from '../../shared/shared-imports';
 import {NotificationActions} from '../../store/notification/notification.actions';
-import {selectRole} from '../../store/auth/auth.reducer';
+import {selectRole, selectUser} from '../../store/auth/auth.reducer';
 
 const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, last_page: 1};
 
@@ -59,6 +60,20 @@ function isMembership(row: ClubMemberResource | PlayerResource): row is ClubMemb
         </section>
       }
 
+      @if (readOnly()) {
+        <section class="card card--error" role="alert">
+          <p>
+            Your club's
+            @if (myClub()?.standing_reason === 'registration_unpaid') {
+              registration fee hasn't been paid yet
+            } @else {
+              annual renewal is overdue
+            }
+            — you can view this queue but can't decide any requests until it's paid.
+          </p>
+        </section>
+      }
+
       <section class="card">
         <div class="table-wrap">
           @if (kind() === 'membership') {
@@ -83,13 +98,18 @@ function isMembership(row: ClubMemberResource | PlayerResource): row is ClubMemb
                     <td class="cap">{{ row.type }}</td>
                     <td class="mono">{{ row.joined_at ? (row.joined_at | date: DATE_LONG) : '—' }}</td>
                     <td class="right actions">
-                      <button type="button" class="ghost" [disabled]="actingId() === row.id" (click)="approveMembership(row)">
+                      <button
+                        type="button"
+                        class="ghost"
+                        [disabled]="actingId() === row.id || readOnly()"
+                        (click)="approveMembership(row)"
+                      >
                         Approve
                       </button>
                       <button
                         type="button"
                         class="ghost ghost--danger"
-                        [disabled]="actingId() === row.id"
+                        [disabled]="actingId() === row.id || readOnly()"
                         (click)="openReject(row)"
                       >
                         Reject
@@ -219,6 +239,7 @@ function isMembership(row: ClubMemberResource | PlayerResource): row is ClubMemb
 })
 export class ApprovalsManagementComponent implements OnInit {
   private readonly approvalEndpoint = inject(ApprovalEndpoint);
+  private readonly clubEndpoint = inject(ClubEndpoint);
   private readonly store = inject(Store);
 
   protected readonly kind = signal<ApprovalKind>('membership');
@@ -237,6 +258,11 @@ export class ApprovalsManagementComponent implements OnInit {
   // doesn't include the club role, so hide the tab rather than error on it.
   protected readonly canSeePlayerQueue = signal(true);
 
+  // CR-8 — only populated when the logged-in account is a club (Super
+  // Admin/Secretary/Technical never gate on their own "club standing").
+  protected readonly myClub = signal<ClubResource | null>(null);
+  protected readonly readOnly = computed(() => !(this.myClub()?.in_good_standing ?? true));
+
   private page = 1;
 
   protected membershipRows(): ClubMemberResource[] {
@@ -252,6 +278,15 @@ export class ApprovalsManagementComponent implements OnInit {
       .select(selectRole)
       .pipe(take(1))
       .subscribe((role) => this.canSeePlayerQueue.set(role !== 'club'));
+
+    this.store
+      .select(selectUser)
+      .pipe(take(1))
+      .subscribe((user) => {
+        if (user?.role === 'club' && user.club?.id) {
+          this.clubEndpoint.details(user.club.id).subscribe((club) => this.myClub.set(club));
+        }
+      });
 
     this.load();
   }
