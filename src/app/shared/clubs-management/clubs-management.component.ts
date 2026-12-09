@@ -1,13 +1,19 @@
 import {Component, HostListener, OnInit, inject, signal} from '@angular/core';
+import {FormControl, FormGroup, Validators} from '@angular/forms';
 import {Store} from '@ngrx/store';
 import {Observable, take} from 'rxjs';
 import {ClubEndpoint} from '../../api/endpoints/club.endpoint';
 import {PaginationMeta} from '../../api/models/api-envelope.model';
 import {ClubResource, ClubStatus} from '../../api/models/club.model';
 import {DATE_LONG} from '../date-formats';
-import {FORMAT_IMPORTS} from '../shared-imports';
+import {FORM_IMPORTS, FORMAT_IMPORTS} from '../shared-imports';
+import {nigerianPhone, normalizeNigerianPhone} from '../validators/nigerian-phone.validator';
+import {passwordsMatch} from '../validators/password-match.validator';
 import {NotificationActions} from '../../store/notification/notification.actions';
 import {selectRole} from '../../store/auth/auth.reducer';
+
+/** Mirrors App\Http\Requests\Concerns\UploadRules on the API. */
+const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, last_page: 1};
 
@@ -19,7 +25,7 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
 @Component({
   selector: 'app-clubs-management',
   standalone: true,
-  imports: [...FORMAT_IMPORTS],
+  imports: [...FORMAT_IMPORTS, ...FORM_IMPORTS],
   template: `
     <section class="page">
       <header class="page__head">
@@ -95,6 +101,9 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
                   </td>
                   <td class="right actions">
                     <button type="button" class="ghost" (click)="view(club)">View</button>
+                    @if (!club.is_claimed && canRegisterOnBehalf()) {
+                      <button type="button" class="ghost" (click)="openRegister(club)">Register</button>
+                    }
                     @if (canChangeStatus()) {
                       @if (club.status === 'active') {
                         <button
@@ -267,6 +276,123 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
           </div>
         }
       }
+
+      @if (registerDialogOpen()) {
+        @if (registerTarget(); as club) {
+          <div class="modal">
+            <button
+              type="button"
+              class="modal__scrim"
+              aria-label="Close dialog"
+              (click)="closeRegister()"
+            ></button>
+
+            <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="register-dialog-title">
+              <div class="modal__head">
+                <h2 id="register-dialog-title">Register {{ club.name }}</h2>
+                <button type="button" class="modal__close" aria-label="Close" (click)="closeRegister()">×</button>
+              </div>
+
+              <p class="muted">
+                Filling this in creates {{ club.name }}'s own login — pass these credentials to the
+                club once it's done.
+              </p>
+
+              <form [formGroup]="registerForm" (ngSubmit)="submitRegister()">
+                <label>
+                  <span>Club email</span>
+                  <input type="email" formControlName="email" placeholder="club@example.com" />
+                  @if (registerForm.controls.email.touched && registerForm.controls.email.invalid) {
+                    <em class="err">A valid email address is required.</em>
+                  }
+                </label>
+
+                <label>
+                  <span>Club phone</span>
+                  <input
+                    type="tel"
+                    inputmode="tel"
+                    maxlength="14"
+                    formControlName="phone"
+                    placeholder="0803 000 0000"
+                  />
+                  @if (registerForm.controls.phone.touched && registerForm.controls.phone.hasError('required')) {
+                    <em class="err">A phone number is required.</em>
+                  }
+                  @if (registerForm.controls.phone.touched && registerForm.controls.phone.hasError('phoneIncomplete')) {
+                    <em class="err">That phone number looks incomplete.</em>
+                  }
+                </label>
+
+                <div class="field-row">
+                  <label>
+                    <span>Password</span>
+                    <input type="password" formControlName="password" placeholder="At least 8 characters" />
+                  </label>
+                  <label>
+                    <span>Confirm password</span>
+                    <input type="password" formControlName="password_confirmation" />
+                  </label>
+                </div>
+                @if (registerForm.hasError('passwordMismatch') && registerForm.controls.password_confirmation.touched) {
+                  <em class="err">Passwords do not match.</em>
+                }
+
+                <label>
+                  <span>Club address</span>
+                  <input type="text" formControlName="club_address" placeholder="Street, city, state" />
+                  @if (registerForm.controls.club_address.touched && registerForm.controls.club_address.invalid) {
+                    <em class="err">A club address is required.</em>
+                  }
+                </label>
+
+                <label>
+                  <span>State (optional)</span>
+                  <input type="text" formControlName="club_state" placeholder="e.g. Lagos" />
+                </label>
+
+                <label>
+                  <span>Chairman name</span>
+                  <input type="text" formControlName="chairman_name" placeholder="Full name" />
+                  @if (registerForm.controls.chairman_name.touched && registerForm.controls.chairman_name.invalid) {
+                    <em class="err">A chairman name is required.</em>
+                  }
+                </label>
+
+                <label>
+                  <span>Chairman phone (optional)</span>
+                  <input type="tel" formControlName="chairman_phone" placeholder="0803 000 0000" />
+                </label>
+
+                <label class="upload upload--compact">
+                  <span>Club logo</span>
+                  <span class="upload__box" [class.has-file]="registerLogoFile()">
+                    <input type="file" accept="image/png,image/jpeg,image/webp" (change)="selectRegisterLogo($event)" />
+                    <em>{{ registerLogoFile()?.name || 'Click to upload a logo' }}</em>
+                  </span>
+                  @if (registerLogoError()) {
+                    <em class="err">{{ registerLogoError() }}</em>
+                  }
+                  @if (!registerLogoFile() && registerLogoTouched()) {
+                    <em class="err">A club logo is required.</em>
+                  }
+                </label>
+
+                @if (registerError()) {
+                  <em class="err" role="alert">{{ registerError() }}</em>
+                }
+
+                <div class="modal__actions">
+                  <button type="button" class="btn" (click)="closeRegister()">Cancel</button>
+                  <button type="submit" class="btn btn--primary" [disabled]="registerSaving()">
+                    {{ registerSaving() ? 'Registering…' : 'Register club' }}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        }
+      }
     </section>
   `,
   styleUrl: './clubs-management.component.scss',
@@ -295,13 +421,41 @@ export class ClubsManagementComponent implements OnInit {
   protected readonly cacLoading = signal(false);
   protected readonly cacError = signal('');
 
+  // Registering an imported club on its behalf — both Super Admin and
+  // Secretary can do this (ClubPolicy::registerOnBehalf).
+  protected readonly canRegisterOnBehalf = signal(false);
+  protected readonly registerDialogOpen = signal(false);
+  protected readonly registerTarget = signal<ClubResource | null>(null);
+  protected readonly registerSaving = signal(false);
+  protected readonly registerError = signal('');
+  protected readonly registerLogoFile = signal<File | null>(null);
+  protected readonly registerLogoError = signal('');
+  protected readonly registerLogoTouched = signal(false);
+
+  protected readonly registerForm = new FormGroup(
+    {
+      email: new FormControl('', {nonNullable: true, validators: [Validators.required, Validators.email]}),
+      phone: new FormControl('', {nonNullable: true, validators: [Validators.required, nigerianPhone()]}),
+      password: new FormControl('', {nonNullable: true, validators: [Validators.required, Validators.minLength(8)]}),
+      password_confirmation: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
+      club_address: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
+      club_state: new FormControl('', {nonNullable: true}),
+      chairman_name: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
+      chairman_phone: new FormControl('', {nonNullable: true, validators: [nigerianPhone()]}),
+    },
+    {validators: [passwordsMatch('password', 'password_confirmation')]},
+  );
+
   private page = 1;
 
   ngOnInit(): void {
     this.store
       .select(selectRole)
       .pipe(take(1))
-      .subscribe((role) => this.canChangeStatus.set(role === 'super_admin'));
+      .subscribe((role) => {
+        this.canChangeStatus.set(role === 'super_admin');
+        this.canRegisterOnBehalf.set(role === 'super_admin' || role === 'secretary');
+      });
 
     this.load();
   }
@@ -387,6 +541,92 @@ export class ClubsManagementComponent implements OnInit {
 
   protected isImage(dataUrl: string): boolean {
     return dataUrl.startsWith('data:image/');
+  }
+
+  protected openRegister(club: ClubResource): void {
+    this.registerTarget.set(club);
+    this.registerError.set('');
+    this.registerForm.reset({
+      email: '',
+      phone: '',
+      password: '',
+      password_confirmation: '',
+      club_address: '',
+      club_state: '',
+      chairman_name: '',
+      chairman_phone: '',
+    });
+    this.registerLogoFile.set(null);
+    this.registerLogoError.set('');
+    this.registerLogoTouched.set(false);
+    this.registerDialogOpen.set(true);
+  }
+
+  protected closeRegister(): void {
+    this.registerDialogOpen.set(false);
+    this.registerTarget.set(null);
+  }
+
+  protected selectRegisterLogo(event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
+    this.registerLogoTouched.set(true);
+
+    if (file && !LOGO_MIME_TYPES.includes(file.type)) {
+      this.registerLogoError.set('The logo must be a JPG, PNG or WebP image.');
+      this.registerLogoFile.set(null);
+
+      return;
+    }
+
+    this.registerLogoError.set('');
+    this.registerLogoFile.set(file);
+  }
+
+  protected submitRegister(): void {
+    const target = this.registerTarget();
+
+    if (this.registerForm.invalid || !target) {
+      this.registerForm.markAllAsTouched();
+
+      return;
+    }
+
+    if (!this.registerLogoFile()) {
+      this.registerLogoTouched.set(true);
+
+      return;
+    }
+
+    const {email, phone, password, password_confirmation, club_address, club_state, chairman_name, chairman_phone} =
+      this.registerForm.getRawValue();
+
+    this.registerSaving.set(true);
+    this.registerError.set('');
+
+    this.clubEndpoint
+      .registerExisting(target.id, {
+        email: email.trim(),
+        phone: normalizeNigerianPhone(phone.trim()),
+        password,
+        password_confirmation,
+        club_address: club_address.trim(),
+        club_state: club_state.trim() || undefined,
+        chairman_name: chairman_name.trim(),
+        chairman_phone: chairman_phone.trim() ? normalizeNigerianPhone(chairman_phone.trim()) : undefined,
+        logo: this.registerLogoFile()!,
+      })
+      .subscribe({
+        next: (updated) => {
+          this.clubs.update((clubs) => clubs.map((item) => (item.id === updated.id ? {...item, ...updated} : item)));
+          this.registerSaving.set(false);
+          this.closeRegister();
+          this.notify('success', `${updated.name} registered.`);
+        },
+        error: (err) => {
+          this.registerSaving.set(false);
+          this.registerError.set(err.error?.message ?? 'That club could not be registered.');
+        },
+      });
   }
 
   @HostListener('document:keydown.escape')

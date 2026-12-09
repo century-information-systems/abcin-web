@@ -104,6 +104,9 @@ export interface ClubResource {
   // CR-9 — a club that was already in the DB before self-registration
   // existed never owes the ₦60,000 registration fee, only the renewal.
   is_existing: boolean;
+  // An imported club with no login yet — Clubs Management offers
+  // "Register" instead of the usual View/Suspend actions.
+  is_claimed: boolean;
   // CR-8 — unpaid registration OR a lapsed renewal; Super Admin is exempt
   // from the access gate this drives regardless of this flag.
   in_good_standing: boolean;
@@ -217,4 +220,19 @@ export interface UpdateClubDto {
   // Kobo; 0 turns dues off for this club's players.
   dues_amount_kobo?: number;
   dues_cadence?: DuesCadence;
+}
+
+/** Field names match RegisterExistingClubRequest — an admin registering an imported club on its behalf. */
+export interface RegisterExistingClubDto {
+  email: string;
+  phone: string;
+  password: string;
+  password_confirmation: string;
+  club_address: string;
+  club_state?: string;
+  logo: File;
+  cac_document?: File | null;
+  chairman_name: string;
+  chairman_phone?: string;
+  chairman_address?: string;
 }

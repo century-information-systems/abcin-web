@@ -10,15 +10,18 @@ import {
   ClubStats,
   ImportReport,
   ListClubsParams,
+  RegisterExistingClubDto,
   SaveClubMemberDto,
   SaveClubOfficialDto,
   UpdateClubDto,
 } from '../models/club.model';
 
 /**
- * M3 club endpoints on abcin-api. Registering a club is not here: it goes
- * through POST /auth/register (type=club) so the account and the club are
- * created in one multipart request — see AuthEndpoint.register().
+ * M3 club endpoints on abcin-api. Registering a brand-new club isn't here:
+ * it goes through POST /auth/register (type=club) so the account and the
+ * club are created in one multipart request — see AuthEndpoint.register().
+ * registerExisting() below is the different case: an admin filling in an
+ * imported club's details on its behalf.
  */
 @Injectable({providedIn: 'root'})
 export class ClubEndpoint {
@@ -105,6 +108,30 @@ export class ClubEndpoint {
   suspend(id: number): Observable<ClubResource> {
     return this.http
       .post<ApiEnvelope<ClubResource>>(`${this.baseUrl}/${id}/suspend`, {})
+      .pipe(map((res) => res.data!));
+  }
+
+  /** POST /clubs/{club}/register-existing — an admin registers an imported club on its behalf. */
+  registerExisting(id: number, dto: RegisterExistingClubDto): Observable<ClubResource> {
+    const form = new FormData();
+
+    for (const [key, value] of Object.entries(dto)) {
+      if (key === 'logo' || key === 'cac_document') {
+        const file = value as File | null | undefined;
+        if (file) {
+          form.append(key, file, file.name);
+        }
+
+        continue;
+      }
+
+      if (value !== undefined && value !== null && value !== '') {
+        form.append(key, String(value));
+      }
+    }
+
+    return this.http
+      .post<ApiEnvelope<ClubResource>>(`${this.baseUrl}/${id}/register-existing`, form)
       .pipe(map((res) => res.data!));
   }
 
