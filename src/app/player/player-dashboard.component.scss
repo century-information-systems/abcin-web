@@ -1,4 +1,5 @@
 @use '../shared/dashboard-shell';
+@use '../shared/dashboard-shell-floating';
 
 // A rejected request's reason, shown under its pill in "My clubs" — the
 // one thing this table needs that the club roster table doesn't.

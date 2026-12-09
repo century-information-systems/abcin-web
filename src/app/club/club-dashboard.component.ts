@@ -38,22 +38,29 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
   standalone: true,
   imports: [...NAV_IMPORTS, ...FORM_IMPORTS, ...FORMAT_IMPORTS],
   template: `
-    <header class="topbar">
-      <a class="topbar__brand" routerLink="/" aria-label="ABCIN home">
-        <img src="images/abcin-logo.png" alt="" width="36" height="36" />
-        <span class="topbar__marks">
-          <strong>ABCIN</strong>
-          <em>Club portal</em>
-        </span>
-      </a>
+    <div class="floating-shell">
+      <aside class="floating-shell__sidebar">
+        <a class="floating-shell__brand" routerLink="/" aria-label="ABCIN home">
+          <img src="images/abcin-logo.png" alt="" width="32" height="32" />
+          <span>
+            <strong>ABCIN</strong>
+            <em>Club portal</em>
+          </span>
+        </a>
 
-      <div class="topbar__account">
-        <span class="topbar__who">{{ club()?.name ?? 'Your club' }}</span>
-        <button type="button" class="topbar__signout" (click)="logout()">Log out</button>
-      </div>
-    </header>
+        <nav class="floating-shell__nav" aria-label="Dashboard sections">
+          <a class="floating-shell__link" href="#overview">Overview</a>
+          <a class="floating-shell__link" href="#members">Members</a>
+          <a class="floating-shell__link" href="#excos">Club Excos</a>
+        </nav>
 
-    <section class="dash">
+        <div class="floating-shell__account">
+          <span class="floating-shell__who">{{ club()?.name ?? 'Your club' }}</span>
+          <button type="button" class="floating-shell__signout" (click)="logout()">Log out</button>
+        </div>
+      </aside>
+
+      <section class="dash floating-shell__content" id="overview">
       @if (loadError()) {
         <section class="card card--error" role="alert">
           <h2>This dashboard could not load</h2>
@@ -235,7 +242,7 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
         </section>
       }
 
-      <section class="card">
+      <section class="card" id="members">
         <div class="card__head">
           <h2>
             Club members
@@ -322,7 +329,7 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
         </div>
       </section>
 
-      <section class="card">
+      <section class="card" id="excos">
         <div class="card__head">
           <h2>
             Club Excos
@@ -389,7 +396,8 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
           </table>
         </div>
       </section>
-    </section>
+      </section>
+    </div>
 
     @if (dialogOpen()) {
       <div class="modal">

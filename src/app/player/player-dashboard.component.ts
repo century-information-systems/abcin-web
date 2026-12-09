@@ -30,22 +30,31 @@ import {selectUser} from '../store/auth/auth.reducer';
   standalone: true,
   imports: [...NAV_IMPORTS, ...FORM_IMPORTS, ...FORMAT_IMPORTS],
   template: `
-    <header class="topbar">
-      <a class="topbar__brand" routerLink="/" aria-label="ABCIN home">
-        <img src="images/abcin-logo.png" alt="" width="36" height="36" />
-        <span class="topbar__marks">
-          <strong>ABCIN</strong>
-          <em>Player portal</em>
-        </span>
-      </a>
+    <div class="floating-shell">
+      <aside class="floating-shell__sidebar">
+        <a class="floating-shell__brand" routerLink="/" aria-label="ABCIN home">
+          <img src="images/abcin-logo.png" alt="" width="32" height="32" />
+          <span>
+            <strong>ABCIN</strong>
+            <em>Player portal</em>
+          </span>
+        </a>
 
-      <div class="topbar__account">
-        <span class="topbar__who">{{ player()?.name ?? 'Your account' }}</span>
-        <button type="button" class="topbar__signout" (click)="logout()">Log out</button>
-      </div>
-    </header>
+        <nav class="floating-shell__nav" aria-label="Dashboard sections">
+          <a class="floating-shell__link" href="#overview">Overview</a>
+          <a class="floating-shell__link" href="#clubs">My clubs</a>
+          @if (payableMemberships().length > 0) {
+            <a class="floating-shell__link" href="#dues">Dues</a>
+          }
+        </nav>
 
-    <section class="dash">
+        <div class="floating-shell__account">
+          <span class="floating-shell__who">{{ player()?.name ?? 'Your account' }}</span>
+          <button type="button" class="floating-shell__signout" (click)="logout()">Log out</button>
+        </div>
+      </aside>
+
+      <section class="dash floating-shell__content" id="overview">
       @if (loadError()) {
         <section class="card card--error" role="alert">
           <h2>This dashboard could not load</h2>
@@ -157,7 +166,7 @@ import {selectUser} from '../store/auth/auth.reducer';
         </article>
       </div>
 
-      <section class="card">
+      <section class="card" id="clubs">
         <div class="card__head">
           <h2>
             My clubs
@@ -211,7 +220,7 @@ import {selectUser} from '../store/auth/auth.reducer';
       </section>
 
       @if (payableMemberships().length > 0) {
-        <section class="card">
+        <section class="card" id="dues">
           <div class="card__head">
             <h2>Dues</h2>
           </div>
@@ -243,7 +252,8 @@ import {selectUser} from '../store/auth/auth.reducer';
           </div>
         </section>
       }
-    </section>
+      </section>
+    </div>
 
     @if (profileDialogOpen()) {
       <div class="modal">
