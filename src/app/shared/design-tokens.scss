@@ -10,6 +10,10 @@
   --abcin-brand: #16a34a; // Secondary / brand green — primary actions, active nav, success
   --abcin-white: #ffffff;
   --abcin-panel: #f9fafb; // Light panel background
+  // Pale green ground derived from the brand: the landing page's editorial
+  // bands (stories, upcoming tournaments) sit on it so their white cards read
+  // as paper rather than floating in the page.
+  --abcin-panel-tint: #eef5f0;
 
   // Status colors (pill badges: Active/Approved/Verified/Completed,
   // Pending, Rejected/Live)

@@ -1,6 +1,10 @@
 .live-scores {
   padding: 72px 5vw 80px;
-  background: var(--abcin-bg-light);
+  // A green wash off the top edge so the navy band is lit like the hero rather
+  // than a flat slab between two pale sections.
+  background:
+    radial-gradient(110% 95% at 50% -12%, rgb(22 163 74 / 16%), transparent 58%),
+    var(--abcin-bg-light);
   color: var(--abcin-white);
 }
 
