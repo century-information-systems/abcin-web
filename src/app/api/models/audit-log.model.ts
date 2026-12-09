@@ -19,6 +19,10 @@ export type AuditAction =
   | 'bracket.corrected'
   | 'bracket.seeded'
   | 'bracket.reseeded'
+  | 'player.registered'
+  | 'player.updated'
+  | 'player.club_selected'
+  | 'player.category_updated'
   | 'settings.updated';
 
 /** The table a row points at — the API's subject_type. */
@@ -83,6 +87,10 @@ export const AUDIT_ACTIONS: {value: AuditAction; label: string}[] = [
   {value: 'bracket.corrected', label: 'Match result corrected'},
   {value: 'bracket.seeded', label: 'Knockout seeded'},
   {value: 'bracket.reseeded', label: 'Draw re-drawn'},
+  {value: 'player.registered', label: 'Player registered'},
+  {value: 'player.updated', label: 'Player registration updated'},
+  {value: 'player.club_selected', label: 'Player clubs changed'},
+  {value: 'player.category_updated', label: 'Player category changed'},
   {value: 'settings.updated', label: 'Settings updated'},
 ];
 

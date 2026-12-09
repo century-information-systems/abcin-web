@@ -32,6 +32,11 @@ export const ADMIN_ROUTES: Routes = [
         data: {title: 'Coordinators & Zonal Reps'},
       },
       {
+        path: 'players',
+        loadComponent: () => import('./players/players').then((m) => m.PlayersComponent),
+        data: {title: 'Players Management'},
+      },
+      {
         path: 'payments',
         loadComponent: () =>
           import('../shared/payments-ledger/payments-ledger.component').then(

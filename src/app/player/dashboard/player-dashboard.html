@@ -1,0 +1,208 @@
+<header class="topbar">
+  <a class="topbar__brand" routerLink="/" aria-label="ABCIN home">
+    <img src="images/abcin-logo.png" alt="" width="36" height="36" />
+    <span class="topbar__marks">
+      <strong>ABCIN</strong>
+      <em>Player portal</em>
+    </span>
+  </a>
+
+  <div class="topbar__account">
+    <app-notifications-bell />
+    <a class="topbar__link" routerLink="/player/register" data-action="edit-registration">Registration</a>
+    <button type="button" class="topbar__signout" (click)="logout()">Log out</button>
+  </div>
+</header>
+
+<section class="dash">
+  @if (error()) {
+    <section class="card card--error" role="alert">
+      <h2>This dashboard could not load</h2>
+      <p>{{ error() }}</p>
+    </section>
+  }
+
+  @if (loading()) {
+    <p class="muted">Loading your dashboard…</p>
+  } @else if (!player()) {
+    <section class="empty" data-empty-state>
+      <h1>Finish your registration</h1>
+      <p>
+        Your account is active, but your player profile is not on file yet. The six-step registration
+        takes a couple of minutes and puts you in front of your club for approval.
+      </p>
+      <a class="btn btn--primary" routerLink="/player/register" data-action="start-registration">
+        Start player registration
+      </a>
+    </section>
+  } @else if (player(); as player) {
+    <section class="hero" data-profile>
+      <div class="hero__who">
+        <span class="avatar" aria-hidden="true">{{ player.name.charAt(0) }}</span>
+        <div>
+          <p class="eyebrow">Player dashboard</p>
+          <h1>{{ player.name }}</h1>
+          <div class="hero__meta">
+            <span class="tag">{{ player.player_code ?? 'No player ID yet' }}</span>
+            <span class="pill" [attr.data-status]="player.status">{{ player.status }}</span>
+            @if (player.category) {
+              <span class="pill pill--soft">{{ player.category }}</span>
+            }
+          </div>
+        </div>
+      </div>
+
+      <dl class="facts">
+        <div>
+          <dt>Gender</dt>
+          <dd class="cap">{{ player.gender ?? '—' }}</dd>
+        </div>
+        <div>
+          <dt>Age</dt>
+          <dd>{{ age() ?? '—' }}</dd>
+        </div>
+        <div>
+          <dt>NIN</dt>
+          <dd class="mono">{{ maskNin(player.nin) }}</dd>
+        </div>
+        <div>
+          <dt>On file since</dt>
+          <dd>{{ player.registered_at ?? '—' }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <div class="stats">
+      <article class="stat" data-tile="matches">
+        <span class="stat__label">Matches</span>
+        <strong>{{ stats().matches }}</strong>
+        <em class="stat__note">{{ stats().losses }} lost</em>
+      </article>
+
+      <article class="stat" data-tile="wins">
+        <span class="stat__label">Wins</span>
+        <strong>{{ stats().wins }}</strong>
+        <em class="stat__note">{{ winRate() }}% win rate</em>
+      </article>
+
+      <article class="stat" data-tile="rank">
+        <span class="stat__label">Rank</span>
+        @if (bestRank(); as board) {
+          <strong [attr.data-rank]="board.rank">{{ ordinal(board.rank ?? 0) }}</strong>
+          <em class="stat__note">{{ board.category_name }}</em>
+        } @else {
+          <strong data-rank="none">Unranked</strong>
+          <em class="stat__note">No board row yet</em>
+        }
+      </article>
+
+      <article class="stat" data-tile="points">
+        <span class="stat__label">Points</span>
+        @if (bestRank(); as board) {
+          <strong data-points>{{ board.points }}</strong>
+          <em class="stat__note">{{ board.category_name }}</em>
+        } @else {
+          <strong data-points>—</strong>
+          <em class="stat__note">Added when you first appear on a board</em>
+        }
+      </article>
+    </div>
+
+    <div class="columns">
+      <section class="card">
+        <div class="card__head">
+          <h2>Club affiliations</h2>
+          <a class="card__link" routerLink="/player/register">Change clubs</a>
+        </div>
+
+        @if (primary(); as membership) {
+          <article class="affiliation" data-affiliation="primary">
+            <div>
+              <p class="affiliation__type">Primary</p>
+              <strong>{{ membership.club_name }}</strong>
+              <p class="muted">Where your record is kept.</p>
+            </div>
+            <span class="pill" [attr.data-status]="membership.status">{{ membership.status }}</span>
+          </article>
+        } @else {
+          <p class="muted">No primary club on file.</p>
+        }
+
+        @if (secondary(); as membership) {
+          <article class="affiliation" data-affiliation="secondary">
+            <div>
+              <p class="affiliation__type">Secondary</p>
+              <strong>{{ membership.club_name }}</strong>
+              <p class="muted">Only used when you compete for them.</p>
+            </div>
+            <span class="pill" [attr.data-status]="membership.status">{{ membership.status }}</span>
+          </article>
+        } @else {
+          <article class="affiliation affiliation--empty" data-affiliation="none">
+            <div>
+              <p class="affiliation__type">Secondary</p>
+              <strong>No second club</strong>
+              <p class="muted">You can add one from the registration screen.</p>
+            </div>
+          </article>
+        }
+
+        <p class="footnote">
+          Pending means the club has not approved the membership yet. ABCIN reviews both before the
+          player record goes live.
+        </p>
+      </section>
+
+      <section class="card">
+        <div class="card__head">
+          <h2>Rankings</h2>
+          <a class="card__link" routerLink="/ranking">Full boards</a>
+        </div>
+
+        <ul class="boards">
+          @for (row of rankings(); track row.category_id) {
+            <li class="boards__row">
+              <span>{{ row.category_name }}</span>
+              @if (row.rank !== null) {
+                <strong>{{ ordinal(row.rank) }} · {{ row.points }} pts</strong>
+              } @else {
+                <em class="muted">Unranked</em>
+              }
+            </li>
+          } @empty {
+            <li class="muted">No ranking boards are published yet.</li>
+          }
+        </ul>
+
+        @if (player.preferred_events.length > 0) {
+          <div class="preferred">
+            <p class="affiliation__type">Events you asked for</p>
+            <div class="chips">
+              @for (event of player.preferred_events; track event) {
+                <span class="chip">{{ event }}</span>
+              }
+            </div>
+          </div>
+        }
+      </section>
+
+      <section class="card">
+        <div class="card__head">
+          <h2>Upcoming events</h2>
+          <a class="card__link" routerLink="/tournaments">All events</a>
+        </div>
+
+        <ul class="events">
+          @for (event of events(); track event.id) {
+            <li>
+              <a [routerLink]="['/tournaments', event.slug]">{{ event.name }}</a>
+              <span class="muted">{{ event.location }} · {{ event.start_date }}</span>
+            </li>
+          } @empty {
+            <li class="muted">No published events yet.</li>
+          }
+        </ul>
+      </section>
+    </div>
+  }
+</section>

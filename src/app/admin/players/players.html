@@ -1,0 +1,197 @@
+<section class="page">
+  <header class="page__head">
+    <div>
+      <p class="eyebrow">Administration</p>
+      <h1>Players</h1>
+      <p class="lede">
+        Every registered player with their clubs, category and status. The drawer is the same record
+        the player sees on their own dashboard.
+      </p>
+    </div>
+    <div class="page__actions">
+      <span class="count" data-total>{{ meta().total }} players</span>
+    </div>
+  </header>
+
+  <form class="toolbar" (submit)="$event.preventDefault(); apply()">
+    <input
+      type="search"
+      aria-label="Search players"
+      placeholder="Name, email or player ID"
+      [value]="search()"
+      (input)="search.set($any($event.target).value)"
+    />
+    <select aria-label="Filter by status" [value]="status()" (change)="status.set($any($event.target).value)">
+      <option value="">All statuses</option>
+      @for (option of statuses; track option.value) {
+        <option [value]="option.value">{{ option.label }}</option>
+      }
+    </select>
+    <select
+      aria-label="Filter by category"
+      [value]="category()"
+      (change)="category.set($any($event.target).value)"
+    >
+      <option value="">All categories</option>
+      @for (option of categories; track option.value) {
+        <option [value]="option.value">{{ option.label }}</option>
+      }
+    </select>
+    <select
+      aria-label="Filter by club"
+      [value]="clubId() ?? ''"
+      (change)="clubId.set($any($event.target).value ? +$any($event.target).value : null)"
+    >
+      <option value="">All clubs</option>
+      @for (club of clubs(); track club.id) {
+        <option [value]="club.id">{{ club.name }}</option>
+      }
+    </select>
+    <button type="submit" class="btn btn--primary">Apply filters</button>
+    <button type="button" class="btn" (click)="reset()">Reset</button>
+  </form>
+
+  @if (loading()) {
+    <p class="muted">Loading players…</p>
+  } @else {
+    <div class="table-wrap">
+      <table class="players">
+        <thead>
+          <tr>
+            <th scope="col">Player</th>
+            <th scope="col">Player ID</th>
+            <th scope="col">Primary club</th>
+            <th scope="col">Secondary</th>
+            <th scope="col">Category</th>
+            <th scope="col">Status</th>
+            <th scope="col" class="right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (player of rows(); track player.id) {
+            <tr [attr.data-player]="player.id">
+              <td>
+                <span class="avatar" aria-hidden="true">{{ player.name.charAt(0) }}</span>
+                <span class="who">
+                  <strong>{{ player.name }}</strong>
+                  <em>{{ player.email ?? '—' }}</em>
+                </span>
+              </td>
+              <td class="mono">{{ player.player_code ?? '—' }}</td>
+              <td>{{ primaryClub(player) }}</td>
+              <td>{{ secondaryClub(player) }}</td>
+              <td class="cap">{{ player.category ?? '—' }}</td>
+              <td>
+                <span class="pill" [attr.data-status]="player.status">{{ player.status }}</span>
+              </td>
+              <td class="right">
+                <button type="button" class="ghost" [attr.data-action]="'view-' + player.id" (click)="view(player)">
+                  View
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7" class="empty">No player matches those filters.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="pager">
+      <span>Page {{ meta().current_page }} of {{ meta().last_page }}</span>
+      <div class="pager__actions">
+        <button type="button" class="btn" [disabled]="meta().current_page <= 1 || loading()" (click)="go(meta().current_page - 1)">
+          Previous
+        </button>
+        <button
+          type="button"
+          class="btn"
+          [disabled]="meta().current_page >= meta().last_page || loading()"
+          (click)="go(meta().current_page + 1)"
+        >
+          Next
+        </button>
+      </div>
+    </footer>
+  }
+</section>
+
+@if (selected(); as player) {
+  <div class="drawer" data-player-detail>
+    <button type="button" class="drawer__scrim" aria-label="Close player" (click)="close()"></button>
+
+    <aside class="drawer__panel" role="dialog" aria-modal="true" aria-labelledby="player-detail-title">
+      <header class="drawer__head">
+        <div>
+          <p class="eyebrow">Player record</p>
+          <h2 id="player-detail-title">{{ player.name }}</h2>
+          <div class="drawer__meta">
+            <span class="tag">{{ player.player_code ?? 'No ID' }}</span>
+            <span class="pill" [attr.data-status]="player.status">{{ player.status }}</span>
+          </div>
+        </div>
+        <button type="button" class="drawer__close" aria-label="Close" (click)="close()">×</button>
+      </header>
+
+      <dl class="detail">
+        <div>
+          <dt>Email</dt>
+          <dd>{{ player.email ?? '—' }}</dd>
+        </div>
+        <div>
+          <dt>Phone</dt>
+          <dd>{{ player.phone ?? '—' }}</dd>
+        </div>
+        <div>
+          <dt>Gender</dt>
+          <dd class="cap">{{ player.gender ?? '—' }}</dd>
+        </div>
+        <div>
+          <dt>Age</dt>
+          <dd>{{ ageOf(player.date_of_birth) ?? '—' }}</dd>
+        </div>
+        <div>
+          <dt>NIN</dt>
+          <dd class="mono">{{ maskNin(player.nin) }}</dd>
+        </div>
+        <div>
+          <dt>Category</dt>
+          <dd class="cap">{{ player.category ?? '—' }}</dd>
+        </div>
+      </dl>
+
+      <h3 class="subtitle">Club memberships</h3>
+      <ul class="memberships">
+        @for (membership of player.memberships; track membership.id) {
+          <li [attr.data-membership]="membership.type">
+            <div>
+              <strong>{{ membership.club_name }}</strong>
+              <em class="cap">{{ membership.type }}</em>
+            </div>
+            <span class="pill" [attr.data-status]="membership.status">{{ membership.status }}</span>
+          </li>
+        } @empty {
+          <li class="muted">No club memberships on file.</li>
+        }
+      </ul>
+
+      <h3 class="subtitle">Rankings</h3>
+      <ul class="memberships">
+        @for (row of selectedRanking(); track row.category_id) {
+          <li [attr.data-board]="row.category_id">
+            <div>
+              <strong>{{ row.category_name }}</strong>
+            </div>
+            @if (row.rank !== null) {
+              <span class="ranked">{{ ordinal(row.rank) }} · {{ row.points }} pts</span>
+            } @else {
+              <span class="muted">Unranked</span>
+            }
+          </li>
+        }
+      </ul>
+    </aside>
+  </div>
+}

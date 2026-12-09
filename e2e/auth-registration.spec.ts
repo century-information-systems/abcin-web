@@ -42,7 +42,13 @@ test.describe('Player registration happy path', () => {
     await page.click('button:has-text("Sign in")');
 
     await page.waitForURL(/\/player/);
-    await expect(page.locator('h1')).toHaveText('Player Portal');
+    // M4: the account exists but no player profile has been submitted yet, so
+    // the portal opens on the registration call to action rather than a
+    // dashboard full of dashes.
+    await expect(page.locator('[data-empty-state] h1')).toHaveText('Finish your registration', {
+      timeout: 30_000,
+    });
+    await expect(page.locator('[data-action="start-registration"]')).toBeVisible();
     await page.screenshot({path: 'e2e/screenshots/07-player-dashboard.png', fullPage: true});
   });
 });

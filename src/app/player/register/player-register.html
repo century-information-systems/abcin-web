@@ -1,0 +1,323 @@
+<header class="topbar">
+  <a class="topbar__brand" routerLink="/" aria-label="ABCIN home">
+    <img src="images/abcin-logo.png" alt="" width="36" height="36" />
+    <span class="topbar__marks">
+      <strong>ABCIN</strong>
+      <em>Player portal</em>
+    </span>
+  </a>
+
+  <div class="topbar__account">
+    <app-notifications-bell />
+    <a class="topbar__link" routerLink="/player">Dashboard</a>
+    <button type="button" class="topbar__signout" (click)="logout()">Log out</button>
+  </div>
+</header>
+
+<section class="wizard">
+  <header class="wizard__head">
+    <p class="eyebrow">{{ player() ? 'Update registration' : 'Register' }}</p>
+    <h1>{{ player() ? 'Your player registration' : 'Become an ABCIN player' }}</h1>
+    <p class="lede">
+      Six short steps. Your account is already active — this is the player profile the clubs and
+      the secretariat review.
+    </p>
+  </header>
+
+  <div class="wizard__body">
+    <nav class="steps" aria-label="Registration steps">
+      @for (item of steps; track item.key; let index = $index) {
+        <button
+          type="button"
+          class="steps__item"
+          [class.is-active]="step() === item.key"
+          [class.is-done]="index < stepIndex()"
+          [attr.data-step]="item.key"
+          (click)="goTo(index)"
+          [disabled]="index > stepIndex()"
+        >
+          <span class="steps__number">{{ index + 1 }}</span>
+          <span class="steps__label">{{ item.label }}</span>
+        </button>
+      }
+    </nav>
+
+    <div class="panel">
+      @if (loading()) {
+        <p class="muted">Loading your details…</p>
+      } @else {
+        <header class="panel__head">
+          <span class="panel__count">Step {{ stepIndex() + 1 }} of {{ steps.length }}</span>
+          <h2>{{ steps[stepIndex()].label }}</h2>
+          <p>{{ steps[stepIndex()].hint }}</p>
+        </header>
+
+        <form [formGroup]="form" (ngSubmit)="$event.preventDefault()">
+          <!-- 1. Personal info -->
+          @if (step() === 'info') {
+            <div class="grid">
+              <label class="field">
+                <span>Full name</span>
+                <input type="text" formControlName="name" data-input="name" placeholder="e.g. Chidi Okafor" />
+                @if (invalid('name')) {
+                  <em class="err">Your full name is required.</em>
+                }
+              </label>
+
+              <label class="field">
+                <span>Email</span>
+                <input type="email" formControlName="email" data-input="email" />
+                @if (invalid('email')) {
+                  <em class="err">A valid email is required.</em>
+                }
+              </label>
+
+              <label class="field">
+                <span>Phone</span>
+                <input type="tel" formControlName="phone" data-input="phone" placeholder="+234…" />
+                @if (invalid('phone')) {
+                  <em class="err">A phone number is required.</em>
+                }
+              </label>
+
+              <label class="field">
+                <span>Gender</span>
+                <select formControlName="gender" data-input="gender">
+                  <option value="">Select…</option>
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                </select>
+                @if (invalid('gender')) {
+                  <em class="err">Gender is required.</em>
+                }
+              </label>
+
+              <label class="field">
+                <span>Date of birth</span>
+                <input type="date" formControlName="date_of_birth" data-input="date_of_birth" />
+                @if (invalid('date_of_birth')) {
+                  <em class="err">A date of birth is required.</em>
+                }
+              </label>
+
+              <label class="field">
+                <span>NIN (11 digits)</span>
+                <input
+                  type="text"
+                  formControlName="nin"
+                  data-input="nin"
+                  inputmode="numeric"
+                  maxlength="11"
+                  placeholder="e.g. 10234567890"
+                />
+                @if (invalid('nin')) {
+                  <em class="err">The NIN must be exactly 11 digits.</em>
+                }
+                <small class="hint">Used for identity verification. Shown masked everywhere afterwards.</small>
+              </label>
+            </div>
+          }
+
+          <!-- 2. Club selection (the dual-club step) -->
+          @if (step() === 'clubs') {
+            <aside class="explainer" data-dual-club-explainer>
+              <h3>Dual club membership</h3>
+              <p>{{ explainer }}</p>
+            </aside>
+
+            <div class="grid">
+              <label class="field">
+                <span>Primary club</span>
+                <select formControlName="primary_club_id" data-input="primary_club_id">
+                  <option [ngValue]="null">Select a club…</option>
+                  @for (club of clubs(); track club.id) {
+                    <option [ngValue]="club.id">{{ club.name }}</option>
+                  }
+                </select>
+                @if (invalid('primary_club_id')) {
+                  <em class="err">A primary club is required.</em>
+                }
+                <small class="hint">Where your record is kept and where ABCIN sends your approvals.</small>
+              </label>
+
+              <label class="field">
+                <span>Secondary club (optional)</span>
+                <select formControlName="secondary_club_id" data-input="secondary_club_id">
+                  <option [ngValue]="null">No second club</option>
+                  @for (club of clubs(); track club.id) {
+                    <option [ngValue]="club.id">{{ club.name }}</option>
+                  }
+                </select>
+                <small class="hint">Only if you compete for a second club. The primary club stays your home club.</small>
+              </label>
+            </div>
+
+            @if (sameClub()) {
+              <p class="err err--block" role="alert" data-dual-club-error>
+                The secondary club must be different from your primary club.
+              </p>
+            }
+
+            @if (clubs().length === 0) {
+              <p class="muted">
+                No club is open for membership yet. Ask your club to register first — you can come back
+                to this step afterwards.
+              </p>
+            }
+          }
+
+          <!-- 3. Category -->
+          @if (step() === 'category') {
+            <fieldset class="choices">
+              <legend>Competitive category</legend>
+              @for (option of categories; track option.value) {
+                <label class="choice" [class.is-active]="form.controls.category.value === option.value">
+                  <input type="radio" formControlName="category" [value]="option.value" [attr.data-input]="option.value" />
+                  <span>
+                    <strong>{{ option.label }}</strong>
+                    <em>{{
+                      option.value === 'active'
+                        ? 'Open age group — the main singles and doubles draws.'
+                        : option.value === 'veteran'
+                          ? 'Masters draws for players 35 and over.'
+                          : 'Under-19 draws and the junior circuit.'
+                    }}</em>
+                  </span>
+                </label>
+              }
+            </fieldset>
+          }
+
+          <!-- 4. Events -->
+          @if (step() === 'events') {
+            <p class="muted">
+              Pick the draws you want to be entered for. You can change this at any event, so these are
+              preferences rather than entries.
+            </p>
+            <div class="chips">
+              @for (event of eventOptions(); track event) {
+                <button
+                  type="button"
+                  class="chip"
+                  [class.is-active]="isEventPicked(event)"
+                  [attr.data-event]="event"
+                  (click)="toggleEvent(event)"
+                >
+                  {{ event }}
+                </button>
+              }
+            </div>
+            @if (eventOptions().length === 0) {
+              <p class="muted">No events are open for registration right now.</p>
+            }
+          }
+
+          <!-- 5. Additional -->
+          @if (step() === 'extra') {
+            <div class="grid">
+              <label class="field">
+                <span>Emergency contact</span>
+                <input type="tel" formControlName="emergency_contact" data-input="emergency_contact" placeholder="+234…" />
+                <small class="hint">Someone we can call at a tournament if we need to.</small>
+              </label>
+
+              <label class="field field--wide">
+                <span>Medical notes (optional)</span>
+                <textarea
+                  rows="3"
+                  formControlName="medical_notes"
+                  data-input="medical_notes"
+                  placeholder="Allergies, injuries, anything a tournament doctor should know"
+                ></textarea>
+                <small class="hint">Shared with the tournament medical team only.</small>
+              </label>
+            </div>
+          }
+
+          <!-- 6. Review -->
+          @if (step() === 'review') {
+            <dl class="review">
+              <div>
+                <dt>Name</dt>
+                <dd>{{ form.controls.name.value }}</dd>
+              </div>
+              <div>
+                <dt>Email</dt>
+                <dd>{{ form.controls.email.value }}</dd>
+              </div>
+              <div>
+                <dt>Phone</dt>
+                <dd>{{ form.controls.phone.value }}</dd>
+              </div>
+              <div>
+                <dt>Gender</dt>
+                <dd class="cap">{{ form.controls.gender.value || '—' }}</dd>
+              </div>
+              <div>
+                <dt>Date of birth</dt>
+                <dd>{{ form.controls.date_of_birth.value || '—' }}</dd>
+              </div>
+              <div>
+                <dt>NIN</dt>
+                <dd class="mono">••••••{{ form.controls.nin.value.slice(-4) }}</dd>
+              </div>
+              <div>
+                <dt>Primary club</dt>
+                <dd data-review-primary>{{ clubName(form.controls.primary_club_id.value) }}</dd>
+              </div>
+              <div>
+                <dt>Secondary club</dt>
+                <dd data-review-secondary>{{ clubName(form.controls.secondary_club_id.value) }}</dd>
+              </div>
+              <div>
+                <dt>Category</dt>
+                <dd class="cap">{{ form.controls.category.value || '—' }}</dd>
+              </div>
+              <div class="review__wide">
+                <dt>Events</dt>
+                <dd>
+                  @if (form.controls.preferred_events.value.length > 0) {
+                    {{ form.controls.preferred_events.value.join(', ') }}
+                  } @else {
+                    <span class="muted">None selected</span>
+                  }
+                </dd>
+              </div>
+            </dl>
+
+            <p class="muted">
+              Submitting sends both memberships to the clubs for approval. Until they approve, each
+              shows as Pending on your dashboard.
+            </p>
+
+            @if (submitError()) {
+              <p class="err err--block" role="alert" data-submit-error>{{ submitError() }}</p>
+            }
+          }
+        </form>
+
+        <footer class="panel__foot">
+          <button type="button" class="btn" [disabled]="stepIndex() === 0" data-action="back" (click)="back()">
+            Back
+          </button>
+
+          @if (step() === 'review') {
+            <button
+              type="button"
+              class="btn btn--primary"
+              [disabled]="saving() || !stepValid()"
+              data-action="submit"
+              (click)="submit()"
+            >
+              {{ saving() ? 'Submitting…' : player() ? 'Save changes' : 'Submit registration' }}
+            </button>
+          } @else {
+            <button type="button" class="btn btn--primary" data-action="next" (click)="continue()">
+              Continue
+            </button>
+          }
+        </footer>
+      }
+    </div>
+  </div>
+</section>

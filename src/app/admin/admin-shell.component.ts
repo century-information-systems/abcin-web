@@ -53,6 +53,7 @@ import {NotificationsBellComponent} from '../shared/notifications-bell/notificat
 export class AdminShellComponent {
   protected readonly links = [
     {path: '/admin/clubs', label: 'Clubs'},
+    {path: '/admin/players', label: 'Players'},
     {path: '/admin/coordinators', label: 'Coordinators'},
     {path: '/admin/payments', label: 'Payments'},
     {path: '/admin/reports', label: 'Reports'},
