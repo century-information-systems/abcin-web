@@ -33,6 +33,13 @@ export const PUBLIC_ROUTES: Routes = [
         path: 'clubs/:clubId',
         loadComponent: () => import('./clubs/club-details.component').then((m) => m.ClubDetailsComponent),
       },
+      // CR-13 — ABCIN leadership page (Exco, Past Chairmen, Board of Trustees).
+      {
+        path: 'leadership',
+        loadComponent: () =>
+          import('./leadership/leadership-page.component').then((m) => m.LeadershipPageComponent),
+        data: {title: 'ABCIN — Leadership'},
+      },
       // M2 stubs — the header links to these; each is replaced by its real
       // page as it lands.
       {

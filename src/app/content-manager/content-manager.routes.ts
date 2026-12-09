@@ -30,6 +30,11 @@ export const CONTENT_MANAGER_ROUTES: Routes = [
           import('./tournaments/tournaments.component').then((m) => m.TournamentsComponent),
         data: {title: 'Content Manager — Tournaments'},
       },
+      {
+        path: 'leaders',
+        loadComponent: () => import('./leaders/leaders-manager').then((m) => m.LeadersManager),
+        data: {title: 'Content Manager — Leadership'},
+      },
       // The same chart the public sees, opened in edit mode.
       {
         path: 'tournaments/:id/chart',

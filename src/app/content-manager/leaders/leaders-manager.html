@@ -1,0 +1,141 @@
+<div class="leaders-manager">
+  @if (view() === 'list') {
+    <header class="page-header">
+      <div>
+        <p class="page-header__eyebrow">Content Studio</p>
+        <h1>Leadership</h1>
+        <p class="page-header__subtitle">Exco, Past Chairmen and Board of Trustees for the public leadership page.</p>
+      </div>
+      <button type="button" class="btn-primary" (click)="startCreate()">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        Add Leader
+      </button>
+    </header>
+
+    <div class="filters" role="tablist" aria-label="Filter by group">
+      <button type="button" role="tab" [attr.aria-selected]="groupFilter() === ''" [class.active]="groupFilter() === ''" (click)="setGroupFilter('')">
+        All
+      </button>
+      @for (group of groups; track group.value) {
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="groupFilter() === group.value"
+          [class.active]="groupFilter() === group.value"
+          (click)="setGroupFilter(group.value)"
+        >
+          {{ group.label }}
+        </button>
+      }
+    </div>
+
+    @if (loading()) {
+      <div class="empty-state">
+        <p>Loading leaders…</p>
+      </div>
+    } @else if (leaders().length === 0) {
+      <div class="empty-state">
+        <p class="empty-state__title">No leaders here yet</p>
+        <button type="button" class="btn-secondary" (click)="startCreate()">Add Leader</button>
+      </div>
+    } @else {
+      <ul class="leader-list">
+        @for (leader of leaders(); track leader.id; let index = $index) {
+          <li class="leader-row">
+            @if (leader.photo_url) {
+              <img class="leader-row__photo" [src]="leader.photo_url" alt="" />
+            } @else {
+              <span class="leader-row__photo leader-row__photo--empty" aria-hidden="true">{{ leader.name[0] }}</span>
+            }
+
+            <div class="leader-row__main">
+              <p class="leader-row__title">{{ leader.name }}</p>
+              <p class="leader-row__meta">
+                <span class="status-pill" [class.status-pill--published]="leader.is_published">
+                  {{ leader.is_published ? 'published' : 'draft' }}
+                </span>
+                <span class="leader-row__group">{{ leader.position || groupLabel(leader.group) }}</span>
+              </p>
+            </div>
+
+            <div class="leader-row__actions">
+              @if (confirmingDeleteId() === leader.id) {
+                <span class="confirm-delete">
+                  Delete this leader?
+                  <button type="button" class="icon-button icon-button--danger" (click)="confirmRemove(leader)">Yes, delete</button>
+                  <button type="button" class="icon-button" (click)="cancelRemove()">Cancel</button>
+                </span>
+              } @else {
+                <button type="button" class="icon-button" [disabled]="index === 0" (click)="move(leader, -1)" title="Move up">↑</button>
+                <button type="button" class="icon-button" [disabled]="index === leaders().length - 1" (click)="move(leader, 1)" title="Move down">↓</button>
+                <button type="button" class="icon-button" (click)="startEdit(leader)" title="Edit">Edit</button>
+                <button type="button" class="icon-button" (click)="togglePublish(leader)" title="Toggle publish status">
+                  {{ leader.is_published ? 'Unpublish' : 'Publish' }}
+                </button>
+                <button type="button" class="icon-button icon-button--danger" (click)="askRemove(leader)" title="Delete">Delete</button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  } @else {
+    <header class="page-header page-header--editor">
+      <button type="button" class="back-link" (click)="cancelEdit()">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M12.5 15 7 10l5.5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Back to Leadership
+      </button>
+      <h1>{{ editingId() ? 'Edit Leader' : 'Add Leader' }}</h1>
+    </header>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="leader-form">
+      <div class="leader-form__row">
+        <label class="field field--grow">
+          Name <span class="required">*</span>
+          <input type="text" formControlName="name" placeholder="Full name" />
+        </label>
+
+        <label class="field">
+          Group <span class="required">*</span>
+          <select formControlName="group">
+            @for (group of groups; track group.value) {
+              <option [value]="group.value">{{ group.label }}</option>
+            }
+          </select>
+        </label>
+      </div>
+
+      <label class="field">
+        Position / title
+        <input type="text" formControlName="position" placeholder="e.g. Chairman, Secretary General" />
+      </label>
+
+      <div class="leader-form__row">
+        <label class="field">
+          Term start
+          <input type="date" formControlName="term_start" />
+        </label>
+
+        <label class="field">
+          Term end
+          <input type="date" formControlName="term_end" />
+        </label>
+      </div>
+
+      <label class="field">
+        Photo
+        <input type="file" accept="image/*" (change)="onPhotoSelected($event)" />
+      </label>
+
+      <label class="field">
+        Bio
+        <textarea formControlName="bio" rows="6" placeholder="A short biography…"></textarea>
+      </label>
+
+      <div class="form-actions">
+        <button type="button" class="btn-secondary" (click)="cancelEdit()">Cancel</button>
+        <button type="submit" class="btn-primary">Save Leader</button>
+      </div>
+    </form>
+  }
+</div>
