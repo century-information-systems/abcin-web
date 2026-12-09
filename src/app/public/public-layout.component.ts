@@ -224,6 +224,13 @@ import {NAV_IMPORTS} from '../shared/shared-imports';
           <strong>ABCIN</strong>
         </div>
 
+        <p class="footer__affiliations">
+          Affiliated with
+          @for (affiliation of affiliationShortNames; track affiliation; let last = $last) {
+            {{ affiliation }}{{ last ? '' : ', ' }}
+          }
+        </p>
+
         <nav class="footer__legal" aria-label="Legal">
           <a routerLink="/policies/terms">Terms &amp; conditions</a>
           <a routerLink="/policies/privacy">Privacy policy</a>
@@ -258,6 +265,9 @@ export class PublicLayoutComponent {
   });
 
   protected readonly year = new Date().getFullYear();
+
+  // CR-14 — mirrors LandingPageComponent.affiliations' short names.
+  protected readonly affiliationShortNames = ['BFN', 'BWF', 'Badminton Confederation of Africa'];
 
   // Footer columns per the M2 spec: Quick Links, Platforms, Conversations,
   // HQ Contact. TODO(M2): confirm labels against the client's content plan.

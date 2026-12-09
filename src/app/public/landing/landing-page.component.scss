@@ -136,6 +136,58 @@ h1 {
   }
 }
 
+/* Affiliations strip */
+.affiliations {
+  padding: 48px 5vw;
+  text-align: center;
+  background: var(--abcin-panel);
+}
+
+.affiliations h2 {
+  margin: 0 0 28px;
+  color: var(--abcin-bg-light);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.affiliations__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.affiliations__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--abcin-bg);
+}
+
+.affiliations__mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--abcin-white);
+  border: 1.5px solid #e5e7eb;
+  color: var(--abcin-brand);
+  font-size: 0.72rem;
+  font-weight: 900;
+}
+
+.affiliations__name {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
 /* Video highlights */
 .highlights {
   position: relative;

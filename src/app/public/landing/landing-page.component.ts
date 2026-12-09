@@ -69,6 +69,18 @@ import {TournamentsGridComponent} from './tournaments-grid.component';
 
     <app-tournaments-grid id="tournaments" [tournaments]="tournaments" />
 
+    <section class="affiliations" aria-labelledby="affiliations-title">
+      <h2 id="affiliations-title">Our Affiliations</h2>
+      <ul class="affiliations__list">
+        @for (affiliation of affiliations; track affiliation.name) {
+          <li class="affiliations__item">
+            <span class="affiliations__mark">{{ affiliation.short }}</span>
+            <span class="affiliations__name">{{ affiliation.name }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+
     <section class="highlights" aria-labelledby="highlights-title">
       <span class="highlights__badge">
         <img src="images/abcin-logo.png" alt="" width="56" height="56" />
@@ -193,6 +205,15 @@ export class LandingPageComponent implements OnInit, OnDestroy {
       ctaTone: 'muted',
       link: '/tournaments',
     },
+  ];
+
+  // CR-14 — static for now; swap `short` for real logos once the client
+  // supplies them (text wordmarks in the meantime, same as the featured
+  // tournaments strip's own placeholder posters above).
+  protected readonly affiliations: {short: string; name: string}[] = [
+    {short: 'BFN', name: 'Badminton Federation of Nigeria'},
+    {short: 'BWF', name: 'Badminton World Federation'},
+    {short: 'BCA', name: 'Badminton Confederation of Africa'},
   ];
 
   // Live match cards still stand in — the match centre arrives with M10's
