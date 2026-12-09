@@ -5,11 +5,13 @@ import {environment} from '../../../environments/environment';
 import {ApiEnvelope, PaginationMeta} from '../models/api-envelope.model';
 import {
   ClubMemberResource,
+  ClubOfficialResource,
   ClubResource,
   ClubStats,
   ImportReport,
   ListClubsParams,
   SaveClubMemberDto,
+  SaveClubOfficialDto,
   UpdateClubDto,
 } from '../models/club.model';
 
@@ -153,5 +155,69 @@ export class ClubEndpoint {
     return this.http
       .get<ApiEnvelope<string>>(`${this.baseUrl}/${clubId}/media/cac/base64`)
       .pipe(map((res) => res.data!));
+  }
+
+  /** GET /clubs/{club}/officials — CR-12, the club's own management view. */
+  officials(clubId: number): Observable<ClubOfficialResource[]> {
+    return this.http
+      .get<ApiEnvelope<ClubOfficialResource[]>>(`${this.baseUrl}/${clubId}/officials`)
+      .pipe(map((res) => res.data ?? []));
+  }
+
+  /** POST /clubs/{club}/officials */
+  addOfficial(clubId: number, dto: SaveClubOfficialDto): Observable<ClubOfficialResource> {
+    return this.http
+      .post<ApiEnvelope<ClubOfficialResource>>(`${this.baseUrl}/${clubId}/officials`, this.officialForm(dto))
+      .pipe(map((res) => res.data!));
+  }
+
+  /**
+   * PATCH /clubs/{club}/officials/{officialId}. Same POST + `_method=PATCH`
+   * workaround as update() above when a photo travels with the request.
+   */
+  updateOfficial(
+    clubId: number,
+    officialId: number,
+    dto: SaveClubOfficialDto,
+  ): Observable<ClubOfficialResource> {
+    if (!dto.photo) {
+      return this.http
+        .patch<ApiEnvelope<ClubOfficialResource>>(`${this.baseUrl}/${clubId}/officials/${officialId}`, dto)
+        .pipe(map((res) => res.data!));
+    }
+
+    const form = this.officialForm(dto);
+    form.append('_method', 'PATCH');
+
+    return this.http
+      .post<ApiEnvelope<ClubOfficialResource>>(`${this.baseUrl}/${clubId}/officials/${officialId}`, form)
+      .pipe(map((res) => res.data!));
+  }
+
+  /** DELETE /clubs/{club}/officials/{officialId} */
+  removeOfficial(clubId: number, officialId: number): Observable<void> {
+    return this.http
+      .delete<ApiEnvelope<null>>(`${this.baseUrl}/${clubId}/officials/${officialId}`)
+      .pipe(map(() => undefined));
+  }
+
+  private officialForm(dto: SaveClubOfficialDto): FormData {
+    const form = new FormData();
+
+    for (const [key, value] of Object.entries(dto)) {
+      if (key === 'photo') {
+        if (value) {
+          form.append('photo', value as File, (value as File).name);
+        }
+
+        continue;
+      }
+
+      if (value !== undefined && value !== null && value !== '') {
+        form.append(key, String(value));
+      }
+    }
+
+    return form;
   }
 }

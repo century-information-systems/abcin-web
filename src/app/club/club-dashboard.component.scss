@@ -91,6 +91,22 @@
   }
 }
 
+// .avatar is normally a span of initials; an exco photo reuses the same
+// circle but needs to crop to it rather than stretch.
+img.avatar {
+  object-fit: cover;
+}
+
+.checkbox-label {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 8px !important;
+
+  input {
+    width: auto;
+  }
+}
+
 .field-row {
   display: flex;
   gap: 1rem;

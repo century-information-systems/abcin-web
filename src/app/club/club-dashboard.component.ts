@@ -6,7 +6,16 @@ import {AuthEndpoint} from '../api/endpoints/auth.endpoint';
 import {ClubEndpoint} from '../api/endpoints/club.endpoint';
 import {PaymentEndpoint} from '../api/endpoints/payment.endpoint';
 import {TransferWindowEndpoint} from '../api/endpoints/transfer-window.endpoint';
-import {ClubMemberResource, ClubResource, ClubStats, DuesCadence, MemberCategory} from '../api/models/club.model';
+import {
+  ADDABLE_OFFICIAL_ROLES,
+  ClubMemberResource,
+  ClubOfficialResource,
+  ClubResource,
+  ClubStats,
+  DuesCadence,
+  MemberCategory,
+  OfficialRole,
+} from '../api/models/club.model';
 import {TransferWindowResource} from '../api/models/transfer-window.model';
 import {DATE_LONG} from '../shared/date-formats';
 import {downloadCsv} from '../shared/download-csv';
@@ -312,6 +321,74 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
           </table>
         </div>
       </section>
+
+      <section class="card">
+        <div class="card__head">
+          <h2>
+            Club Excos
+            <span class="count">{{ officials().length }}</span>
+          </h2>
+          <div class="card__head-actions">
+            <button type="button" class="btn btn--primary btn--sm" [disabled]="readOnly()" (click)="openAddOfficial()">
+              Add exco
+            </button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="members">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Role</th>
+                <th>Title</th>
+                <th>Public</th>
+                <th class="right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (official of officials(); track official.id) {
+                <tr>
+                  <td>
+                    @if (official.photo_url) {
+                      <img class="avatar" [src]="official.photo_url" alt="" />
+                    } @else {
+                      <span class="avatar" aria-hidden="true">{{ initialsOf(official.name) }}</span>
+                    }
+                    <span class="who">{{ official.name }}</span>
+                  </td>
+                  <td class="cap">{{ officialRoleLabel(official.role) }}</td>
+                  <td>{{ official.title ?? '—' }}</td>
+                  <td>{{ official.show_publicly ? 'Yes' : 'No' }}</td>
+                  <td class="right">
+                    <button type="button" class="ghost" [disabled]="readOnly()" (click)="openEditOfficial(official)">
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      class="ghost ghost--danger"
+                      [disabled]="readOnly()"
+                      (click)="removeOfficial(official)"
+                    >
+                      Remove
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="empty">
+                    @if (officialsLoading()) {
+                      Loading excos…
+                    } @else {
+                      No excos yet — add your vice chairman, secretary or other officials.
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
     </section>
 
     @if (dialogOpen()) {
@@ -462,6 +539,91 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
         </div>
       </div>
     }
+
+    @if (officialDialogOpen()) {
+      <div class="modal">
+        <button
+          type="button"
+          class="modal__scrim"
+          aria-label="Close dialog"
+          (click)="closeOfficialDialog()"
+        ></button>
+
+        <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="official-dialog-title">
+          <div class="modal__head">
+            <h2 id="official-dialog-title">{{ editingOfficialId() ? 'Edit exco' : 'Add exco' }}</h2>
+            <button type="button" class="modal__close" aria-label="Close" (click)="closeOfficialDialog()">×</button>
+          </div>
+
+          <form [formGroup]="officialForm" (ngSubmit)="saveOfficial()">
+            <label>
+              <span>Full name</span>
+              <input type="text" formControlName="name" placeholder="e.g. Chinelo Eze" />
+              @if (officialForm.controls.name.touched && officialForm.controls.name.invalid) {
+                <em class="err">A name is required.</em>
+              }
+            </label>
+
+            <label>
+              <span>Role</span>
+              <select formControlName="role">
+                @for (role of officialRoles; track role.value) {
+                  <option [value]="role.value">{{ role.label }}</option>
+                }
+              </select>
+            </label>
+
+            <label>
+              <span>Title (optional)</span>
+              <input type="text" formControlName="title" placeholder="e.g. Zonal Coordinator" />
+            </label>
+
+            <label>
+              <span>Phone (optional)</span>
+              <input
+                type="tel"
+                inputmode="tel"
+                maxlength="14"
+                formControlName="phone"
+                placeholder="0803 000 0000"
+              />
+              @if (officialForm.controls.phone.touched && officialForm.controls.phone.hasError('phoneIncomplete')) {
+                <em class="err">That phone number looks incomplete.</em>
+              }
+              @if (officialForm.controls.phone.touched && officialForm.controls.phone.hasError('phoneTooLong')) {
+                <em class="err">That phone number has too many digits.</em>
+              }
+            </label>
+
+            <label class="upload upload--compact">
+              <span>Photo (optional)</span>
+              <span class="upload__box" [class.has-file]="officialPhotoFile()">
+                <input type="file" accept="image/png,image/jpeg,image/webp" (change)="selectOfficialPhoto($event)" />
+                @if (officialPhotoPreviewUrl()) {
+                  <img class="upload__preview" [src]="officialPhotoPreviewUrl()" alt="Photo preview" />
+                }
+                <em>{{ officialPhotoFile()?.name || 'Click to upload a photo' }}</em>
+              </span>
+              @if (officialPhotoError()) {
+                <em class="err">{{ officialPhotoError() }}</em>
+              }
+            </label>
+
+            <label class="checkbox-label">
+              <input type="checkbox" formControlName="show_publicly" />
+              Show on the public club page
+            </label>
+
+            <div class="modal__actions">
+              <button type="button" class="btn" (click)="closeOfficialDialog()">Cancel</button>
+              <button type="submit" class="btn btn--primary" [disabled]="savingOfficial()">
+                {{ editingOfficialId() ? 'Save changes' : 'Add exco' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    }
   `,
   styleUrl: './club-dashboard.component.scss',
 })
@@ -475,9 +637,10 @@ export class ClubDashboardComponent implements OnInit {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
-      const url = this.logoPreviewUrl();
-      if (url) {
-        URL.revokeObjectURL(url);
+      for (const url of [this.logoPreviewUrl(), this.officialPhotoPreviewUrl()]) {
+        if (url) {
+          URL.revokeObjectURL(url);
+        }
       }
     });
   }
@@ -526,6 +689,25 @@ export class ClubDashboardComponent implements OnInit {
     dues_cadence: new FormControl<DuesCadence>('yearly', {nonNullable: true}),
   });
 
+  // CR-12 — club excos, beyond the chairman captured at registration.
+  protected readonly officials = signal<ClubOfficialResource[]>([]);
+  protected readonly officialsLoading = signal(true);
+  protected readonly officialDialogOpen = signal(false);
+  protected readonly editingOfficialId = signal<number | null>(null);
+  protected readonly savingOfficial = signal(false);
+  protected readonly officialPhotoFile = signal<File | null>(null);
+  protected readonly officialPhotoPreviewUrl = signal<string | null>(null);
+  protected readonly officialPhotoError = signal('');
+  protected readonly officialRoles = ADDABLE_OFFICIAL_ROLES;
+
+  protected readonly officialForm = new FormGroup({
+    name: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
+    role: new FormControl<OfficialRole>('secretary', {nonNullable: true}),
+    title: new FormControl('', {nonNullable: true}),
+    phone: new FormControl('', {nonNullable: true, validators: [nigerianPhone()]}),
+    show_publicly: new FormControl(true, {nonNullable: true}),
+  });
+
   protected logout(): void {
     this.store.dispatch(AuthActions.logout());
   }
@@ -557,18 +739,22 @@ export class ClubDashboardComponent implements OnInit {
             club: this.clubEndpoint.details(clubId),
             stats: this.clubEndpoint.stats(clubId),
             members: this.clubEndpoint.members(clubId),
+            officials: this.clubEndpoint.officials(clubId),
           }),
         ),
       )
       .subscribe({
-        next: ({club, stats, members}) => {
+        next: ({club, stats, members, officials}) => {
           this.club.set(club);
           this.stats.set(stats);
           this.members.set(members);
+          this.officials.set(officials);
           this.loading.set(false);
+          this.officialsLoading.set(false);
         },
         error: (err) => {
           this.loading.set(false);
+          this.officialsLoading.set(false);
           this.loadError.set(
             err.error?.message ?? 'Check your connection and reload the page.',
           );
@@ -823,6 +1009,135 @@ export class ClubDashboardComponent implements OnInit {
           this.notify('error', err.error?.message ?? 'The club could not be updated.');
         },
       });
+  }
+
+  protected officialRoleLabel(role: OfficialRole): string {
+    return this.officialRoles.find((option) => option.value === role)?.label ?? role;
+  }
+
+  protected openAddOfficial(): void {
+    if (this.readOnly()) {
+      return;
+    }
+
+    this.editingOfficialId.set(null);
+    this.officialForm.reset({name: '', role: 'secretary', title: '', phone: '', show_publicly: true});
+    this.resetOfficialPhotoPreview();
+    this.officialDialogOpen.set(true);
+  }
+
+  protected openEditOfficial(official: ClubOfficialResource): void {
+    if (this.readOnly()) {
+      return;
+    }
+
+    this.editingOfficialId.set(official.id);
+    this.officialForm.reset({
+      name: official.name,
+      role: official.role,
+      title: official.title ?? '',
+      phone: official.phone ?? '',
+      show_publicly: official.show_publicly,
+    });
+    this.resetOfficialPhotoPreview();
+    this.officialDialogOpen.set(true);
+  }
+
+  protected closeOfficialDialog(): void {
+    this.officialDialogOpen.set(false);
+    this.resetOfficialPhotoPreview();
+  }
+
+  private resetOfficialPhotoPreview(): void {
+    const previousUrl = this.officialPhotoPreviewUrl();
+    if (previousUrl) {
+      URL.revokeObjectURL(previousUrl);
+    }
+
+    this.officialPhotoFile.set(null);
+    this.officialPhotoPreviewUrl.set(null);
+    this.officialPhotoError.set('');
+  }
+
+  protected selectOfficialPhoto(event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
+
+    const previousUrl = this.officialPhotoPreviewUrl();
+    if (previousUrl) {
+      URL.revokeObjectURL(previousUrl);
+    }
+
+    if (file && !LOGO_MIME_TYPES.includes(file.type)) {
+      this.officialPhotoError.set('The photo must be a JPG, PNG or WebP image.');
+      this.officialPhotoFile.set(null);
+      this.officialPhotoPreviewUrl.set(null);
+
+      return;
+    }
+
+    this.officialPhotoError.set('');
+    this.officialPhotoFile.set(file);
+    this.officialPhotoPreviewUrl.set(file ? URL.createObjectURL(file) : null);
+  }
+
+  protected saveOfficial(): void {
+    const club = this.club();
+    if (this.officialForm.invalid || !club || this.officialPhotoError()) {
+      this.officialForm.markAllAsTouched();
+
+      return;
+    }
+
+    const {name, role, title, phone, show_publicly} = this.officialForm.getRawValue();
+    const dto = {
+      name: name.trim(),
+      role,
+      title: title.trim() || null,
+      phone: phone.trim() ? normalizeNigerianPhone(phone.trim()) : null,
+      show_publicly,
+      photo: this.officialPhotoFile(),
+    };
+    const editingId = this.editingOfficialId();
+
+    this.savingOfficial.set(true);
+
+    const request = editingId
+      ? this.clubEndpoint.updateOfficial(club.id, editingId, dto)
+      : this.clubEndpoint.addOfficial(club.id, dto);
+
+    request.subscribe({
+      next: (official) => {
+        this.officials.update((officials) =>
+          editingId
+            ? officials.map((item) => (item.id === official.id ? official : item))
+            : [...officials, official],
+        );
+        this.savingOfficial.set(false);
+        this.closeOfficialDialog();
+        this.notify('success', editingId ? 'Exco updated.' : 'Exco added.');
+      },
+      error: (err) => {
+        this.savingOfficial.set(false);
+        this.notify('error', err.error?.message ?? 'That exco could not be saved.');
+      },
+    });
+  }
+
+  protected removeOfficial(official: ClubOfficialResource): void {
+    const club = this.club();
+    if (!club || this.readOnly()) {
+      return;
+    }
+
+    this.clubEndpoint.removeOfficial(club.id, official.id).subscribe({
+      next: () => {
+        this.officials.update((officials) => officials.filter((item) => item.id !== official.id));
+        this.notify('success', 'Exco removed.');
+      },
+      error: (err) => {
+        this.notify('error', err.error?.message ?? 'That exco could not be removed.');
+      },
+    });
   }
 
   /** Redirects to Paystack's hosted checkout — no dialog, no bank transfer. */

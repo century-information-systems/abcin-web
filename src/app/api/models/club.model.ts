@@ -24,13 +24,59 @@ export function duesPeriodLabel(cadence: DuesCadence): string {
   return `${now.getFullYear()}`;
 }
 
+// CR-12 — Chairman is captured at registration and can't be relabeled
+// here; the rest are optional excos a club can add/edit/remove freely.
+export type OfficialRole =
+  | 'chairman'
+  | 'vice_chairman'
+  | 'secretary'
+  | 'assistant_secretary'
+  | 'treasurer'
+  | 'financial_secretary'
+  | 'coach'
+  | 'pro'
+  | 'welfare_officer'
+  | 'technical_director'
+  | 'ex_officio'
+  | 'other';
+
+export const ADDABLE_OFFICIAL_ROLES: {value: OfficialRole; label: string}[] = [
+  {value: 'vice_chairman', label: 'Vice Chairman'},
+  {value: 'secretary', label: 'Secretary'},
+  {value: 'assistant_secretary', label: 'Assistant Secretary'},
+  {value: 'treasurer', label: 'Treasurer'},
+  {value: 'financial_secretary', label: 'Financial Secretary'},
+  {value: 'coach', label: 'Coach'},
+  {value: 'pro', label: 'Public Relations Officer'},
+  {value: 'welfare_officer', label: 'Welfare Officer'},
+  {value: 'technical_director', label: 'Technical Director'},
+  {value: 'ex_officio', label: 'Ex Officio'},
+  {value: 'other', label: 'Other'},
+];
+
 export interface ClubOfficialResource {
   id: number;
   name: string;
-  role: string;
+  role: OfficialRole;
+  title: string | null;
   phone: string | null;
   address: string | null;
+  photo_url: string | null;
+  sort_order: number;
+  show_publicly: boolean;
   has_id_document: boolean;
+}
+
+/** Field names match StoreClubOfficialRequest / UpdateClubOfficialRequest. */
+export interface SaveClubOfficialDto {
+  name: string;
+  role: OfficialRole;
+  title?: string | null;
+  phone?: string | null;
+  address?: string | null;
+  sort_order?: number;
+  show_publicly?: boolean;
+  photo?: File | null;
 }
 
 /** `club_code` is the generated public identifier (e.g. LBC-001), not the key. */
