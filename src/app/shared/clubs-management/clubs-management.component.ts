@@ -49,6 +49,11 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
           <option value="active">Active</option>
           <option value="suspended">Suspended</option>
         </select>
+        <select aria-label="Filter by existing club" [value]="isExisting()" (change)="onIsExistingChange($event)">
+          <option value="">New &amp; existing clubs</option>
+          <option value="true">Existing clubs only</option>
+          <option value="false">New registrations only</option>
+        </select>
         <button type="button" class="btn btn--primary" (click)="submitSearch()">Search</button>
       </div>
 
@@ -77,6 +82,9 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
                 <tr>
                   <td>
                     <span class="club-name">{{ club.name }}</span>
+                    @if (club.is_existing) {
+                      <span class="tag" title="Was already a club before self-registration existed">Existing</span>
+                    }
                     <span class="mono">{{ club.club_code }}</span>
                   </td>
                   <td>{{ club.chairman_name ?? '—' }}</td>
@@ -274,6 +282,7 @@ export class ClubsManagementComponent implements OnInit {
   protected readonly error = signal('');
   protected readonly search = signal('');
   protected readonly status = signal<ClubStatus | ''>('');
+  protected readonly isExisting = signal<'' | 'true' | 'false'>('');
   protected readonly actingId = signal<number | null>(null);
   protected readonly canChangeStatus = signal(false);
 
@@ -308,6 +317,12 @@ export class ClubsManagementComponent implements OnInit {
 
   protected onStatusChange(event: Event): void {
     this.status.set((event.target as HTMLSelectElement).value as ClubStatus | '');
+    this.page = 1;
+    this.load();
+  }
+
+  protected onIsExistingChange(event: Event): void {
+    this.isExisting.set((event.target as HTMLSelectElement).value as '' | 'true' | 'false');
     this.page = 1;
     this.load();
   }
@@ -402,7 +417,12 @@ export class ClubsManagementComponent implements OnInit {
     this.error.set('');
 
     this.clubEndpoint
-      .list({search: this.search().trim(), status: this.status(), page: this.page})
+      .list({
+        search: this.search().trim(),
+        status: this.status(),
+        is_existing: this.isExisting() === '' ? '' : this.isExisting() === 'true',
+        page: this.page,
+      })
       .subscribe({
         next: ({data, meta}) => {
           this.clubs.set(data);

@@ -103,6 +103,8 @@ export interface ClubStats {
 export interface ListClubsParams {
   search?: string;
   status?: ClubStatus | '';
+  // CR-9 — filters the Clubs Management "existing club" badge/filter.
+  is_existing?: boolean | '';
   page?: number;
   per_page?: number;
 }
