@@ -11,6 +11,7 @@ export interface UserResource {
   phone: string;
   role: Role;
   status: 'pending' | 'active' | 'suspended';
+  must_change_password: boolean;
   created_at: string;
   updated_at: string;
   club?: ClubSummary | null;

@@ -48,7 +48,10 @@ export const loginSuccessRedirect$ = createEffect(
     actions$.pipe(
       ofType(AuthActions.setUser),
       tap(({user}) => {
-        router.navigateByUrl(ROLE_HOME[user.role]);
+        // An account created with a predictable initial password (e.g. an
+        // imported player's own phone number) must pick a real one before
+        // doing anything else — see PlayerImportService on the API.
+        router.navigateByUrl(user.must_change_password ? '/auth/change-password' : ROLE_HOME[user.role]);
       }),
     ),
   {functional: true, dispatch: false},

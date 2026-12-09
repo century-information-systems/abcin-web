@@ -19,6 +19,12 @@ export interface PlayerResource {
   photo_url: string | null;
   verified_at: string | null;
   memberships?: ClubMemberResource[];
+  // The linked login account (see App\Http\Resources\PlayerResource) —
+  // account_* only populate once the detail view loads `user`.
+  has_login: boolean;
+  account_email?: string | null;
+  account_phone?: string | null;
+  must_change_password?: boolean;
 }
 
 export interface ListPlayersParams {
@@ -38,6 +44,14 @@ export interface UpdatePlayerDto {
   date_of_birth?: string | null;
   category?: MemberCategory | null;
   photo?: File | null;
+}
+
+/** Field names match UpdatePlayerAccountRequest — Super Admin only. */
+export interface UpdatePlayerAccountDto {
+  email?: string | null;
+  phone?: string | null;
+  password?: string;
+  password_confirmation?: string;
 }
 
 /** Field names match RequestMembershipRequest. */

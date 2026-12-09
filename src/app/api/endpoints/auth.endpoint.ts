@@ -107,4 +107,15 @@ export class AuthEndpoint {
       .post<ApiEnvelope<null>>(`${this.baseUrl}/reset-password`, payload)
       .pipe(map(() => undefined));
   }
+
+  /** PATCH /auth/password — self-service change; also clears must_change_password. */
+  changePassword(payload: {
+    current_password: string;
+    password: string;
+    password_confirmation: string;
+  }): Observable<void> {
+    return this.http
+      .patch<ApiEnvelope<null>>(`${this.baseUrl}/password`, payload)
+      .pipe(map(() => undefined));
+  }
 }

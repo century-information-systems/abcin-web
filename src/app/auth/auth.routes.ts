@@ -30,4 +30,8 @@ export const AUTH_ROUTES: Routes = [
     path: 'reset-password',
     loadComponent: () => import('./reset-password/reset-password').then((m) => m.ResetPassword),
   },
+  {
+    path: 'change-password',
+    loadComponent: () => import('./change-password/change-password').then((m) => m.ChangePassword),
+  },
 ];

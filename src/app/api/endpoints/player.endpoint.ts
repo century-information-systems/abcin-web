@@ -4,7 +4,13 @@ import {Observable, map} from 'rxjs';
 import {environment} from '../../../environments/environment';
 import {ApiEnvelope, PaginationMeta} from '../models/api-envelope.model';
 import {ClubMemberResource, ImportReport} from '../models/club.model';
-import {ListPlayersParams, PlayerResource, RequestMembershipDto, UpdatePlayerDto} from '../models/player.model';
+import {
+  ListPlayersParams,
+  PlayerResource,
+  RequestMembershipDto,
+  UpdatePlayerAccountDto,
+  UpdatePlayerDto,
+} from '../models/player.model';
 
 /**
  * Player endpoints on abcin-api. Registering a player is not here: it
@@ -69,6 +75,13 @@ export class PlayerEndpoint {
     }
 
     return this.http.post<ApiEnvelope<PlayerResource>>(`${this.baseUrl}/${id}`, form).pipe(map((res) => res.data!));
+  }
+
+  /** PATCH /players/{player}/account — Super Admin editing the linked login. */
+  updateAccount(id: number, dto: UpdatePlayerAccountDto): Observable<PlayerResource> {
+    return this.http
+      .patch<ApiEnvelope<PlayerResource>>(`${this.baseUrl}/${id}/account`, dto)
+      .pipe(map((res) => res.data!));
   }
 
   /** POST /players/{player}/verify — confirms identity (requires a NIN), mints the player code. */

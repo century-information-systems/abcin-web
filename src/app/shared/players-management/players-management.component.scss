@@ -355,6 +355,23 @@ select:focus {
   font-size: 0.82rem;
 }
 
+// The "Edit login account" form inside .modal__panel.
+form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #374151;
+}
+
+.field-error {
+  margin: -6px 0 14px;
+  color: #b91c1c;
+  font-size: 0.78rem;
+}
+
 .err {
   display: block;
   margin-top: 8px;

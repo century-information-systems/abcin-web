@@ -1,4 +1,5 @@
 import {Component, OnInit, inject, signal} from '@angular/core';
+import {FormControl, FormGroup} from '@angular/forms';
 import {Store} from '@ngrx/store';
 import {Observable, take} from 'rxjs';
 import {PlayerEndpoint} from '../../api/endpoints/player.endpoint';
@@ -7,7 +8,8 @@ import {ImportReport, MemberCategory} from '../../api/models/club.model';
 import {PlayerResource, PlayerStatus} from '../../api/models/player.model';
 import {DATE_LONG} from '../date-formats';
 import {downloadCsv} from '../download-csv';
-import {FORMAT_IMPORTS} from '../shared-imports';
+import {FORM_IMPORTS, FORMAT_IMPORTS} from '../shared-imports';
+import {passwordsMatch} from '../validators/password-match.validator';
 import {NotificationActions} from '../../store/notification/notification.actions';
 import {selectRole} from '../../store/auth/auth.reducer';
 
@@ -24,7 +26,7 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
 @Component({
   selector: 'app-players-management',
   standalone: true,
-  imports: [...FORMAT_IMPORTS],
+  imports: [...FORMAT_IMPORTS, ...FORM_IMPORTS],
   template: `
     <section class="page">
       <header class="page__head">
@@ -205,6 +207,21 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
                 <dt>Verified</dt>
                 <dd>{{ player.verified_at ? (player.verified_at | date: DATE_LONG) : 'Not yet' }}</dd>
               </div>
+              @if (canManageAccount()) {
+                <div>
+                  <dt>Login account</dt>
+                  <dd>
+                    @if (player.has_login) {
+                      {{ player.account_email ?? player.account_phone ?? 'Linked' }}
+                      @if (player.must_change_password) {
+                        <span class="pill" data-status="pending">must change password</span>
+                      }
+                    } @else {
+                      No login account yet
+                    }
+                  </dd>
+                </div>
+              }
             </dl>
 
             @if (canVerify() && player.status === 'pending') {
@@ -218,8 +235,66 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
             }
 
             <div class="modal__actions">
+              @if (canManageAccount()) {
+                <button type="button" class="btn" (click)="openAccount(player)">Edit login account</button>
+              }
               <button type="button" class="btn" (click)="closeDetail()">Close</button>
             </div>
+          </div>
+        </div>
+      }
+    }
+
+    @if (accountDialogOpen()) {
+      @if (accountTarget(); as player) {
+        <div class="modal">
+          <button type="button" class="modal__scrim" aria-label="Close dialog" (click)="closeAccount()"></button>
+
+          <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="player-account-title">
+            <div class="modal__head">
+              <div>
+                <h2 id="player-account-title">Edit login account</h2>
+                <p class="modal__meta">{{ player.name }}</p>
+              </div>
+              <button type="button" class="modal__close" aria-label="Close" (click)="closeAccount()">×</button>
+            </div>
+
+            <form [formGroup]="accountForm" (ngSubmit)="submitAccount(player)">
+              <label>
+                <span>Email</span>
+                <input type="email" formControlName="email" placeholder="player@example.com" />
+              </label>
+
+              <label>
+                <span>Phone</span>
+                <input type="text" formControlName="phone" placeholder="08011112222" />
+              </label>
+
+              <label>
+                <span>New password (leave blank to keep the current one)</span>
+                <input type="password" formControlName="password" placeholder="At least 8 characters" />
+              </label>
+
+              <label>
+                <span>Confirm new password</span>
+                <input type="password" formControlName="password_confirmation" />
+              </label>
+
+              @if (accountForm.hasError('passwordMismatch') && accountForm.controls.password_confirmation.touched) {
+                <em class="err">Passwords do not match.</em>
+              }
+
+              @if (accountError()) {
+                <p class="field-error">{{ accountError() }}</p>
+              }
+
+              <div class="modal__actions">
+                <button type="button" class="btn" (click)="closeAccount()">Cancel</button>
+                <button type="submit" class="btn btn--primary" [disabled]="accountSaving()">
+                  {{ accountSaving() ? 'Saving…' : 'Save account' }}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       }
@@ -250,6 +325,23 @@ export class PlayersManagementComponent implements OnInit {
   protected readonly detailOpen = signal(false);
   protected readonly detail = signal<PlayerResource | null>(null);
 
+  // Editing another person's login (email/phone/password) — Super Admin
+  // only, mirrors PlayerPolicy::manageAccount.
+  protected readonly canManageAccount = signal(false);
+  protected readonly accountDialogOpen = signal(false);
+  protected readonly accountTarget = signal<PlayerResource | null>(null);
+  protected readonly accountSaving = signal(false);
+  protected readonly accountError = signal('');
+  protected readonly accountForm = new FormGroup(
+    {
+      email: new FormControl('', {nonNullable: true}),
+      phone: new FormControl('', {nonNullable: true}),
+      password: new FormControl('', {nonNullable: true}),
+      password_confirmation: new FormControl('', {nonNullable: true}),
+    },
+    {validators: [passwordsMatch('password', 'password_confirmation')]},
+  );
+
   private page = 1;
 
   ngOnInit(): void {
@@ -260,6 +352,7 @@ export class PlayersManagementComponent implements OnInit {
         this.canChangeStatus.set(role === 'super_admin');
         this.canVerify.set(role === 'super_admin' || role === 'secretary' || role === 'technical');
         this.canImport.set(role === 'super_admin' || role === 'secretary');
+        this.canManageAccount.set(role === 'super_admin');
       });
 
     this.load();
@@ -308,6 +401,60 @@ export class PlayersManagementComponent implements OnInit {
   protected closeDetail(): void {
     this.detailOpen.set(false);
     this.detail.set(null);
+  }
+
+  /** Re-fetches the player so account_email/account_phone (loaded only on GET /players/{id}) are current. */
+  protected openAccount(player: PlayerResource): void {
+    this.playerEndpoint.details(player.id).subscribe((fresh) => {
+      this.accountTarget.set(fresh);
+      this.accountError.set('');
+      this.accountForm.reset({
+        email: fresh.account_email ?? '',
+        phone: fresh.account_phone ?? '',
+        password: '',
+        password_confirmation: '',
+      });
+      this.accountDialogOpen.set(true);
+    });
+  }
+
+  protected closeAccount(): void {
+    this.accountDialogOpen.set(false);
+    this.accountTarget.set(null);
+  }
+
+  protected submitAccount(player: PlayerResource): void {
+    if (this.accountForm.invalid) {
+      this.accountForm.markAllAsTouched();
+
+      return;
+    }
+
+    const {email, phone, password, password_confirmation} = this.accountForm.getRawValue();
+    this.accountSaving.set(true);
+    this.accountError.set('');
+
+    this.playerEndpoint
+      .updateAccount(player.id, {
+        email: email.trim() || null,
+        phone: phone.trim() || null,
+        ...(password ? {password, password_confirmation} : {}),
+      })
+      .subscribe({
+        next: (updated) => {
+          this.accountSaving.set(false);
+          this.players.update((players) => players.map((item) => (item.id === updated.id ? {...item, ...updated} : item)));
+          if (this.detail()?.id === updated.id) {
+            this.detail.set(updated);
+          }
+          this.closeAccount();
+          this.notify('success', 'Login account updated.');
+        },
+        error: (err) => {
+          this.accountSaving.set(false);
+          this.accountError.set(err.error?.message ?? 'Could not update this account.');
+        },
+      });
   }
 
   /** Admin import uses the sheet's own club columns to place each player. */
