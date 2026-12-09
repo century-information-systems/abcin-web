@@ -1,5 +1,9 @@
 .stories-band {
+  // The same pale green ground as "Upcoming Tournaments": the two editorial
+  // bands then rhyme, and the white cards sit on paper rather than floating
+  // in the page.
   padding: 88px 5vw;
+  background: var(--abcin-panel-tint);
 }
 
 .eyebrow {
@@ -9,6 +13,19 @@
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
+}
+
+// A short rule leads the kicker, giving every band on the page the same
+// editorial signature. Scoped to headings so the "Featured" pill keeps its
+// plain shape.
+.section-heading .eyebrow::before {
+  content: '';
+  display: inline-block;
+  width: 22px;
+  height: 2px;
+  margin-right: 10px;
+  vertical-align: middle;
+  background: currentcolor;
 }
 
 .primary-action {
@@ -33,17 +50,27 @@
   color: var(--abcin-bg);
   font-size: clamp(2rem, 4vw, 3.25rem);
   letter-spacing: -0.04em;
+  text-wrap: balance;
 }
 
 .section-heading > a {
   color: var(--abcin-brand);
   font-weight: 800;
   text-decoration: none;
+  transition: color 0.15s ease;
 }
 
+.section-heading > a:hover {
+  color: #15803d;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
+// Editorial split: the lead story owns two thirds and the full height, the
+// remaining three stack beside it as image-backed rows.
 .news-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   gap: 22px;
 }
 
@@ -52,11 +79,18 @@
   border-radius: var(--abcin-radius-md);
   background: var(--abcin-white);
   box-shadow: 0 12px 36px rgb(17 24 39 / 8%);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.news-grid article:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 22px 48px rgb(17 24 39 / 14%);
 }
 
 .story-image {
   position: relative;
   aspect-ratio: 1.9;
+  overflow: hidden;
 }
 
 .story-image img {
@@ -64,12 +98,89 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 0.5s ease;
+}
+
+.news-grid article:hover .story-image img {
+  transform: scale(1.05);
+}
+
+// Bottom scrim: the photographs are bright, and captions start right under
+// the image edge, so a touch of shade gives the card a base.
+.story-image::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 52%, rgb(17 24 39 / 32%));
+  pointer-events: none;
 }
 
 .featured-badge {
   position: absolute;
   inset: 12px auto auto 12px;
+  z-index: 1;
   padding: 0.5em;
+}
+
+// ---- Lead story -----------------------------------------------------------
+
+.news-grid article:first-child {
+  display: flex;
+  flex-direction: column;
+  grid-row: span 3;
+}
+
+// The image takes whatever height the column has left instead of a fixed
+// ratio, so the lead card lines up with the three rows beside it exactly.
+.news-grid article:first-child .story-image {
+  flex: 1 1 auto;
+  min-height: 340px;
+  aspect-ratio: auto;
+}
+
+.news-grid article:first-child .story-copy {
+  padding: 26px 28px 28px;
+}
+
+// The lead headline carries the section, so it takes a touch of weight the
+// feed rows deliberately don't.
+.news-grid article:first-child h3 {
+  min-height: 0;
+  font-size: clamp(1.4rem, 2.2vw, 1.95rem);
+  font-weight: 600;
+  line-height: 1.22;
+}
+
+// ---- Feed rows ------------------------------------------------------------
+
+.news-grid article:not(:first-child) {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+}
+
+.news-grid article:not(:first-child) .story-image {
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+.news-grid article:not(:first-child) .story-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 18px 20px;
+}
+
+.news-grid article:not(:first-child) .story-copy p {
+  margin: 0;
+  font-size: 0.72rem;
+}
+
+.news-grid article:not(:first-child) h3 {
+  min-height: 0;
+  margin: 0;
+  font-size: 1.02rem;
+  line-height: 1.4;
 }
 
 .story-copy {
@@ -88,17 +199,51 @@
   color: var(--abcin-bg);
   font-size: 1.25rem;
   line-height: 1.35;
+  text-wrap: pretty;
 }
 
 .story-copy a {
   color: var(--abcin-brand);
   font-weight: 800;
   text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.story-copy a:hover {
+  color: #15803d;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (max-width: 1024px) {
+  // Below three-across the lead card no longer has room to breathe beside the
+  // feed, so everything returns to one even column.
+  .news-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .news-grid article:first-child {
+    grid-row: auto;
+  }
+
+  .news-grid article:first-child .story-image {
+    flex: 0 0 auto;
+    min-height: 0;
+    aspect-ratio: 1.9;
+  }
 }
 
 @media (max-width: 760px) {
   .news-grid {
     grid-template-columns: 1fr;
+  }
+
+  .news-grid article:not(:first-child) {
+    grid-template-columns: 118px minmax(0, 1fr);
+  }
+
+  .news-grid article:first-child .story-copy {
+    padding: 20px 22px 22px;
   }
 
   .section-heading {

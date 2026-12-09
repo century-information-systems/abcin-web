@@ -2,6 +2,7 @@ import {Component, OnInit, inject, signal} from '@angular/core';
 import {RouterLink, RouterLinkActive, RouterOutlet} from '@angular/router';
 import {Store} from '@ngrx/store';
 import {NewsEndpoint} from '../../api/endpoints/news.endpoint';
+import {NotificationsBellComponent} from '../../shared/notifications-bell/notifications-bell.component';
 import {AuthActions} from '../../store/auth/auth.actions';
 import {selectUser} from '../../store/auth/auth.reducer';
 
@@ -21,7 +22,7 @@ interface NavItem {
 @Component({
   selector: 'app-content-manager-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, NotificationsBellComponent],
   templateUrl: './content-manager-shell.html',
   styleUrl: './content-manager-shell.scss',
 })

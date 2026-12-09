@@ -21,6 +21,7 @@ import {DATE_LONG} from '../shared/date-formats';
 import {downloadCsv} from '../shared/download-csv';
 import {FORM_IMPORTS, FORMAT_IMPORTS, NAV_IMPORTS} from '../shared/shared-imports';
 import {nigerianPhone, normalizeNigerianPhone} from '../shared/validators/nigerian-phone.validator';
+import {NotificationsBellComponent} from '../shared/notifications-bell/notifications-bell.component';
 import {NotificationActions} from '../store/notification/notification.actions';
 import {AuthActions} from '../store/auth/auth.actions';
 import {selectUser} from '../store/auth/auth.reducer';
@@ -36,7 +37,7 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 @Component({
   selector: 'app-club-dashboard',
   standalone: true,
-  imports: [...NAV_IMPORTS, ...FORM_IMPORTS, ...FORMAT_IMPORTS],
+  imports: [...NAV_IMPORTS, ...FORM_IMPORTS, ...FORMAT_IMPORTS, NotificationsBellComponent],
   template: `
     <div class="floating-shell">
       <aside class="floating-shell__sidebar">
@@ -55,6 +56,7 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
         </nav>
 
         <div class="floating-shell__account">
+          <app-notifications-bell />
           <span class="floating-shell__who">{{ club()?.name ?? 'Your club' }}</span>
           <button type="button" class="floating-shell__signout" (click)="logout()">Log out</button>
         </div>

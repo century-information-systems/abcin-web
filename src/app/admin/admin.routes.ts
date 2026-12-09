@@ -4,8 +4,8 @@ import {superAdminRouteGuard} from '../auth/guards/role.guard';
 // M3 added Clubs Management; M4/M5 added Players Management and Approvals;
 // M6 adds Coordinators & Zonal Reps; M7 adds Payments & Transactions
 // (shared with Financial Secretary, same way Clubs/Players/Approvals are
-// shared with Secretary). M11 still to add: Audit Logs, Settings (listed
-// in AdminShell's nav as "Coming soon").
+// shared with Secretary). M11 adds Reports, Audit Logs and Settings;
+// M12 adds the notifications bell in AdminShell's topbar.
 export const ADMIN_ROUTES: Routes = [
   {
     path: '',
@@ -58,6 +58,23 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () =>
           import('./coordinators/coordinators.component').then((m) => m.CoordinatorsComponent),
         data: {title: 'Coordinators & Zonal Reps'},
+      },
+      {
+        path: 'reports',
+        loadComponent: () => import('./reports/reports.component').then((m) => m.ReportsComponent),
+        data: {title: 'Reports & Analytics'},
+      },
+      {
+        path: 'audit-logs',
+        loadComponent: () =>
+          import('./audit-logs/audit-logs.component').then((m) => m.AuditLogsComponent),
+        data: {title: 'Audit Logs'},
+      },
+      {
+        path: 'settings',
+        loadComponent: () =>
+          import('./settings/settings.component').then((m) => m.SettingsComponent),
+        data: {title: 'Platform Settings'},
       },
     ],
   },

@@ -3,6 +3,7 @@ import {RouterLink, RouterLinkActive, RouterOutlet} from '@angular/router';
 import {Store} from '@ngrx/store';
 import {AuthActions} from '../../store/auth/auth.actions';
 import {selectUser} from '../../store/auth/auth.reducer';
+import {NotificationsBellComponent} from '../../shared/notifications-bell/notifications-bell.component';
 
 interface NavItem {
   label: string;
@@ -26,7 +27,7 @@ interface NavItem {
 @Component({
   selector: 'app-admin-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, NotificationsBellComponent],
   templateUrl: './admin-shell.html',
   styleUrl: './admin-shell.scss',
 })
@@ -42,9 +43,9 @@ export class AdminShell {
     {label: 'Payments & Transactions', icon: 'payments', route: '/admin/payments'},
     {label: 'Transfer Windows', icon: 'transfers', route: '/admin/transfer-windows'},
     {label: 'Coordinators & Zonal Reps', icon: 'coordinators', route: '/admin/coordinators'},
-    {label: 'Reports & Analytics', icon: 'reports', comingSoon: true},
-    {label: 'Audit Logs', icon: 'audit', comingSoon: true},
-    {label: 'Settings', icon: 'settings', comingSoon: true},
+    {label: 'Reports & Analytics', icon: 'reports', route: '/admin/reports'},
+    {label: 'Audit Logs', icon: 'audit', route: '/admin/audit-logs'},
+    {label: 'Settings', icon: 'settings', route: '/admin/settings'},
   ];
 
   protected logout(): void {

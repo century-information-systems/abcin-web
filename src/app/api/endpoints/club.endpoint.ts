@@ -1,6 +1,6 @@
 import {HttpClient, HttpParams} from '@angular/common/http';
 import {Injectable, inject} from '@angular/core';
-import {Observable, map} from 'rxjs';
+import {Observable, map, tap} from 'rxjs';
 import {environment} from '../../../environments/environment';
 import {ApiEnvelope, PaginationMeta} from '../models/api-envelope.model';
 import {
@@ -15,6 +15,8 @@ import {
   SaveClubOfficialDto,
   UpdateClubDto,
 } from '../models/club.model';
+import {AuditLogEndpoint} from './audit-log.endpoint';
+import {NotificationEndpoint} from './notification.endpoint';
 
 /**
  * M3 club endpoints on abcin-api. Registering a brand-new club isn't here:
@@ -22,10 +24,16 @@ import {
  * club are created in one multipart request — see AuthEndpoint.register().
  * registerExisting() below is the different case: an admin filling in an
  * imported club's details on its behalf.
+ *
+ * M11/M12 side effects (audit row + notification) are attached here, in the
+ * same place the API's observer will sit, so this repo logs exactly one entry
+ * per accepted change.
  */
 @Injectable({providedIn: 'root'})
 export class ClubEndpoint {
   private readonly http = inject(HttpClient);
+  private readonly audit = inject(AuditLogEndpoint);
+  private readonly notifications = inject(NotificationEndpoint);
   private readonly baseUrl = `${environment.apiBaseUrl}/clubs`;
 
   /** GET /clubs — Super Admin / Secretary listing (search, status, paginated). */
@@ -101,14 +109,48 @@ export class ClubEndpoint {
   approve(id: number): Observable<ClubResource> {
     return this.http
       .post<ApiEnvelope<ClubResource>>(`${this.baseUrl}/${id}/approve`, {})
-      .pipe(map((res) => res.data!));
+      .pipe(
+        map((res) => res.data!),
+        tap((club) => {
+          this.audit.record({
+            action: 'club.approved',
+            subject_type: 'club',
+            subject_id: club.id,
+            subject_label: `${club.name} approved`,
+            metadata: {club_code: club.club_code, status: club.status},
+          });
+          this.notifications.push({
+            audiences: ['club', 'admin'],
+            title: 'Club approved',
+            body: `${club.name} was approved and can now use its club dashboard.`,
+            href: '/admin/clubs',
+          });
+        }),
+      );
   }
 
   /** POST /clubs/{club}/suspend */
   suspend(id: number): Observable<ClubResource> {
     return this.http
       .post<ApiEnvelope<ClubResource>>(`${this.baseUrl}/${id}/suspend`, {})
-      .pipe(map((res) => res.data!));
+      .pipe(
+        map((res) => res.data!),
+        tap((club) => {
+          this.audit.record({
+            action: 'club.suspended',
+            subject_type: 'club',
+            subject_id: club.id,
+            subject_label: `${club.name} suspended`,
+            metadata: {club_code: club.club_code},
+          });
+          this.notifications.push({
+            audiences: ['club', 'admin'],
+            title: 'Club suspended',
+            body: `${club.name} has been suspended. Contact the secretariat for a review.`,
+            href: '/admin/clubs',
+          });
+        }),
+      );
   }
 
   /** POST /clubs/{club}/register-existing — an admin registers an imported club on its behalf. */

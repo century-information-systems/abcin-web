@@ -98,6 +98,25 @@ export class GameResultEndpoint {
     return this.push(dto, tournamentName);
   }
 
+  /**
+   * A corrected bracket result takes its game_results rows with it — including
+   * the rows of every later match that had to be un-played. The API deletes
+   * them in the same transaction; here they simply leave the fixture store.
+   */
+  removeForMatches(matchIds: number[]): number {
+    if (matchIds.length === 0) {
+      return 0;
+    }
+
+    const before = RESULTS.length;
+
+    RESULTS = RESULTS.filter(
+      (result) => result.bracket_match_id === null || !matchIds.includes(result.bracket_match_id),
+    );
+
+    return before - RESULTS.length;
+  }
+
   private push(dto: CreateGameResultDto, tournamentName: string | null): GameResultResource {
     const saved: GameResultResource = {
       id: nextResultId++,

@@ -73,6 +73,7 @@
     <header class="shell__topbar">
       <p class="shell__crumb">Super Admin</p>
       <div class="shell__user">
+        <app-notifications-bell />
         <span class="shell__avatar">{{ (user()?.name ?? 'SA').slice(0, 2).toUpperCase() }}</span>
         <div class="shell__user-text">
           <p class="shell__user-name">{{ user()?.name ?? 'Super Admin' }}</p>

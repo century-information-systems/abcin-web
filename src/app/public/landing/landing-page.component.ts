@@ -29,7 +29,7 @@ import {TournamentsGridComponent} from './tournaments-grid.component';
     <section class="hero">
       <div class="hero-copy">
         <p class="eyebrow">The home of badminton in Nigeria</p>
-        <h1>Where champions<br />come to play</h1>
+        <h1>Where <span class="hero-accent">champions</span><br />come to play</h1>
         <p class="hero-text">
           Follow the latest news, track player rankings, and discover the tournaments
           shaping the future of Nigerian badminton.
@@ -37,7 +37,10 @@ import {TournamentsGridComponent} from './tournaments-grid.component';
         @if (featuredTournament; as featured) {
           <a class="primary-action" [routerLink]="['/tournaments', featured.slug]">View tournament</a>
           <div class="hero-carousel" role="group" aria-label="Featured tournament">
-            <p aria-live="polite">{{ featured.name }} · {{ featured.location }}</p>
+            <div class="carousel-meta">
+              <span class="carousel-label">Next up</span>
+              <p aria-live="polite">{{ featured.name }} · {{ featured.location }}</p>
+            </div>
             <div class="carousel-controls">
               <button type="button" aria-label="Previous tournament" (click)="showPreviousTournament()">←</button>
               <span>{{ activeTournamentIndex + 1 }} / {{ tournaments.length }}</span>

@@ -41,7 +41,7 @@ export interface LiveMatchCard {
 
       <div class="match-grid">
         @for (match of visible(); track match.id) {
-          <article class="match-card">
+          <article class="match-card" [attr.data-state]="match.state">
             <span class="match-badge">{{ match.status }}</span>
             <div class="match-body">
               @if (match.logoUrl) {

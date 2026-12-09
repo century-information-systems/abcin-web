@@ -1,15 +1,32 @@
 .hero {
-  min-height: 620px;
+  position: relative;
+  min-height: 640px;
   display: grid;
   grid-template-columns: 52% 48%;
   align-items: center;
   overflow: hidden;
-  // Brand green under the copy, with the photography panel keeping its own
-  // navy further down this file — the two-tone split is the point.
-  // This is the brand green one step deeper (#16a34a -> #15803d) so white
-  // body copy clears WCAG AA on the panel.
-  background: #143721;
+  // Deep forest green under the copy, as specified (#1a3c27), now lit from
+  // the top-left corner so the panel has depth instead of reading as a flat
+  // block next to the photography.
+  background:
+    radial-gradient(110% 85% at 0% 0%, rgb(22 163 74 / 24%), transparent 58%),
+    linear-gradient(155deg, #1d4a2f, #142f20 58%, #0e2015);
   color: var(--abcin-white);
+}
+
+// Faint court-tape lines raking across the copy panel. Atmospheric only, so
+// the mask fades them out well before they reach the type.
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    112deg,
+    rgb(255 255 255 / 5%) 0 1px,
+    transparent 1px 54px
+  );
+  mask-image: linear-gradient(100deg, #000 8%, transparent 62%);
+  pointer-events: none;
 }
 
 .hero-copy {
@@ -19,15 +36,41 @@
   padding: 80px 7vw;
 }
 
+// A pill rather than a bare line of caps: the ring and the pulsing dot read
+// as a live kicker above the headline.
 .eyebrow {
-  margin: 0 0 14px;
-  // Was brand green; on the green panel a pale green tint carries the same
-  // accent without disappearing into the background.
-  color: #9ea3a0;
-  font-size: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 20px;
+  padding: 7px 15px;
+  border: 1px solid rgb(134 239 172 / 34%);
+  border-radius: 999px;
+  background: rgb(22 163 74 / 14%);
+  color: #bbf7d0;
+  font-size: 0.68rem;
   font-weight: 800;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #4ade80;
+    box-shadow: 0 0 0 4px rgb(74 222 128 / 18%);
+  }
+}
+
+@keyframes kicker-pulse {
+  50% {
+    box-shadow: 0 0 0 8px rgb(74 222 128 / 6%);
+  }
+}
+
+.eyebrow::before {
+  animation: kicker-pulse 2.4s ease-in-out infinite;
 }
 
 h1,
@@ -38,10 +81,19 @@ p {
 }
 
 h1 {
-  margin-bottom: 24px;
-  font-size: clamp(3rem, 6vw, 5.8rem);
-  line-height: 0.94;
-  letter-spacing: -0.055em;
+  margin-bottom: 22px;
+  font-size: clamp(2.9rem, 5.6vw, 5.4rem);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+}
+
+// The single word carries the brand gradient, so the headline has a lit
+// focal point without a second colour being introduced to the page.
+.hero-accent {
+  background: linear-gradient(96deg, #86efac, #4ade80 46%, #facc15);
+  background-clip: text;
+  color: transparent;
 }
 
 .hero-text {
@@ -52,62 +104,121 @@ h1 {
   line-height: 1.7;
 }
 
-// Inverted against the previous navy panel: the button is now the light
-// element on the green, which keeps it the loudest thing in the column.
+// Inverted against the green panel: the button is the light element, lifted
+// off the page with a shadow and an arrow that leans on hover.
 .primary-action {
   display: inline-flex;
-  padding: 14px 22px;
-  border-radius: 6px;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 26px;
+  border-radius: 8px;
   background: var(--abcin-white);
-  color: #15803d;
+  color: #14532d;
   font-weight: 800;
   text-decoration: none;
+  box-shadow: 0 12px 30px rgb(0 0 0 / 28%);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+
+  &::after {
+    content: '→';
+    transition: transform 0.18s ease;
+  }
 
   &:hover {
-    background: #f0fdf4;
+    background: #ecfdf5;
+    box-shadow: 0 16px 38px rgb(0 0 0 / 34%);
+    transform: translateY(-2px);
+  }
+
+  &:hover::after {
+    transform: translateX(4px);
   }
 }
 
+// The carousel used to be a hairline rule with two floating buttons; as a
+// frosted card it holds its own against the photography behind it.
 .hero-carousel {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  max-width: 520px;
-  margin-top: 30px;
-  padding-top: 16px;
-  border-top: 1px solid rgb(255 255 255 / 32%);
+  gap: 18px;
+  max-width: 540px;
+  margin-top: 32px;
+  padding: 16px 18px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 7%);
+  backdrop-filter: blur(10px);
 }
 
-.hero-carousel p {
+.carousel-meta {
+  min-width: 0;
+}
+
+.carousel-meta p {
   margin: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-wrap: pretty;
+}
+
+.carousel-label {
+  display: block;
+  margin-bottom: 4px;
+  color: #86efac;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
 }
 
 .carousel-controls {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex: 0 0 auto;
-  font-size: 0.75rem;
+  color: #d1fae5;
+  font-size: 0.72rem;
 }
 
 .carousel-controls button {
-  width: 34px;
-  height: 34px;
-  border: 1px solid rgb(255 255 255 / 55%);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgb(255 255 255 / 22%);
   border-radius: 50%;
-  background: transparent;
-  color: inherit;
+  background: rgb(255 255 255 / 6%);
+  color: var(--abcin-white);
   font-size: 1rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+
+  &:hover {
+    background: var(--abcin-white);
+    color: #14532d;
+    transform: scale(1.06);
+  }
 }
 
 .hero-court {
   position: relative;
   height: 100%;
-  min-height: 620px;
+  min-height: 640px;
   overflow: hidden;
   background: var(--abcin-bg);
   clip-path: polygon(13% 0, 100% 0, 100% 100%, 0 100%);
+}
+
+// Without this the slant is a hard cut; a short fade of the panel colour
+// carries the copy side into the photograph.
+.hero-court::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(90deg, #0e2015 0, rgb(14 32 21 / 45%) 14%, transparent 40%);
+  pointer-events: none;
 }
 
 .hero-slides,
@@ -126,13 +237,34 @@ h1 {
   transition: opacity 1.6s ease-in-out;
 }
 
+// The active frame drifts in slowly so the slideshow breathes rather than
+// snapping between stills.
 .hero-slide.is-active {
   opacity: 1;
+  animation: hero-drift 16s ease-out both;
+}
+
+@keyframes hero-drift {
+  from {
+    transform: scale(1.04);
+  }
+
+  to {
+    transform: scale(1.12);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hero-slide {
     transition: none;
+  }
+
+  .hero-slide.is-active {
+    animation: none;
+  }
+
+  .eyebrow::before {
+    animation: none;
   }
 }
 
@@ -193,28 +325,64 @@ h1 {
   position: relative;
   display: grid;
   justify-items: center;
-  gap: 16px;
-  padding: 92px 5vw 104px;
+  gap: 18px;
+  padding: 104px 5vw 112px;
   overflow: hidden;
   color: var(--abcin-white);
   text-align: center;
-  background-color: #0b0f14;
-  background-image:
-    radial-gradient(circle at 50% 42%, rgb(11 15 20 / 62%), rgb(11 15 20 / 96%) 68%),
-    url('/images/abcin-logo.png');
-  background-position: center, center 46%;
-  background-repeat: no-repeat;
-  background-size: cover, min(600px, 72%);
+  background:
+    radial-gradient(72% 120% at 50% 0%, rgb(22 163 74 / 32%), transparent 62%),
+    linear-gradient(180deg, #0b0f14, #05080b);
+}
+
+// A dusk-lit arena shot under a heavy scrim: warmer than a flat dark panel and
+// a better fit than the crest scaled up behind the type.
+.highlights::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('/images/hero/festival-final-celebration.jpg') center 38% / cover;
+  opacity: 0.18;
+  filter: saturate(0.65);
+}
+
+.highlights > * {
+  position: relative;
 }
 
 .highlights__badge {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 74px;
-  height: 74px;
-  border: 1px solid rgb(255 255 255 / 16%);
+  width: 84px;
+  height: 84px;
+  border: 1px solid rgb(255 255 255 / 20%);
   border-radius: 50%;
-  background: rgb(17 24 39 / 90%);
+  background: rgb(8 12 16 / 70%);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 0 0 10px rgb(22 163 74 / 10%);
+}
+
+// The roundel breathes out a slow ring, so the band reads as playable.
+.highlights__badge::after {
+  content: '';
+  position: absolute;
+  inset: -10px;
+  border: 1px solid rgb(74 222 128 / 45%);
+  border-radius: 50%;
+  animation: badge-ring 2.8s ease-out infinite;
+}
+
+@keyframes badge-ring {
+  from {
+    opacity: 0.9;
+    transform: scale(0.92);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.2);
+  }
 }
 
 /* Same roundel as the masthead: clip the white corners off. */
@@ -230,20 +398,30 @@ h1 {
 }
 
 .highlights__cta {
-  margin-top: 6px;
-  padding: 12px 32px;
-  border-radius: 6px;
-  background: var(--abcin-brand);
+  margin-top: 8px;
+  padding: 14px 38px;
+  border-radius: 999px;
+  background: linear-gradient(96deg, #22c55e, #15803d);
   color: var(--abcin-white);
   font-size: 0.72rem;
   font-weight: 800;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.14em;
   text-decoration: none;
   text-transform: uppercase;
+  box-shadow: 0 16px 36px rgb(22 163 74 / 34%);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
 .highlights__cta:hover {
-  background: #15803d;
+  box-shadow: 0 20px 44px rgb(22 163 74 / 46%);
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .highlights__badge::after {
+    animation: none;
+    opacity: 0.4;
+  }
 }
 
 @media (max-width: 760px) {
@@ -262,10 +440,22 @@ h1 {
     clip-path: none;
   }
 
+  .hero-court::before {
+    background: linear-gradient(180deg, #0e2015, transparent 34%);
+  }
+
   // The band is far wider than it is tall; bias the crop upward so faces and
   // banners stay in frame instead of centring on torsos.
   .hero-slide {
     object-position: center 30%;
+  }
+
+  // In one narrow column the row layout squeezes the tournament name, so the
+  // card stacks and keeps both halves readable.
+  .hero-carousel {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
   }
 
   .highlights {

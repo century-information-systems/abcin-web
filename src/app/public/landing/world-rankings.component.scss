@@ -61,10 +61,35 @@
 }
 
 .rank-card {
+  position: relative;
+  overflow: hidden;
   padding: 20px;
   border-radius: var(--abcin-radius-md);
   background: var(--abcin-bg);
   color: var(--abcin-white);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+// A corner bloom keeps the dark card from reading as a flat rectangle.
+.rank-card::after {
+  content: '';
+  position: absolute;
+  top: -90px;
+  right: -70px;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(22 163 74 / 26%), transparent 68%);
+  pointer-events: none;
+}
+
+.rank-card > * {
+  position: relative;
+}
+
+.rank-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 22px 48px rgb(17 24 39 / 22%);
 }
 
 .rank-event {
@@ -99,6 +124,7 @@
   border-radius: 50%;
   object-fit: cover;
   background: #dcfce7;
+  box-shadow: 0 0 0 3px rgb(22 163 74 / 28%);
 }
 
 .rank-avatar--empty {
@@ -153,7 +179,13 @@
   gap: 8px;
   padding: 10px 14px;
   border-radius: 6px;
-  background: var(--abcin-brand);
+  background: linear-gradient(135deg, #16a34a, #15803d);
+}
+
+// The rank pill goes gold: it is the headline number of the card, and the
+// medal tone is the only place on the page that uses it besides the hero.
+.rank-stats > div:first-child {
+  background: linear-gradient(135deg, #f59e0b, #b45309);
 }
 
 .rank-stats strong {

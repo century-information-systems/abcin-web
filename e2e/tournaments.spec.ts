@@ -183,10 +183,21 @@ test('a round-robin group builds its schedule, standings, and seeds a knockout',
 
   const group = page.locator('.round[data-round="group-A"]');
 
-  // Every pair of the four entrants plays once: six matches, no parent links.
+  // The group opens on its fixtures: every pair of the four entrants plays once,
+  // six matches, and the table shares the space behind the toggle rather than
+  // being stacked under the same column.
   await expect(group.locator('.match')).toHaveCount(6, {timeout: 30_000});
+  await expect(group.locator('.standings')).toHaveCount(0);
+  await expect(page.locator('[data-action="show-fixtures"]')).toHaveClass(/is-active/);
+  await expect(page.locator('[data-action="show-standings"]')).not.toHaveClass(/is-active/);
+
+  await page.locator('[data-action="show-standings"]').click();
   await expect(group.locator('.standings tbody tr')).toHaveCount(4);
   await expect(group.locator('.standings')).toContainText('Ibrahim Sule');
+  await expect(group.locator('.match')).toHaveCount(0);
+
+  await page.locator('[data-action="show-fixtures"]').click();
+  await expect(group.locator('.match')).toHaveCount(6);
 
   // Seed knockout is refused while the group is still being played.
   await page.getByRole('button', {name: 'Seed knockout'}).click();
@@ -199,6 +210,7 @@ test('a round-robin group builds its schedule, standings, and seeds a knockout',
   }
 
   // Every first-listed player won, so the table is decided on points.
+  await page.locator('[data-action="show-standings"]').click();
   const standings = group.locator('.standings tbody tr');
   await expect(standings.nth(0)).toContainText('Ibrahim Sule');
   await expect(standings.nth(0).locator('td').last()).toHaveText('9');
@@ -215,6 +227,46 @@ test('a round-robin group builds its schedule, standings, and seeds a knockout',
   await expect(knockout.locator('.match')).toHaveCount(1);
   await expect(knockout).toContainText('Ibrahim Sule');
   await expect(knockout).toContainText('Tunde Bakare');
+});
+
+test('a recorded result can be corrected and re-entered without stranding the next round', async ({page}) => {
+  test.setTimeout(180_000);
+
+  await openTournaments(page);
+  await openChart(page, 1);
+  await generate(page);
+
+  const firstRound = page.locator('.side[data-side="winners"] .round[data-round="winners-1"] .match');
+  const played = firstRound.nth(3);
+  const semis = page.locator('.side[data-side="winners"] .round[data-round="winners-2"]');
+
+  await recordResult(page, played);
+  await expect(semis).toContainText('Adeleke Okonkwo');
+
+  // Reopening a scored card shows the result that was recorded, not a blank form.
+  await played.click();
+  const panel = page.locator('.result');
+  await expect(panel.locator('[data-recorded-result]')).toBeVisible();
+  await expect(panel.locator('[data-input="score"]')).toHaveCount(0);
+
+  await panel.getByRole('button', {name: 'Correct result'}).click();
+  await expect(
+    page.locator('.toast__message', {hasText: 'Result cleared'}),
+  ).toBeVisible({timeout: 30_000});
+
+  // The card is playable again and the old winner has left the semi-final.
+  await expect(panel.locator('[data-recorded-result]')).toHaveCount(0);
+  await expect(panel.locator('[data-input="score"]')).toBeVisible();
+  await expect(played).not.toContainText('21-18');
+  await expect(semis).not.toContainText('Adeleke Okonkwo');
+
+  await panel.locator('[data-winner]').first().click();
+  await panel.locator('[data-input="score"]').fill('21-9, 21-9');
+  await panel.getByRole('button', {name: 'Save result'}).click();
+  await expect(panel).toHaveCount(0, {timeout: 30_000});
+
+  await expect(played).toContainText('21-9, 21-9');
+  await expect(semis).toContainText('Adeleke Okonkwo');
 });
 
 test('a double-elimination draw drops the losing side into the losers bracket', async ({page}) => {

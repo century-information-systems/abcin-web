@@ -1,6 +1,6 @@
 .tournaments {
   padding: 88px 5vw;
-  background: #eef5f0;
+  background: var(--abcin-panel-tint);
 }
 
 .eyebrow {
@@ -10,6 +10,17 @@
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
+}
+
+// Same leading rule as the stories band, so the two editorial bands match.
+.section-heading .eyebrow::before {
+  content: '';
+  display: inline-block;
+  width: 22px;
+  height: 2px;
+  margin-right: 10px;
+  vertical-align: middle;
+  background: currentcolor;
 }
 
 .section-heading {
@@ -24,6 +35,7 @@
   color: var(--abcin-bg);
   font-size: clamp(2rem, 4vw, 3.25rem);
   letter-spacing: -0.04em;
+  text-wrap: balance;
 }
 
 .tournament-grid {
@@ -33,6 +45,7 @@
 }
 
 .tournament-grid article {
+  position: relative;
   display: grid;
   grid-template-columns: 110px 1fr;
   align-items: center;
@@ -40,6 +53,45 @@
   border-radius: var(--abcin-radius-md);
   background: var(--abcin-white);
   box-shadow: 0 12px 36px rgb(17 24 39 / 6%);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+// The row is wide and the copy is short, so the right edge gets a ghost
+// chevron: it fills the dead space and says the row leads somewhere.
+.tournament-grid article::after {
+  content: '→';
+  position: absolute;
+  top: 50%;
+  right: 26px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgb(17 24 39 / 10%);
+  border-radius: 50%;
+  background: rgb(17 24 39 / 3%);
+  color: #374151;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1;
+  transform: translateY(-50%);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.tournament-grid article:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 20px 42px rgb(17 24 39 / 13%);
+}
+
+.tournament-grid article:hover::after {
+  border-color: var(--abcin-brand);
+  background: var(--abcin-brand);
+  color: var(--abcin-white);
+  transform: translateY(-50%) translateX(3px);
 }
 
 .tournament-date {
@@ -48,7 +100,7 @@
   place-content: center;
   text-align: center;
   border-radius: var(--abcin-radius-md) 0 0 var(--abcin-radius-md);
-  background: var(--abcin-brand);
+  background: linear-gradient(160deg, #16a34a, #0f5132);
   color: var(--abcin-white);
 }
 
@@ -58,7 +110,9 @@
 }
 
 .tournament-grid article > div:last-child {
-  padding: 28px;
+  // Room on the right for the chevron, so a long tournament name wraps before
+  // it runs under the arrow.
+  padding: 28px 82px 28px 28px;
 }
 
 .tournament-grid p {
@@ -84,6 +138,16 @@
 @media (max-width: 760px) {
   .tournament-grid {
     grid-template-columns: 1fr;
+  }
+
+  // No room for a chevron beside the copy in one narrow card, and the whole
+  // row is already the tap target.
+  .tournament-grid article::after {
+    display: none;
+  }
+
+  .tournament-grid article > div:last-child {
+    padding: 22px 24px;
   }
 
   .section-heading {

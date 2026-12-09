@@ -10,6 +10,17 @@ export type Role =
   | 'player'
   | 'technical';
 
+// The role as it reads in the UI (audit rows, portal chrome) — the wire value
+// itself is always the snake_case enum.
+export const ROLE_LABELS: Record<Role, string> = {
+  super_admin: 'Super Admin',
+  content_manager: 'Content Manager',
+  secretary: 'Secretary',
+  financial_secretary: 'Financial Secretary',
+  club: 'Club',
+  player: 'Player',
+};
+
 // Where each role lands after login — matches the role split in the
 // Technical Build Plan's Module 1 frontend tasks.
 export const ROLE_HOME: Record<Role, string> = {

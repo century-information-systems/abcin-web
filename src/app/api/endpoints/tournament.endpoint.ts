@@ -1,4 +1,4 @@
-import {Injectable} from '@angular/core';
+import {Injectable, inject} from '@angular/core';
 import {Observable, delay, of, throwError} from 'rxjs';
 import {
   CreateTournamentDto,
@@ -11,6 +11,8 @@ import {
   UpdateTournamentDto,
   slugify,
 } from '../models/tournament.model';
+import {AuditLogEndpoint} from './audit-log.endpoint';
+import {NotificationEndpoint} from './notification.endpoint';
 
 /**
  * M10a Tournaments, fixture-backed until the API grows tournaments and
@@ -126,6 +128,9 @@ function registration(
 
 @Injectable({providedIn: 'root'})
 export class TournamentEndpoint {
+  private readonly audit = inject(AuditLogEndpoint);
+  private readonly notifications = inject(NotificationEndpoint);
+
   /** Public list: drafts are never returned. */
   list(): Observable<{data: TournamentResource[]}> {
     return of({
@@ -174,6 +179,14 @@ export class TournamentEndpoint {
 
     TOURNAMENTS = [tournament, ...TOURNAMENTS];
 
+    this.audit.record({
+      action: 'tournament.created',
+      subject_type: 'tournament',
+      subject_id: tournament.id,
+      subject_label: `${tournament.name} created as a ${tournament.status}`,
+      metadata: {format: tournament.format, prize_pool: tournament.prize_pool},
+    });
+
     return of({data: tournament}).pipe(delay(LATENCY_MS));
   }
 
@@ -210,6 +223,27 @@ export class TournamentEndpoint {
     };
 
     TOURNAMENTS = TOURNAMENTS.map((tournament) => (tournament.id === id ? updated : tournament));
+
+    // One entry per accepted write: publish() routes through here, so a
+    // draft → published switch logs once, as published, never twice.
+    const published = existing.status !== 'published' && updated.status === 'published';
+
+    this.audit.record({
+      action: published ? 'tournament.published' : 'tournament.updated',
+      subject_type: 'tournament',
+      subject_id: updated.id,
+      subject_label: `${updated.name} ${published ? 'published' : 'updated'}`,
+      metadata: {status: updated.status, format: updated.format},
+    });
+
+    if (published) {
+      this.notifications.push({
+        audiences: ['club', 'player', 'content', 'admin'],
+        title: 'New tournament published',
+        body: `${updated.name} is open for entry — registration closes ${updated.registration_deadline}.`,
+        href: `/tournaments/${updated.slug}`,
+      });
+    }
 
     return of({data: updated}).pipe(delay(LATENCY_MS));
   }
@@ -268,6 +302,20 @@ export class TournamentEndpoint {
     };
 
     REGISTRATIONS = [...REGISTRATIONS, registration];
+
+    this.audit.record({
+      action: 'registration.created',
+      subject_type: 'registration',
+      subject_id: registration.id,
+      subject_label: `${registration.registrant_name} registered for ${registration.category} at ${tournament.name}`,
+      metadata: {status: registration.status, registrant_type: registration.registrant_type},
+    });
+    this.notifications.push({
+      audiences: ['admin', 'content'],
+      title: 'New event registration',
+      body: `${registration.registrant_name} registered for ${registration.category} at ${tournament.name}.`,
+      href: '/content-manager/tournaments',
+    });
 
     return of({data: registration}).pipe(delay(LATENCY_MS));
   }
