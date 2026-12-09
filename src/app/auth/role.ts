@@ -19,6 +19,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   financial_secretary: 'Financial Secretary',
   club: 'Club',
   player: 'Player',
+  technical: 'Technical',
 };
 
 // Where each role lands after login — matches the role split in the

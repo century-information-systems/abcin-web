@@ -40,6 +40,7 @@ export interface PushNotificationDto {
 export const AUDIENCE_FOR_ROLE: Record<Role, NotificationAudience> = {
   super_admin: 'admin',
   secretary: 'admin',
+  technical: 'admin',
   content_manager: 'content',
   financial_secretary: 'finance',
   club: 'club',
