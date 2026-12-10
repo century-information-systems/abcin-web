@@ -47,6 +47,7 @@ import {selectUser} from '../../store/auth/auth.reducer';
           >Dashboard</a
         >
         <a routerLink="/club/members" routerLinkActive="is-active">Members</a>
+        <a routerLink="/club/officials" routerLinkActive="is-active">Officials</a>
         <a routerLink="/club/dues" routerLinkActive="is-active">Dues</a>
       </nav>
 
@@ -189,7 +190,7 @@ import {selectUser} from '../../store/auth/auth.reducer';
                   </td>
                 </tr>
               } @empty {
-                <tr>
+                <tr class="row--empty">
                   <td colspan="7" class="empty">
                     @if (loading()) {
                       Loading members…

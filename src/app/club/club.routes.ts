@@ -16,6 +16,14 @@ export const CLUB_ROUTES: Routes = [
     data: {title: 'Club Members'},
   },
   {
+    // The committee gets its own page too — the dashboard only lists it.
+    path: 'officials',
+    canActivate: [clubRouteGuard],
+    loadComponent: () =>
+      import('./officials/club-officials.component').then((m) => m.ClubOfficialsComponent),
+    data: {title: 'Club Officials'},
+  },
+  {
     // M7 — the same dues page serves the club and player portals.
     path: 'dues',
     canActivate: [clubRouteGuard],

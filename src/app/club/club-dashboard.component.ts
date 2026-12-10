@@ -53,6 +53,7 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
           >Dashboard</a
         >
         <a routerLink="/club/members" routerLinkActive="is-active">Members</a>
+        <a routerLink="/club/officials" routerLinkActive="is-active">Officials</a>
         <a routerLink="/club/dues" routerLinkActive="is-active">Dues</a>
       </nav>
 
@@ -176,14 +177,17 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
             Club officials
             <span class="count">{{ officials().length }}</span>
           </h2>
-          <button
-            type="button"
-            class="btn btn--primary btn--sm"
-            [disabled]="!club()"
-            (click)="openAddOfficial()"
-          >
-            Add official
-          </button>
+          <div class="card__actions">
+            <a class="btn btn--sm" routerLink="/club/officials">Manage officials</a>
+            <button
+              type="button"
+              class="btn btn--primary btn--sm"
+              [disabled]="!club()"
+              (click)="openAddOfficial()"
+            >
+              Add official
+            </button>
+          </div>
         </div>
 
         <ul class="officials">

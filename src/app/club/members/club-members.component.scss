@@ -299,14 +299,14 @@
 }
 
 /* ---------- Roster table ---------- */
+/* No minimum width: on a narrow screen the table reflows into stacked rows
+   (see the 900px query) rather than scrolling sideways. */
 .table-wrap {
   margin: 0 -24px -24px;
-  overflow-x: auto;
 }
 
 .members {
   width: 100%;
-  min-width: 780px;
   border-collapse: collapse;
 }
 
@@ -336,23 +336,6 @@
 }
 
 .members tbody tr:hover td {
-  background: #fbfbfb;
-}
-
-/* The name column stays put while the wide columns scroll on a phone. */
-.members th:first-child,
-.members td:first-child {
-  position: sticky;
-  left: 0;
-  background: #fff;
-  z-index: 1;
-}
-
-.members th:first-child {
-  background: #fafafa;
-}
-
-.members tbody tr:hover td:first-child {
   background: #fbfbfb;
 }
 
@@ -886,5 +869,94 @@ form select:focus {
 
   .modal__panel {
     padding: 22px;
+  }
+}
+
+/* ---------- Narrow screens: rows instead of a scrolling table ---------- */
+/* Seven columns cannot be read on a phone, and swiping a table sideways to
+   reach the actions was the worst part of it. Below 900px each row becomes
+   a two-column block: name and status on top, then the facts, then the
+   actions — nothing scrolls horizontally. */
+@media (max-width: 900px) {
+  .table-wrap {
+    margin: 0;
+  }
+
+  .members {
+    display: block;
+  }
+
+  .members thead {
+    display: none;
+  }
+
+  .members tbody {
+    display: block;
+  }
+
+  .members tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
+    padding: 16px 0;
+    border-bottom: 1px solid #f3f4f6;
+  }
+
+  .members tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .members td {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+
+  .members td:nth-child(1) {
+    grid-area: 1 / 1;
+  }
+
+  .members td:nth-child(5) {
+    grid-area: 1 / 2;
+    text-align: right;
+  }
+
+  .members td:nth-child(2) {
+    grid-area: 2 / 1;
+  }
+
+  .members td:nth-child(3) {
+    grid-area: 2 / 2;
+    text-align: right;
+  }
+
+  .members td:nth-child(4) {
+    grid-area: 3 / 1;
+  }
+
+  .members td:nth-child(6) {
+    grid-area: 3 / 2;
+    text-align: right;
+  }
+
+  .members td:nth-child(7) {
+    grid-area: 4 / 1 / 5 / 3;
+    text-align: right;
+  }
+
+  .members tbody tr:hover td {
+    background: transparent;
+  }
+
+  /* The empty / "no match" row is a single cell and keeps the full width. */
+  .members tbody tr.row--empty {
+    display: block;
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .members td.empty {
+    padding: 40px 0 !important;
+    text-align: center;
   }
 }
