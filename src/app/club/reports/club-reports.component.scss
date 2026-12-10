@@ -1,0 +1,156 @@
+/* Club Reports. Subset of the admin Reports primitives — tiles + a single
+   revenue chart, scaled down to what a single club's own data needs. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 36px 5vw 96px;
+  background: var(--abcin-panel, #f9fafb);
+}
+
+.eyebrow {
+  margin: 0 0 6px;
+  color: #16a34a;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.page__head h1 {
+  margin: 0;
+  color: #111827;
+  font-size: clamp(1.4rem, 2.4vw, 1.9rem);
+  letter-spacing: -0.02em;
+}
+
+.lede {
+  max-width: 62ch;
+  margin: 8px 0 0;
+  color: #6b7280;
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.muted {
+  color: #6b7280;
+  font-size: 0.84rem;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px;
+  border: 1px solid #e5e7eb;
+  border-left: 4px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.tile[data-tone='good'] {
+  border-left-color: #16a34a;
+}
+
+.tile[data-tone='warn'] {
+  border-left-color: #ca8a04;
+}
+
+.tile__label {
+  margin: 0;
+  color: #6b7280;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.tile__value {
+  color: #111827;
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.tile__hint {
+  margin: 0;
+  color: #9ca3af;
+  font-size: 0.72rem;
+}
+
+.card {
+  padding: 18px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.card--error {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.card h2 {
+  margin: 0 0 14px;
+  color: #111827;
+  font-size: 0.9rem;
+}
+
+.card__total {
+  margin: -8px 0 16px;
+  color: #16a34a;
+  font-size: 1.15rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  height: 220px;
+  overflow-x: auto;
+  padding-top: 8px;
+}
+
+.chart__col {
+  display: flex;
+  flex: 1 0 44px;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+  height: 100%;
+}
+
+.chart__bar {
+  display: block;
+  min-height: 4px;
+  border-radius: 6px 6px 0 0;
+  background: linear-gradient(180deg, #4ade80, #15803d);
+}
+
+.chart__label {
+  color: #6b7280;
+  font-size: 0.6rem;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .page {
+    padding: 28px 18px 80px;
+  }
+
+  .chart {
+    height: 180px;
+  }
+}

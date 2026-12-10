@@ -41,10 +41,10 @@ import {selectUser} from '../store/auth/auth.reducer';
         </a>
 
         <nav class="floating-shell__nav" aria-label="Dashboard sections">
-          <a class="floating-shell__link" href="#overview">Overview</a>
-          <a class="floating-shell__link" href="#clubs">My clubs</a>
+          <a class="floating-shell__link" href="#overview" (click)="scrollToSection($event, 'overview')">Overview</a>
+          <a class="floating-shell__link" href="#clubs" (click)="scrollToSection($event, 'clubs')">My clubs</a>
           @if (payableMemberships().length > 0) {
-            <a class="floating-shell__link" href="#dues">Dues</a>
+            <a class="floating-shell__link" href="#dues" (click)="scrollToSection($event, 'dues')">Dues</a>
           }
         </nav>
 
@@ -266,11 +266,24 @@ import {selectUser} from '../store/auth/auth.reducer';
           </div>
 
           <form [formGroup]="profileForm" (ngSubmit)="saveProfile()">
-            <label class="upload upload--compact">
-              <span>Passport photo</span>
-              <span class="upload__box" [class.has-file]="photoFile()">
-                <input type="file" accept="image/png,image/jpeg,image/webp" (change)="selectPhoto($event)" />
-                <em>{{ photoFile()?.name || 'Click to upload (optional)' }}</em>
+            <label class="avatar-upload">
+              <span class="avatar-upload__label">Passport photo (optional)</span>
+              <span class="avatar-upload__circle">
+                @if (photoPreviewUrl() || player()?.photo_url) {
+                  <img class="avatar-upload__img" [src]="photoPreviewUrl() ?? player()!.photo_url" alt="Passport photo" />
+                } @else {
+                  <span class="avatar-upload__placeholder" aria-hidden="true">{{ initialsOf(player()?.name ?? 'Player') }}</span>
+                }
+                <span class="avatar-upload__edit" aria-hidden="true">
+                  <svg viewBox="0 0 20 20" fill="none"><path d="M6 6.5V5a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 1 14 5v1.5M3.5 7h13l.6 9a1.5 1.5 0 0 1-1.5 1.6H4.4a1.5 1.5 0 0 1-1.5-1.6l.6-9Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="10" cy="11.5" r="2.5" stroke="currentColor" stroke-width="1.4"/></svg>
+                </span>
+                <input
+                  class="avatar-upload__input"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  aria-label="Upload a passport photo"
+                  (change)="selectPhoto($event)"
+                />
               </span>
             </label>
 
@@ -411,6 +424,7 @@ export class PlayerDashboardComponent implements OnInit {
   protected readonly clubs = signal<ClubResource[]>([]);
   protected readonly clubsLoading = signal(false);
   protected readonly photoFile = signal<File | null>(null);
+  protected readonly photoPreviewUrl = signal<string | null>(null);
   protected readonly openTransferWindow = signal<TransferWindowResource | null>(null);
 
   protected readonly profileForm = new FormGroup({
@@ -458,11 +472,23 @@ export class PlayerDashboardComponent implements OnInit {
   }
 
   protected payableMemberships(): ClubMemberResource[] {
-    return this.memberships().filter((m) => m.status === 'approved' && (m.club?.dues_amount_kobo ?? 0) > 0);
+    return this.memberships().filter(
+      (m) => m.status === 'approved' && (m.club?.dues_amount_kobo ?? 0) > 0 && !m.dues_paid_current_period,
+    );
   }
 
   protected logout(): void {
     this.store.dispatch(AuthActions.logout());
+  }
+
+  /**
+   * A plain `href="#id"` resolves against `<base href="/">` (index.html),
+   * not the current route — clicking one would navigate to `/#id` and
+   * reload the whole app instead of scrolling. Intercept and scroll instead.
+   */
+  protected scrollToSection(event: Event, id: string): void {
+    event.preventDefault();
+    document.getElementById(id)?.scrollIntoView({behavior: 'smooth', block: 'start'});
   }
 
   protected initialsOf(name: string): string {
@@ -527,6 +553,11 @@ export class PlayerDashboardComponent implements OnInit {
     }
 
     this.photoFile.set(null);
+    const previousUrl = this.photoPreviewUrl();
+    if (previousUrl) {
+      URL.revokeObjectURL(previousUrl);
+    }
+    this.photoPreviewUrl.set(null);
     this.profileForm.setValue({
       name: player.name,
       phone: player.phone ?? '',
@@ -541,7 +572,15 @@ export class PlayerDashboardComponent implements OnInit {
   }
 
   protected selectPhoto(event: Event): void {
-    this.photoFile.set((event.target as HTMLInputElement).files?.[0] ?? null);
+    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
+
+    const previousUrl = this.photoPreviewUrl();
+    if (previousUrl) {
+      URL.revokeObjectURL(previousUrl);
+    }
+
+    this.photoFile.set(file);
+    this.photoPreviewUrl.set(file ? URL.createObjectURL(file) : null);
   }
 
   protected saveProfile(): void {

@@ -370,11 +370,24 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
                   <input type="tel" formControlName="chairman_phone" placeholder="0803 000 0000" />
                 </label>
 
-                <label class="upload upload--compact">
-                  <span>Club logo</span>
-                  <span class="upload__box" [class.has-file]="registerLogoFile()">
-                    <input type="file" accept="image/png,image/jpeg,image/webp" (change)="selectRegisterLogo($event)" />
-                    <em>{{ registerLogoFile()?.name || 'Click to upload a logo' }}</em>
+                <label class="avatar-upload">
+                  <span class="avatar-upload__label">Club logo</span>
+                  <span class="avatar-upload__circle">
+                    @if (registerLogoPreviewUrl()) {
+                      <img class="avatar-upload__img" [src]="registerLogoPreviewUrl()" alt="Club logo" />
+                    } @else {
+                      <span class="avatar-upload__placeholder" aria-hidden="true">+</span>
+                    }
+                    <span class="avatar-upload__edit" aria-hidden="true">
+                      <svg viewBox="0 0 20 20" fill="none"><path d="M6 6.5V5a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 1 14 5v1.5M3.5 7h13l.6 9a1.5 1.5 0 0 1-1.5 1.6H4.4a1.5 1.5 0 0 1-1.5-1.6l.6-9Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="10" cy="11.5" r="2.5" stroke="currentColor" stroke-width="1.4"/></svg>
+                    </span>
+                    <input
+                      class="avatar-upload__input"
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      aria-label="Upload a club logo"
+                      (change)="selectRegisterLogo($event)"
+                    />
                   </span>
                   @if (registerLogoError()) {
                     <em class="err">{{ registerLogoError() }}</em>
@@ -436,6 +449,7 @@ export class ClubsManagementComponent implements OnInit {
   protected readonly registerSaving = signal(false);
   protected readonly registerError = signal('');
   protected readonly registerLogoFile = signal<File | null>(null);
+  protected readonly registerLogoPreviewUrl = signal<string | null>(null);
   protected readonly registerLogoError = signal('');
   protected readonly registerLogoTouched = signal(false);
   protected readonly states = signal<string[]>([]);
@@ -566,6 +580,7 @@ export class ClubsManagementComponent implements OnInit {
       chairman_phone: '',
     });
     this.registerLogoFile.set(null);
+    this.registerLogoPreviewUrl.set(null);
     this.registerLogoError.set('');
     this.registerLogoTouched.set(false);
     this.registerDialogOpen.set(true);
@@ -580,15 +595,22 @@ export class ClubsManagementComponent implements OnInit {
     const file = (event.target as HTMLInputElement).files?.[0] ?? null;
     this.registerLogoTouched.set(true);
 
+    const previousUrl = this.registerLogoPreviewUrl();
+    if (previousUrl) {
+      URL.revokeObjectURL(previousUrl);
+    }
+
     if (file && !LOGO_MIME_TYPES.includes(file.type)) {
       this.registerLogoError.set('The logo must be a JPG, PNG or WebP image.');
       this.registerLogoFile.set(null);
+      this.registerLogoPreviewUrl.set(null);
 
       return;
     }
 
     this.registerLogoError.set('');
     this.registerLogoFile.set(file);
+    this.registerLogoPreviewUrl.set(file ? URL.createObjectURL(file) : null);
   }
 
   protected submitRegister(): void {

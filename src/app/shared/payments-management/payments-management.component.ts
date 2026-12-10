@@ -1,4 +1,4 @@
-import {Component, OnInit, inject, signal} from '@angular/core';
+import {Component, OnInit, computed, inject, signal} from '@angular/core';
 import {Store} from '@ngrx/store';
 import {PaymentEndpoint} from '../../api/endpoints/payment.endpoint';
 import {PaginationMeta} from '../../api/models/api-envelope.model';
@@ -6,6 +6,7 @@ import {ListPaymentsParams, PaymentResource, PaymentStatus, PaymentSummary, Paym
 import {DATE_LONG} from '../date-formats';
 import {NotificationActions} from '../../store/notification/notification.actions';
 import {FORMAT_IMPORTS} from '../shared-imports';
+import {selectUser} from '../../store/auth/auth.reducer';
 
 const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, last_page: 1};
 const EMPTY_SUMMARY: PaymentSummary = {total_revenue: 0, pending_payments: 0, this_month: 0};
@@ -24,9 +25,15 @@ const EMPTY_SUMMARY: PaymentSummary = {total_revenue: 0, pending_payments: 0, th
     <section class="page">
       <header class="page__head">
         <div>
-          <p class="eyebrow">Finance</p>
+          <p class="eyebrow">{{ eyebrow() }}</p>
           <h1>Payments &amp; Transactions</h1>
-          <p class="lede">Club registration/renewal fees and player dues, via Paystack.</p>
+          <p class="lede">
+            @if (isClub()) {
+              Your club's registration/renewal fees and player dues, via Paystack.
+            } @else {
+              Club registration/renewal fees and player dues, via Paystack.
+            }
+          </p>
         </div>
         <span class="count">{{ meta().total }} payments</span>
       </header>
@@ -146,6 +153,10 @@ const EMPTY_SUMMARY: PaymentSummary = {total_revenue: 0, pending_payments: 0, th
 export class PaymentsManagementComponent implements OnInit {
   private readonly paymentEndpoint = inject(PaymentEndpoint);
   private readonly store = inject(Store);
+
+  private readonly user = this.store.selectSignal(selectUser);
+  protected readonly isClub = computed(() => this.user()?.role === 'club');
+  protected readonly eyebrow = computed(() => (this.isClub() ? 'Club' : 'Finance'));
 
   protected readonly DATE_LONG = DATE_LONG;
   protected readonly payments = signal<PaymentResource[]>([]);

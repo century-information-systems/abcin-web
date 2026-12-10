@@ -1,6 +1,9 @@
 /* Clubs Management (Super Admin / Secretary). The visual primitives here are
    cloned from the club dashboard rather than shared: components keep their own
-   styles in this codebase (see the SCSS decision note). */
+   styles in this codebase (see the SCSS decision note). The avatar-upload
+   control is the one exception — a true cross-cutting primitive like the
+   dashboard shells, not a one-off page style, so it's a real @use. */
+@use '../avatar-upload';
 
 .page {
   display: flex;
@@ -392,41 +395,6 @@ select {
 
   label {
     flex: 1;
-  }
-}
-
-.upload {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.upload--compact .upload__box {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  position: relative;
-  padding: 0.625rem 0.75rem;
-  border: 1.5px dashed #d1d5db;
-  border-radius: 8px;
-  font-size: 0.82rem;
-  color: #6b7280;
-  cursor: pointer;
-
-  &.has-file {
-    border-style: solid;
-    border-color: #a7f3d0;
-    background: #f0fdf4;
-    color: #047857;
-  }
-
-  input[type='file'] {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    cursor: pointer;
   }
 }
 

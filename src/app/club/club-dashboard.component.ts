@@ -50,9 +50,11 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
         </a>
 
         <nav class="floating-shell__nav" aria-label="Dashboard sections">
-          <a class="floating-shell__link" href="#overview">Overview</a>
-          <a class="floating-shell__link" href="#members">Members</a>
-          <a class="floating-shell__link" href="#excos">Club Excos</a>
+          <a class="floating-shell__link" href="#overview" (click)="scrollToSection($event, 'overview')">Overview</a>
+          <a class="floating-shell__link" href="#members" (click)="scrollToSection($event, 'members')">Members</a>
+          <a class="floating-shell__link" href="#excos" (click)="scrollToSection($event, 'excos')">Club Excos</a>
+          <a class="floating-shell__link" routerLink="/club/payments" routerLinkActive="is-active">Payments</a>
+          <a class="floating-shell__link" routerLink="/club/reports" routerLinkActive="is-active">Reports</a>
         </nav>
 
         <div class="floating-shell__account">
@@ -183,7 +185,7 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
           </span>
           <span class="stat__label">Total players</span>
           <strong>{{ stats()?.total_players ?? '—' }}</strong>
-          <a class="stat__link" routerLink="/players">View all</a>
+          <a class="stat__link" href="#members" (click)="scrollToSection($event, 'members')">View all</a>
         </article>
 
         <article class="stat">
@@ -489,14 +491,24 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
           </div>
 
           <form [formGroup]="clubForm" (ngSubmit)="saveClub()">
-            <label class="upload upload--compact">
-              <span>Club logo</span>
-              <span class="upload__box" [class.has-file]="logoFile()">
-                <input type="file" accept="image/png,image/jpeg,image/webp" (change)="selectLogo($event)" />
-                @if (logoPreviewUrl()) {
-                  <img class="upload__preview" [src]="logoPreviewUrl()" alt="Club logo preview" />
+            <label class="avatar-upload">
+              <span class="avatar-upload__label">Club logo</span>
+              <span class="avatar-upload__circle">
+                @if (logoPreviewUrl() || club()?.logo_url) {
+                  <img class="avatar-upload__img" [src]="logoPreviewUrl() ?? club()!.logo_url" alt="Club logo" />
+                } @else {
+                  <span class="avatar-upload__placeholder" aria-hidden="true">{{ initialsOf(club()?.name ?? 'Club') }}</span>
                 }
-                <em>{{ logoFile()?.name || 'Click to upload a new logo' }}</em>
+                <span class="avatar-upload__edit" aria-hidden="true">
+                  <svg viewBox="0 0 20 20" fill="none"><path d="M6 6.5V5a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 1 14 5v1.5M3.5 7h13l.6 9a1.5 1.5 0 0 1-1.5 1.6H4.4a1.5 1.5 0 0 1-1.5-1.6l.6-9Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="10" cy="11.5" r="2.5" stroke="currentColor" stroke-width="1.4"/></svg>
+                </span>
+                <input
+                  class="avatar-upload__input"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  aria-label="Upload a new club logo"
+                  (change)="selectLogo($event)"
+                />
               </span>
               @if (logoError()) {
                 <em class="err">{{ logoError() }}</em>
@@ -605,14 +617,24 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
               }
             </label>
 
-            <label class="upload upload--compact">
-              <span>Photo (optional)</span>
-              <span class="upload__box" [class.has-file]="officialPhotoFile()">
-                <input type="file" accept="image/png,image/jpeg,image/webp" (change)="selectOfficialPhoto($event)" />
-                @if (officialPhotoPreviewUrl()) {
-                  <img class="upload__preview" [src]="officialPhotoPreviewUrl()" alt="Photo preview" />
+            <label class="avatar-upload">
+              <span class="avatar-upload__label">Photo (optional)</span>
+              <span class="avatar-upload__circle">
+                @if (officialPhotoPreviewUrl() || editingOfficialPhotoUrl()) {
+                  <img class="avatar-upload__img" [src]="officialPhotoPreviewUrl() ?? editingOfficialPhotoUrl()" alt="Exco photo" />
+                } @else {
+                  <span class="avatar-upload__placeholder" aria-hidden="true">{{ initialsOf(officialForm.controls.name.value || 'Exco') }}</span>
                 }
-                <em>{{ officialPhotoFile()?.name || 'Click to upload a photo' }}</em>
+                <span class="avatar-upload__edit" aria-hidden="true">
+                  <svg viewBox="0 0 20 20" fill="none"><path d="M6 6.5V5a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 1 14 5v1.5M3.5 7h13l.6 9a1.5 1.5 0 0 1-1.5 1.6H4.4a1.5 1.5 0 0 1-1.5-1.6l.6-9Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="10" cy="11.5" r="2.5" stroke="currentColor" stroke-width="1.4"/></svg>
+                </span>
+                <input
+                  class="avatar-upload__input"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  aria-label="Upload a photo"
+                  (change)="selectOfficialPhoto($event)"
+                />
               </span>
               @if (officialPhotoError()) {
                 <em class="err">{{ officialPhotoError() }}</em>
@@ -720,6 +742,16 @@ export class ClubDashboardComponent implements OnInit {
 
   protected logout(): void {
     this.store.dispatch(AuthActions.logout());
+  }
+
+  /**
+   * A plain `href="#id"` resolves against `<base href="/">` (index.html),
+   * not the current route — clicking one would navigate to `/#id` and
+   * reload the whole app instead of scrolling. Intercept and scroll instead.
+   */
+  protected scrollToSection(event: Event, id: string): void {
+    event.preventDefault();
+    document.getElementById(id)?.scrollIntoView({behavior: 'smooth', block: 'start'});
   }
 
   protected initialsOf(name: string): string {
@@ -1023,6 +1055,15 @@ export class ClubDashboardComponent implements OnInit {
 
   protected officialRoleLabel(role: OfficialRole): string {
     return this.officialRoles.find((option) => option.value === role)?.label ?? role;
+  }
+
+  protected editingOfficialPhotoUrl(): string | null {
+    const id = this.editingOfficialId();
+    if (!id) {
+      return null;
+    }
+
+    return this.officials().find((official) => official.id === id)?.photo_url ?? null;
   }
 
   protected openAddOfficial(): void {

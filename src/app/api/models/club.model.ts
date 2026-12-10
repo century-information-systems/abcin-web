@@ -139,6 +139,7 @@ export interface ClubMemberResource {
   // Present when a player's own memberships are listed (see PlayerEndpoint);
   // absent on a club's own roster, which already knows which club it is.
   club?: ClubResource;
+  dues_paid_current_period: boolean;
 }
 
 /** CR-12 — an exco as shown on the public club page; mirrors PublicClubOfficialResource. */
@@ -181,6 +182,14 @@ export interface ClubStats {
   active_events: number;
   upcoming_tournaments: number;
   pending_approvals: number;
+}
+
+/** GET /clubs/{club}/report — a club's own report page. */
+export interface ClubReport {
+  players_by_category: {active: number; veteran: number};
+  memberships: {approved: number; pending: number};
+  standing: {in_good_standing: boolean; standing_reason: string | null};
+  revenue_by_month: {period: string; amount: number}[];
 }
 
 export interface ListClubsParams {

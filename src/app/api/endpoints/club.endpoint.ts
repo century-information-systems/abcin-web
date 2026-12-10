@@ -7,6 +7,7 @@ import {
   ClubMemberResource,
   ClubOfficialResource,
   ClubResource,
+  ClubReport,
   ClubStats,
   ImportReport,
   ListClubsParams,
@@ -68,6 +69,13 @@ export class ClubEndpoint {
       .pipe(map((res) => res.data!));
   }
 
+  /** GET /clubs/{club}/report */
+  report(id: number): Observable<ClubReport> {
+    return this.http
+      .get<ApiEnvelope<ClubReport>>(`${this.baseUrl}/${id}/report`)
+      .pipe(map((res) => res.data!));
+  }
+
   /**
    * PATCH /clubs/{club}. PHP only parses multipart bodies on POST, so when a
    * new logo or CAC certificate travels along the request it is sent as a POST
@@ -77,8 +85,14 @@ export class ClubEndpoint {
     const hasFiles = Boolean(dto.logo ?? dto.cac_document);
 
     if (!hasFiles) {
+      // logo/cac_document are File|null on the DTO so a "no new file picked"
+      // save can distinguish from "omitted"; strip them here rather than
+      // sending an explicit `null` over JSON, which the backend's file
+      // validation rule rejects (and would otherwise read as "clear it").
+      const {logo, cac_document, ...rest} = dto;
+
       return this.http
-        .patch<ApiEnvelope<ClubResource>>(`${this.baseUrl}/${id}`, dto)
+        .patch<ApiEnvelope<ClubResource>>(`${this.baseUrl}/${id}`, rest)
         .pipe(map((res) => res.data!));
     }
 
@@ -250,8 +264,10 @@ export class ClubEndpoint {
     dto: SaveClubOfficialDto,
   ): Observable<ClubOfficialResource> {
     if (!dto.photo) {
+      const {photo, ...rest} = dto;
+
       return this.http
-        .patch<ApiEnvelope<ClubOfficialResource>>(`${this.baseUrl}/${clubId}/officials/${officialId}`, dto)
+        .patch<ApiEnvelope<ClubOfficialResource>>(`${this.baseUrl}/${clubId}/officials/${officialId}`, rest)
         .pipe(map((res) => res.data!));
     }
 

@@ -54,8 +54,10 @@ export class PlayerEndpoint {
    */
   update(id: number, dto: UpdatePlayerDto): Observable<PlayerResource> {
     if (!dto.photo) {
+      const {photo, ...rest} = dto;
+
       return this.http
-        .patch<ApiEnvelope<PlayerResource>>(`${this.baseUrl}/${id}`, dto)
+        .patch<ApiEnvelope<PlayerResource>>(`${this.baseUrl}/${id}`, rest)
         .pipe(map((res) => res.data!));
     }
 

@@ -7,6 +7,7 @@ import {
   computed,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {Store} from '@ngrx/store';
@@ -37,6 +38,7 @@ import {NAV_IMPORTS} from '../shared-imports';
   template: `
     <div class="bell" data-notifications-bell>
       <button
+        #bellButton
         type="button"
         class="bell__button"
         data-action="open-notifications"
@@ -54,7 +56,13 @@ import {NAV_IMPORTS} from '../shared-imports';
       </button>
 
       @if (open()) {
-        <section class="bell__panel" role="dialog" aria-label="Notifications">
+        <section
+          class="bell__panel"
+          role="dialog"
+          aria-label="Notifications"
+          [style.top.px]="panelPosition()?.top"
+          [style.left.px]="panelPosition()?.left"
+        >
           <header class="bell__head">
             <h2>Notifications</h2>
             <button
@@ -114,11 +122,17 @@ export class NotificationsBellComponent implements OnInit {
   private readonly store = inject(Store);
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly bellButton = viewChild<ElementRef<HTMLButtonElement>>('bellButton');
   private poll?: Subscription;
 
   private readonly role = this.store.selectSignal(selectRole);
 
   protected readonly open = signal(false);
+  // The panel is `position: fixed` and placed from the trigger button's own
+  // viewport rect rather than CSS-anchored to the host — the bell sits inside
+  // a sidebar with `overflow: auto` in two of its three portals, which would
+  // otherwise clip an absolutely-positioned dropdown that escapes its bounds.
+  protected readonly panelPosition = signal<{top: number; left: number} | null>(null);
   protected readonly loading = signal(true);
   protected readonly busy = signal(false);
   protected readonly rows = signal<NotificationResource[]>([]);
@@ -164,7 +178,42 @@ export class NotificationsBellComponent implements OnInit {
     this.open.update((value) => !value);
 
     if (this.open()) {
+      this.positionPanel();
       this.refresh();
+    }
+  }
+
+  /**
+   * Right-aligns the panel under the button, clamped to stay on-screen.
+   * Flips above the button when there isn't 420px (the panel's max-height)
+   * of room below — the bell sits near the bottom of the club/player
+   * sidebar, where that would otherwise run past the window edge.
+   */
+  private positionPanel(): void {
+    const button = this.bellButton()?.nativeElement;
+    if (!button) {
+      return;
+    }
+
+    const rect = button.getBoundingClientRect();
+    const panelWidth = Math.min(340, window.innerWidth - 32);
+    const panelMaxHeight = 420;
+    const left = Math.max(8, Math.min(rect.right - panelWidth, window.innerWidth - panelWidth - 8));
+
+    const roomBelow = window.innerHeight - rect.bottom - 10;
+    const top =
+      roomBelow < panelMaxHeight && rect.top > roomBelow
+        ? Math.max(8, rect.top - Math.min(panelMaxHeight, rect.top - 8) - 10)
+        : rect.bottom + 10;
+
+    this.panelPosition.set({top, left});
+  }
+
+  @HostListener('window:resize')
+  @HostListener('window:scroll')
+  protected onViewportChange(): void {
+    if (this.open()) {
+      this.open.set(false);
     }
   }
 

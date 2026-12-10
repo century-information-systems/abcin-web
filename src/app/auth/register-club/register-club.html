@@ -124,7 +124,7 @@
 
           <div class="button-row">
             <button type="button" class="btn-secondary" (click)="cancel()">Cancel</button>
-            <button type="button" class="btn-primary" (click)="goReview()">Create Club Account</button>
+            <button type="button" class="btn-primary" [disabled]="clubForm.invalid || !logoFile()" (click)="goReview()">Create Club Account</button>
           </div>
         </form>
       }
@@ -237,7 +237,7 @@
 
           <div class="button-row">
             <button type="button" class="btn-secondary" (click)="step.set('review')" [disabled]="submitting()">Previous</button>
-            <button type="submit" class="btn-primary" [class.is-loading]="submitting()" [disabled]="submitting()">
+            <button type="submit" class="btn-primary" [class.is-loading]="submitting()" [disabled]="submitting() || accountForm.invalid">
               Create Club Account
             </button>
           </div>

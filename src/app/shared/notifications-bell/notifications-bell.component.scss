@@ -57,11 +57,14 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- Panel ---------- */
+/* ---------- Panel ----------
+   `position: fixed` with its top/left set from the trigger button's own
+   getBoundingClientRect() (see positionPanel() in the component) rather than
+   CSS-anchored to :host — the bell is mounted inside sidebars that clip an
+   absolutely-positioned descendant via `overflow: auto`/`hidden`, which would
+   otherwise cut the dropdown off. */
 .bell__panel {
-  position: absolute;
-  top: calc(100% + 10px);
-  right: 0;
+  position: fixed;
   z-index: 60;
   width: min(340px, calc(100vw - 32px));
   max-height: 420px;

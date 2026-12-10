@@ -19,4 +19,23 @@ export const CLUB_ROUTES: Routes = [
       ),
     data: {title: 'Pending Approvals'},
   },
+  {
+    // Shared with Super Admin/Financial Secretary's own Payments screen —
+    // the backend forces club_id to this club for a Club-role caller
+    // regardless of what's asked for, so no club filter can leak another
+    // club's ledger.
+    path: 'payments',
+    canActivate: [clubRouteGuard],
+    loadComponent: () =>
+      import('../shared/payments-management/payments-management.component').then(
+        (m) => m.PaymentsManagementComponent,
+      ),
+    data: {title: 'Payments & Transactions'},
+  },
+  {
+    path: 'reports',
+    canActivate: [clubRouteGuard],
+    loadComponent: () => import('./reports/club-reports.component').then((m) => m.ClubReportsComponent),
+    data: {title: 'Club Reports'},
+  },
 ];

@@ -84,10 +84,6 @@
             @if (form.controls.email.touched && form.controls.email.invalid) {
               <p class="field-error">Enter a valid email address, or leave this blank.</p>
             }
-            <small class="field-hint">
-              No email? You can still sign in later with your phone number — just without a
-              verification code.
-            </small>
           </label>
 
           <label>
@@ -101,6 +97,11 @@
             }
           </label>
         </div>
+
+        <small class="field-hint">
+          No email? You can still sign in later with your phone number — just without a
+          verification code.
+        </small>
 
         <div class="field-row">
           <label>
@@ -154,7 +155,7 @@
           <p class="field-error">Passwords do not match.</p>
         }
 
-        <button type="submit" class="btn-primary" [class.is-loading]="submitting()" [disabled]="submitting()">
+        <button type="submit" class="btn-primary" [class.is-loading]="submitting()" [disabled]="submitting() || form.invalid">
           Next
         </button>
       </form>
