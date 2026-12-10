@@ -1,5 +1,10 @@
 import {Component, HostListener, inject, signal} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {Router, RouterOutlet} from '@angular/router';
+import {Store} from '@ngrx/store';
+import {map} from 'rxjs';
+import {ROLE_HOME} from '../auth/role';
+import {selectIsAuthenticated, selectRole} from '../store/auth/auth.reducer';
 import {NAV_IMPORTS} from '../shared/shared-imports';
 
 @Component({
@@ -37,6 +42,12 @@ import {NAV_IMPORTS} from '../shared/shared-imports';
                   <a [routerLink]="link.path" [fragment]="link.fragment" (click)="closeOverlays()">
                     {{ link.label }}
                   </a>
+                }
+
+                @if (signedIn()) {
+                  <a [routerLink]="dashboardLink()" (click)="closeOverlays()">My dashboard</a>
+                } @else {
+                  <a routerLink="/auth/login" (click)="closeOverlays()">Sign in</a>
                 }
               </div>
             }
@@ -82,7 +93,11 @@ import {NAV_IMPORTS} from '../shared/shared-imports';
           </nav>
 
           <div class="masthead__tools">
-            <a class="login" routerLink="/auth/login">Login</a>
+            @if (signedIn()) {
+              <a class="login" [routerLink]="dashboardLink()">My dashboard</a>
+            } @else {
+              <a class="login" routerLink="/auth/login">Login</a>
+            }
 
             <button
               type="button"
@@ -156,8 +171,13 @@ import {NAV_IMPORTS} from '../shared/shared-imports';
         }
 
         <h2>Account</h2>
-        <a routerLink="/auth/login" (click)="closeOverlays()">Sign in</a>
-        <a routerLink="/auth/register" (click)="closeOverlays()">Register</a>
+        @if (signedIn()) {
+          <a [routerLink]="dashboardLink()" (click)="closeOverlays()">My dashboard</a>
+        } @else {
+          <a routerLink="/auth/login" (click)="closeOverlays()">Sign in</a>
+          <a routerLink="/auth/register" (click)="closeOverlays()">Player registration</a>
+          <a routerLink="/auth/register-club" (click)="closeOverlays()">Club registration</a>
+        }
       </aside>
     }
 
@@ -226,12 +246,24 @@ import {NAV_IMPORTS} from '../shared/shared-imports';
 })
 export class PublicLayoutComponent {
   private readonly router = inject(Router);
+  private readonly store = inject(Store);
 
   protected readonly moreOpen = signal(false);
   protected readonly searchOpen = signal(false);
   protected readonly menuOpen = signal(false);
 
   protected readonly year = new Date().getFullYear();
+
+  // A signed-in visitor is sent to their own portal instead of the login form
+  // they no longer need.
+  protected readonly signedIn = toSignal(this.store.select(selectIsAuthenticated), {
+    initialValue: false,
+  });
+
+  protected readonly dashboardLink = toSignal(
+    this.store.select(selectRole).pipe(map((role) => (role ? ROLE_HOME[role] : '/auth/login'))),
+    {initialValue: '/auth/login'},
+  );
 
   // Footer columns per the M2 spec: Quick Links, Platforms, Conversations,
   // HQ Contact. TODO(M2): confirm labels against the client's content plan.
@@ -255,7 +287,9 @@ export class PublicLayoutComponent {
       heading: 'Platforms',
       links: [
         {label: 'Player registration', path: '/auth/register'},
-        {label: 'Club registration', path: '/auth/register'},
+        // Was pointing at the player form, so a club landing on it could not
+        // submit a club record at all.
+        {label: 'Club registration', path: '/auth/register-club'},
         {label: 'Calendar', path: '/calendar'},
         {label: 'Match centre', path: '/match-centre'},
       ],
@@ -287,8 +321,6 @@ export class PublicLayoutComponent {
     {label: 'Gallery', path: '/gallery'},
     {label: 'Tournaments', path: '/', fragment: 'tournaments'},
     {label: 'Rankings', path: '/', fragment: 'rankings'},
-    {label: 'Sign in', path: '/auth/login'},
-    {label: 'Register', path: '/auth/register'},
   ];
 
   // Glyphs are inlined SVG (no icon library in the project) so each network
@@ -352,7 +384,7 @@ export class PublicLayoutComponent {
   protected readonly liveTicker = {
     label: 'LIVE:',
     badge: 'Super 300',
-    text: 'ABCIN FESTIVAL Championship 2025',
+    text: 'ABCIN Festival Championship',
   };
 
   protected toggleMore(): void {

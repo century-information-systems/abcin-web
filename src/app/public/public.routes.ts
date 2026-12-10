@@ -17,6 +17,7 @@ export const PUBLIC_ROUTES: Routes = [
       {
         path: 'news/:slug',
         loadComponent: () => import('./news/news-details.component').then((m) => m.NewsDetailsComponent),
+        data: {title: 'ABCIN — News story'},
       },
       {
         path: 'gallery',
@@ -78,6 +79,7 @@ export const PUBLIC_ROUTES: Routes = [
       {
         path: 'tournaments/:slug',
         loadComponent: () => import('./tournaments/tournament-details.component').then((m) => m.TournamentDetailsComponent),
+        data: {title: 'ABCIN — Tournament'},
       },
       // M10b — read-only draw. Same component as the Content Manager's editor,
       // without the `editable` flag.

@@ -171,7 +171,6 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     {
       id: 'featured-masters',
       poster: 'crest',
-      badge: 'Live',
       title: 'ABCIN Masters 2025',
       location: 'National Stadium MKO Abiola, Abuja',
       dates: 'Tuesday 7 - Sunday 12 January 2025',
