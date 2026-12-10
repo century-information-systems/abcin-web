@@ -40,6 +40,36 @@
   }
 }
 
+/* The portal's sections live in the bar itself, so Members reads as a
+   destination rather than a sub-page of the dashboard. */
+.topbar__nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+
+  a {
+    padding: 8px 12px;
+    border-radius: 6px;
+    color: #6b7280;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-decoration: none;
+    text-transform: uppercase;
+    white-space: nowrap;
+
+    &:hover {
+      background: var(--abcin-panel);
+      color: var(--abcin-bg);
+    }
+
+    &.is-active {
+      background: #dcfce7;
+      color: #166534;
+    }
+  }
+}
+
 .topbar__account {
   display: flex;
   align-items: center;
@@ -293,6 +323,15 @@
   font-size: 0.95rem;
   font-weight: 800;
   letter-spacing: 0.01em;
+}
+
+/* Two actions share the head: "Manage members" links to the roster page,
+   "Add member" opens the dialog here. */
+.card__actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
 }
 
 .count {
@@ -656,6 +695,7 @@
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.06em;
+  text-decoration: none;
   text-transform: uppercase;
   white-space: nowrap;
   cursor: pointer;
@@ -915,6 +955,17 @@ select:focus {
 
   .info {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* The section nav drops to its own row before it can squeeze the brand. */
+  .topbar {
+    flex-wrap: wrap;
+  }
+
+  .topbar__nav {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
   }
 }
 

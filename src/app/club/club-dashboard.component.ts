@@ -45,6 +45,17 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
         </span>
       </a>
 
+      <nav class="topbar__nav" aria-label="Club portal">
+        <a
+          routerLink="/club"
+          routerLinkActive="is-active"
+          [routerLinkActiveOptions]="{exact: true}"
+          >Dashboard</a
+        >
+        <a routerLink="/club/members" routerLinkActive="is-active">Members</a>
+        <a routerLink="/club/dues" routerLinkActive="is-active">Dues</a>
+      </nav>
+
       <div class="topbar__account">
         <app-notifications-bell />
         <span class="topbar__who">{{ club()?.name ?? 'Your club' }}</span>
@@ -119,7 +130,7 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
           </span>
           <span class="stat__label">Total players</span>
           <strong>{{ stats()?.total_players ?? '—' }}</strong>
-          <a class="stat__link" routerLink="/players">View all</a>
+          <a class="stat__link" routerLink="/club/members">View all</a>
         </article>
 
         <article class="stat">
@@ -235,14 +246,17 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
             Club members
             <span class="count">{{ members().length }}</span>
           </h2>
-          <button
-            type="button"
-            class="btn btn--primary btn--sm"
-            [disabled]="!club()"
-            (click)="openAdd()"
-          >
-            Add member
-          </button>
+          <div class="card__actions">
+            <a class="btn btn--sm" routerLink="/club/members">Manage members</a>
+            <button
+              type="button"
+              class="btn btn--primary btn--sm"
+              [disabled]="!club()"
+              (click)="openAdd()"
+            >
+              Add member
+            </button>
+          </div>
         </div>
 
         <div class="table-wrap">
