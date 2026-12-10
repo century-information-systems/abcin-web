@@ -24,6 +24,8 @@ export function duesPeriodLabel(cadence: DuesCadence): string {
   return `${now.getFullYear()}`;
 }
 
+export type Gender = 'male' | 'female';
+
 // CR-12 — Chairman is captured at registration and can't be relabeled
 // here; the rest are optional excos a club can add/edit/remove freely.
 export type OfficialRole =
@@ -65,18 +67,6 @@ export interface ClubOfficialResource {
   sort_order: number;
   show_publicly: boolean;
   has_id_document: boolean;
-}
-
-/** Field names match StoreClubOfficialRequest / UpdateClubOfficialRequest. */
-export interface SaveClubOfficialDto {
-  name: string;
-  role: OfficialRole;
-  title?: string | null;
-  phone?: string | null;
-  address?: string | null;
-  sort_order?: number;
-  show_publicly?: boolean;
-  photo?: File | null;
 }
 
 /** `club_code` is the generated public identifier (e.g. LBC-001), not the key. */
@@ -207,6 +197,9 @@ export interface SaveClubMemberDto {
   category?: MemberCategory | null;
   email?: string | null;
   phone?: string | null;
+  gender?: Gender | null;
+  /** YYYY-MM-DD */
+  date_of_birth?: string | null;
   type?: MembershipType;
 }
 
@@ -223,6 +216,23 @@ export interface ImportReport {
 export interface ImportPreview {
   matched_clubs: string[];
   new_clubs: string[];
+}
+
+/**
+ * Field names match StoreOfficialRequest / UpdateOfficialRequest. Omitted
+ * keys are left alone on update; an explicit null clears the field.
+ */
+export interface SaveOfficialDto {
+  name: string;
+  role: OfficialRole;
+  title?: string | null;
+  phone?: string | null;
+  address?: string | null;
+  sort_order?: number;
+  show_publicly?: boolean;
+  photo?: File | null;
+  /** Sent as multipart, so the request becomes a POST carrying _method=PATCH. */
+  id_document?: File | null;
 }
 
 /** Field names match UpdateClubRequest. */

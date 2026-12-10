@@ -42,6 +42,12 @@ import {NAV_IMPORTS} from '../shared/shared-imports';
                     {{ link.label }}
                   </a>
                 }
+
+                @if (isAuthenticated()) {
+                  <a [routerLink]="dashboardPath()" (click)="closeOverlays()">My dashboard</a>
+                } @else {
+                  <a routerLink="/auth/login" (click)="closeOverlays()">Sign in</a>
+                }
               </div>
             }
           </div>
@@ -87,7 +93,7 @@ import {NAV_IMPORTS} from '../shared/shared-imports';
 
           <div class="masthead__tools">
             @if (isAuthenticated()) {
-              <a class="masthead__dashboard" [routerLink]="dashboardPath()">Dashboard</a>
+              <a class="login" [routerLink]="dashboardPath()">My dashboard</a>
             } @else {
               <a class="login" routerLink="/auth/login">Login</a>
             }
@@ -165,10 +171,11 @@ import {NAV_IMPORTS} from '../shared/shared-imports';
 
         <h2>Account</h2>
         @if (isAuthenticated()) {
-          <a [routerLink]="dashboardPath()" (click)="closeOverlays()">Go to Dashboard</a>
+          <a [routerLink]="dashboardPath()" (click)="closeOverlays()">My dashboard</a>
         } @else {
           <a routerLink="/auth/login" (click)="closeOverlays()">Sign in</a>
-          <a routerLink="/auth/register" (click)="closeOverlays()">Register</a>
+          <a routerLink="/auth/register" (click)="closeOverlays()">Player registration</a>
+          <a routerLink="/auth/register-club" (click)="closeOverlays()">Club registration</a>
         }
       </aside>
     }
@@ -293,7 +300,9 @@ export class PublicLayoutComponent {
       heading: 'Platforms',
       links: [
         {label: 'Player registration', path: '/auth/register'},
-        {label: 'Club registration', path: '/auth/register'},
+        // Was pointing at the player form, so a club landing on it could not
+        // submit a club record at all.
+        {label: 'Club registration', path: '/auth/register-club'},
         {label: 'Calendar', path: '/calendar'},
         {label: 'Match centre', path: '/match-centre'},
       ],
@@ -328,8 +337,6 @@ export class PublicLayoutComponent {
     {label: 'Leadership', path: '/leadership'},
     {label: 'Tournaments', path: '/', fragment: 'tournaments'},
     {label: 'Rankings', path: '/', fragment: 'rankings'},
-    {label: 'Sign in', path: '/auth/login'},
-    {label: 'Register', path: '/auth/register'},
   ];
 
   // Glyphs are inlined SVG (no icon library in the project) so each network
@@ -393,7 +400,7 @@ export class PublicLayoutComponent {
   protected readonly liveTicker = {
     label: 'LIVE:',
     badge: 'Super 300',
-    text: 'ABCIN FESTIVAL Championship 2025',
+    text: 'ABCIN Festival Championship',
   };
 
   protected toggleMore(): void {

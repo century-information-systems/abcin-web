@@ -71,4 +71,13 @@ export const routes: Routes = [
     canActivate: [authGuard, coordinatorRouteGuard],
     loadChildren: () => import('./coordinator/coordinator.routes').then((m) => m.COORDINATOR_ROUTES),
   },
+  // Catch-all. It has to live here rather than inside PUBLIC_ROUTES: a `**`
+  // child of the `''` route would match `/auth/...` and every other prefix
+  // before the router ever reached those top-level routes.
+  {
+    path: '**',
+    loadComponent: () =>
+      import('./public/not-found/not-found.component').then((m) => m.NotFoundComponent),
+    data: {title: 'Page not found'},
+  },
 ];
