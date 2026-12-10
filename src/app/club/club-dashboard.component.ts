@@ -4,12 +4,27 @@ import {Store} from '@ngrx/store';
 import {Observable, forkJoin, map, of, switchMap, take, throwError} from 'rxjs';
 import {AuthEndpoint} from '../api/endpoints/auth.endpoint';
 import {ClubEndpoint} from '../api/endpoints/club.endpoint';
-import {ClubMemberResource, ClubResource, ClubStats, MemberCategory} from '../api/models/club.model';
+import {
+  ClubMemberResource,
+  ClubOfficialResource,
+  ClubResource,
+  ClubStats,
+  Gender,
+  MemberCategory,
+  MembershipType,
+  OFFICIAL_ROLES,
+  OfficialRole,
+  SaveClubMemberDto,
+  SaveOfficialDto,
+} from '../api/models/club.model';
 import {FORM_IMPORTS, NAV_IMPORTS} from '../shared/shared-imports';
 import {NotificationsBellComponent} from '../shared/notifications-bell/notifications-bell.component';
 import {NotificationActions} from '../store/notification/notification.actions';
 import {AuthActions} from '../store/auth/auth.actions';
 import {selectUser} from '../store/auth/auth.reducer';
+
+/** Mirrors UploadRules::DOCUMENT_MAX_KB on the API (office ID documents). */
+const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
 
 /**
  * M3 Club dashboard. The club is resolved from the logged-in account
@@ -147,6 +162,76 @@ import {selectUser} from '../store/auth/auth.reducer';
       <section class="card">
         <div class="card__head">
           <h2>
+            Club officials
+            <span class="count">{{ officials().length }}</span>
+          </h2>
+          <button
+            type="button"
+            class="btn btn--primary btn--sm"
+            [disabled]="!club()"
+            (click)="openAddOfficial()"
+          >
+            Add official
+          </button>
+        </div>
+
+        <ul class="officials">
+          @for (official of officials(); track official.id) {
+            <li class="official">
+              <span class="avatar" aria-hidden="true">{{ initialsOf(official.name) }}</span>
+
+              <div class="official__body">
+                <p class="official__name">{{ official.name }}</p>
+                <p class="official__meta">
+                  <span class="pill" [attr.data-role]="official.role">
+                    {{ roleLabel(official.role) }}
+                  </span>
+                  @if (official.phone) {
+                    <span class="official__phone">{{ official.phone }}</span>
+                  }
+                </p>
+                @if (official.address) {
+                  <p class="official__address">{{ official.address }}</p>
+                }
+              </div>
+
+              <div class="official__actions">
+                @if (official.has_id_document) {
+                  <button type="button" class="ghost" (click)="downloadOfficialId(official)">
+                    ID
+                  </button>
+                }
+                <button type="button" class="ghost" (click)="openEditOfficial(official)">Edit</button>
+                <button
+                  type="button"
+                  class="ghost ghost--danger"
+                  [disabled]="official.role === 'chairman'"
+                  [attr.title]="
+                    official.role === 'chairman'
+                      ? 'The chairman cannot be removed — change the role instead.'
+                      : null
+                  "
+                  (click)="removeOfficial(official)"
+                >
+                  Remove
+                </button>
+              </div>
+            </li>
+          } @empty {
+            <li class="empty">
+              @if (loading()) {
+                Loading officials…
+              } @else {
+                No officials on record yet.
+              }
+            </li>
+          }
+        </ul>
+      </section>
+
+      <section class="card">
+        <div class="card__head">
+          <h2>
             Club members
             <span class="count">{{ members().length }}</span>
           </h2>
@@ -175,8 +260,10 @@ import {selectUser} from '../store/auth/auth.reducer';
               @for (member of members(); track member.id) {
                 <tr>
                   <td>
-                    <span class="avatar" aria-hidden="true">{{ initialsOf(member.player.name) }}</span>
-                    <span class="who">{{ member.player.name }}</span>
+                    <button type="button" class="member" (click)="openMember(member)">
+                      <span class="avatar" aria-hidden="true">{{ initialsOf(member.player.name) }}</span>
+                      <span class="who">{{ member.player.name }}</span>
+                    </button>
                   </td>
                   <td class="mono">{{ member.player.player_code ?? '—' }}</td>
                   <td class="cap">{{ member.player.category ?? '—' }}</td>
@@ -184,6 +271,7 @@ import {selectUser} from '../store/auth/auth.reducer';
                     <span class="pill" [attr.data-status]="member.status">{{ member.status }}</span>
                   </td>
                   <td class="right">
+                    <button type="button" class="ghost" (click)="openMember(member)">View</button>
                     <button type="button" class="ghost" (click)="openEdit(member)">Edit</button>
                     <button type="button" class="ghost ghost--danger" (click)="removeMember(member)">
                       Remove
@@ -206,6 +294,84 @@ import {selectUser} from '../store/auth/auth.reducer';
         </div>
       </section>
     </section>
+
+    @if (selectedMember(); as member) {
+      <div class="drawer">
+        <button
+          type="button"
+          class="drawer__scrim"
+          aria-label="Close profile"
+          (click)="closeMember()"
+        ></button>
+
+        <aside
+          class="drawer__panel"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="member-profile-title"
+        >
+          <header class="drawer__head">
+            <span class="avatar avatar--lg" aria-hidden="true">
+              {{ initialsOf(member.player.name) }}
+            </span>
+
+            <div class="drawer__id">
+              <h2 id="member-profile-title">{{ member.player.name }}</h2>
+              <p class="drawer__sub">
+                <span class="pill" [attr.data-type]="member.type">{{ member.type }}</span>
+                <span class="pill" [attr.data-status]="member.status">{{ member.status }}</span>
+              </p>
+            </div>
+
+            <button type="button" class="modal__close" aria-label="Close" (click)="closeMember()">
+              ×
+            </button>
+          </header>
+
+          <dl class="profile">
+            <div>
+              <dt>Player ID</dt>
+              <dd class="mono">{{ member.player.player_code ?? '—' }}</dd>
+            </div>
+            <div>
+              <dt>Category</dt>
+              <dd class="cap">{{ member.player.category ?? '—' }}</dd>
+            </div>
+            <div>
+              <dt>Gender</dt>
+              <dd class="cap">{{ member.player.gender ?? '—' }}</dd>
+            </div>
+            <div>
+              <dt>Date of birth</dt>
+              <dd>{{ formatDate(member.player.date_of_birth) }}</dd>
+            </div>
+            <div>
+              <dt>Email</dt>
+              <dd>{{ member.player.email ?? '—' }}</dd>
+            </div>
+            <div>
+              <dt>Phone</dt>
+              <dd>{{ member.player.phone ?? '—' }}</dd>
+            </div>
+            <div>
+              <dt>Joined</dt>
+              <dd>{{ formatDate(member.joined_at) }}</dd>
+            </div>
+            <div>
+              <dt>Approved</dt>
+              <dd>{{ formatDate(member.approved_at) }}</dd>
+            </div>
+          </dl>
+
+          <div class="drawer__actions">
+            <button type="button" class="btn" (click)="openEdit(member)">Edit member</button>
+            <button type="button" class="btn btn--danger" (click)="removeMember(member)">
+              Remove
+            </button>
+          </div>
+        </aside>
+      </div>
+    }
 
     @if (dialogOpen()) {
       <div class="modal">
@@ -235,14 +401,60 @@ import {selectUser} from '../store/auth/auth.reducer';
               }
             </label>
 
-            <label>
-              <span>Category</span>
-              <select formControlName="category">
-                <option value="active">Active</option>
-                <option value="veteran">Veteran</option>
-                <option value="junior">Junior</option>
-              </select>
-            </label>
+            <div class="field-row">
+              <label>
+                <span>Email</span>
+                <input type="email" formControlName="email" placeholder="player@example.com" />
+                @if (memberForm.controls.email.touched && memberForm.controls.email.invalid) {
+                  <em class="err">Enter a valid email address.</em>
+                }
+              </label>
+
+              <label>
+                <span>Phone</span>
+                <input type="tel" formControlName="phone" placeholder="+2348012345678" />
+              </label>
+            </div>
+
+            <div class="field-row">
+              <label>
+                <span>Gender</span>
+                <select formControlName="gender">
+                  <option value="">Not set</option>
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                </select>
+              </label>
+
+              <label>
+                <span>Date of birth</span>
+                <input type="date" formControlName="date_of_birth" />
+              </label>
+            </div>
+
+            <div class="field-row">
+              <label>
+                <span>Category</span>
+                <select formControlName="category">
+                  <option value="active">Active</option>
+                  <option value="veteran">Veteran</option>
+                  <option value="junior">Junior</option>
+                </select>
+              </label>
+
+              <label>
+                <span>Membership</span>
+                <select formControlName="type">
+                  <option value="primary">Primary club</option>
+                  <option value="secondary">Secondary club</option>
+                </select>
+              </label>
+            </div>
+
+            <p class="hint">
+              A player can hold one primary and one secondary club. Adding someone who
+              already plays elsewhere reuses their existing player record.
+            </p>
 
             <div class="modal__actions">
               <button type="button" class="btn" (click)="closeDialog()">Cancel</button>
@@ -302,6 +514,92 @@ import {selectUser} from '../store/auth/auth.reducer';
         </div>
       </div>
     }
+
+    @if (officialDialogOpen()) {
+      <div class="modal">
+        <button
+          type="button"
+          class="modal__scrim"
+          aria-label="Close dialog"
+          (click)="closeOfficialDialog()"
+        ></button>
+
+        <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="official-dialog-title">
+          <div class="modal__head">
+            <h2 id="official-dialog-title">
+              {{ editingOfficialId() ? 'Edit official' : 'Add official' }}
+            </h2>
+            <button type="button" class="modal__close" aria-label="Close" (click)="closeOfficialDialog()">
+              ×
+            </button>
+          </div>
+
+          <form [formGroup]="officialForm" (ngSubmit)="saveOfficial()">
+            <label>
+              <span>Full name</span>
+              <input
+                #officialNameInput
+                type="text"
+                formControlName="name"
+                placeholder="e.g. Ngozi Eze"
+              />
+              @if (officialForm.controls.name.touched && officialForm.controls.name.invalid) {
+                <em class="err">An official's name is required.</em>
+              }
+            </label>
+
+            <label>
+              <span>Role</span>
+              <select formControlName="role">
+                @for (role of roles; track role.value) {
+                  <option [value]="role.value">{{ role.label }}</option>
+                }
+              </select>
+              @if (editingChairman()) {
+                <em class="hint">
+                  A club keeps one chairman — add the new chairman first, then change this role.
+                </em>
+              }
+            </label>
+
+            <div class="field-row">
+              <label>
+                <span>Phone</span>
+                <input type="tel" formControlName="phone" placeholder="+2348012345678" />
+              </label>
+
+              <label>
+                <span>Address</span>
+                <input type="text" formControlName="address" placeholder="Street, city" />
+              </label>
+            </div>
+
+            <label class="upload">
+              <span>ID document (PDF or image, max 5 MB)</span>
+              <input
+                type="file"
+                accept="application/pdf,image/png,image/jpeg"
+                (change)="selectOfficialId($event)"
+              />
+              @if (officialIdError()) {
+                <em class="err">{{ officialIdError() }}</em>
+              } @else if (officialIdFile()) {
+                <em class="hint">Attached: {{ officialIdFile()?.name }}</em>
+              } @else if (hasExistingIdDocument()) {
+                <em class="hint">An ID document is on file — pick a file only to replace it.</em>
+              }
+            </label>
+
+            <div class="modal__actions">
+              <button type="button" class="btn" (click)="closeOfficialDialog()">Cancel</button>
+              <button type="submit" class="btn btn--primary" [disabled]="saving()">
+                {{ editingOfficialId() ? 'Save changes' : 'Add official' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    }
   `,
   styleUrl: './club-dashboard.component.scss',
 })
@@ -310,20 +608,53 @@ export class ClubDashboardComponent implements OnInit {
   private readonly authEndpoint = inject(AuthEndpoint);
   private readonly store = inject(Store);
   private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
+  private readonly officialNameInput = viewChild<ElementRef<HTMLInputElement>>('officialNameInput');
+
+  protected readonly roles = OFFICIAL_ROLES;
 
   protected readonly club = signal<ClubResource | null>(null);
   protected readonly stats = signal<ClubStats | null>(null);
   protected readonly members = signal<ClubMemberResource[]>([]);
+  protected readonly officials = signal<ClubOfficialResource[]>([]);
+  protected readonly selectedMember = signal<ClubMemberResource | null>(null);
   protected readonly loading = signal(true);
   protected readonly loadError = signal('');
   protected readonly saving = signal(false);
   protected readonly dialogOpen = signal(false);
   protected readonly editingId = signal<number | null>(null);
   protected readonly clubDialogOpen = signal(false);
+  protected readonly officialDialogOpen = signal(false);
+  protected readonly editingOfficialId = signal<number | null>(null);
+  protected readonly officialIdFile = signal<File | null>(null);
+  protected readonly officialIdError = signal('');
+  protected readonly hasExistingIdDocument = signal(false);
 
+  /**
+   * Covers every field UpdateMemberRequest accepts — the club is the only
+   * place a player's contact details are captured, so the roster edit is a
+   * full profile edit rather than a rename.
+   */
   protected readonly memberForm = new FormGroup({
-    name: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
+    name: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(255)],
+    }),
+    email: new FormControl('', {nonNullable: true, validators: [Validators.email]}),
+    phone: new FormControl('', {nonNullable: true, validators: [Validators.maxLength(20)]}),
+    gender: new FormControl<Gender | ''>('', {nonNullable: true}),
+    date_of_birth: new FormControl('', {nonNullable: true}),
     category: new FormControl<MemberCategory>('active', {nonNullable: true}),
+    type: new FormControl<MembershipType>('primary', {nonNullable: true}),
+  });
+
+  protected readonly officialForm = new FormGroup({
+    name: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(255)],
+    }),
+    role: new FormControl<OfficialRole>('secretary', {nonNullable: true}),
+    phone: new FormControl('', {nonNullable: true, validators: [Validators.maxLength(20)]}),
+    address: new FormControl('', {nonNullable: true, validators: [Validators.maxLength(500)]}),
   });
 
   protected readonly clubForm = new FormGroup({
@@ -363,6 +694,7 @@ export class ClubDashboardComponent implements OnInit {
           this.club.set(club);
           this.stats.set(stats);
           this.members.set(members);
+          this.officials.set(club.officials ?? []);
           this.loading.set(false);
         },
         error: (err) => {
@@ -399,25 +731,61 @@ export class ClubDashboardComponent implements OnInit {
   }
 
   @HostListener('document:keydown.escape')
+  protected closeOnEscape(): void {
+    this.closeDialog();
+    this.closeClubDialog();
+    this.closeOfficialDialog();
+    this.closeMember();
+  }
+
   protected closeDialog(): void {
     this.dialogOpen.set(false);
     this.editingId.set(null);
-    this.memberForm.reset({name: '', category: 'active'});
-    this.clubDialogOpen.set(false);
+    this.resetMemberForm();
   }
 
   protected openAdd(): void {
+    this.selectedMember.set(null);
     this.editingId.set(null);
-    this.memberForm.reset({name: '', category: 'active'});
+    this.resetMemberForm();
     this.dialogOpen.set(true);
     this.focusName();
   }
 
   protected openEdit(member: ClubMemberResource): void {
+    this.selectedMember.set(null);
     this.editingId.set(member.id);
-    this.memberForm.setValue({name: member.player.name, category: member.player.category ?? 'active'});
+    this.memberForm.reset({
+      name: member.player.name,
+      email: member.player.email ?? '',
+      phone: member.player.phone ?? '',
+      gender: member.player.gender ?? '',
+      date_of_birth: member.player.date_of_birth ?? '',
+      category: member.player.category ?? 'active',
+      type: member.type,
+    });
     this.dialogOpen.set(true);
     this.focusName();
+  }
+
+  protected openMember(member: ClubMemberResource): void {
+    this.selectedMember.set(member);
+  }
+
+  protected closeMember(): void {
+    this.selectedMember.set(null);
+  }
+
+  private resetMemberForm(): void {
+    this.memberForm.reset({
+      name: '',
+      email: '',
+      phone: '',
+      gender: '',
+      date_of_birth: '',
+      category: 'active',
+      type: 'primary',
+    });
   }
 
   private focusName(): void {
@@ -432,8 +800,19 @@ export class ClubDashboardComponent implements OnInit {
       return;
     }
 
-    const {name, category} = this.memberForm.getRawValue();
-    const dto = {name: name.trim(), category};
+    const {name, email, phone, gender, date_of_birth, category, type} =
+      this.memberForm.getRawValue();
+
+    // Blank optional fields are sent as null so clearing a phone/email sticks.
+    const dto: SaveClubMemberDto = {
+      name: name.trim(),
+      email: email.trim() || null,
+      phone: phone.trim() || null,
+      gender: gender || null,
+      date_of_birth: date_of_birth || null,
+      category,
+      type,
+    };
     const editingId = this.editingId();
 
     this.saving.set(true);
@@ -470,6 +849,7 @@ export class ClubDashboardComponent implements OnInit {
     this.clubEndpoint.removeMember(club.id, member.id).subscribe({
       next: () => {
         this.members.update((members) => members.filter((item) => item.id !== member.id));
+        this.selectedMember.set(null);
         this.refreshStats();
         this.notify('success', 'Member removed.');
       },
@@ -511,6 +891,7 @@ export class ClubDashboardComponent implements OnInit {
       .subscribe({
         next: (updated) => {
           this.club.set(updated);
+          this.officials.set(updated.officials ?? this.officials());
           this.saving.set(false);
           this.closeClubDialog();
           this.notify('success', 'Club updated.');
@@ -520,6 +901,187 @@ export class ClubDashboardComponent implements OnInit {
           this.notify('error', err.error?.message ?? 'The club could not be updated.');
         },
       });
+  }
+
+  // --- Officials (excos) ------------------------------------------------
+
+  protected roleLabel(role: OfficialRole): string {
+    return OFFICIAL_ROLES.find((item) => item.value === role)?.label ?? role;
+  }
+
+  /** The chairman is fixed: one per club, and never removable. */
+  protected editingChairman(): boolean {
+    const editingId = this.editingOfficialId();
+
+    return (
+      editingId !== null &&
+      this.officials().some((official) => official.id === editingId && official.role === 'chairman')
+    );
+  }
+
+  protected openAddOfficial(): void {
+    this.editingOfficialId.set(null);
+    this.officialForm.controls.role.enable();
+    this.officialForm.reset({name: '', role: 'secretary', phone: '', address: ''});
+    this.officialIdFile.set(null);
+    this.officialIdError.set('');
+    this.hasExistingIdDocument.set(false);
+    this.officialDialogOpen.set(true);
+    this.focusOfficialName();
+  }
+
+  protected openEditOfficial(official: ClubOfficialResource): void {
+    this.editingOfficialId.set(official.id);
+    this.officialForm.reset({
+      name: official.name,
+      role: official.role,
+      phone: official.phone ?? '',
+      address: official.address ?? '',
+    });
+
+    // A chairman's role can't change until another chairman exists.
+    if (official.role === 'chairman') {
+      this.officialForm.controls.role.disable();
+    } else {
+      this.officialForm.controls.role.enable();
+    }
+
+    this.officialIdFile.set(null);
+    this.officialIdError.set('');
+    this.hasExistingIdDocument.set(official.has_id_document);
+    this.officialDialogOpen.set(true);
+    this.focusOfficialName();
+  }
+
+  protected closeOfficialDialog(): void {
+    this.officialDialogOpen.set(false);
+    this.editingOfficialId.set(null);
+    this.officialForm.controls.role.enable();
+    this.officialIdFile.set(null);
+    this.officialIdError.set('');
+  }
+
+  protected selectOfficialId(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+
+    this.officialIdError.set(
+      file && file.size > OFFICIAL_ID_MAX_BYTES ? 'The ID document must be 5MB or smaller.' : '',
+    );
+    this.officialIdFile.set(file);
+  }
+
+  private focusOfficialName(): void {
+    setTimeout(() => this.officialNameInput()?.nativeElement.focus());
+  }
+
+  protected saveOfficial(): void {
+    const club = this.club();
+    if (this.officialForm.invalid || !club) {
+      this.officialForm.markAllAsTouched();
+
+      return;
+    }
+
+    const {name, role, phone, address} = this.officialForm.getRawValue();
+
+    const dto: SaveOfficialDto = {
+      name: name.trim(),
+      role,
+      phone: phone.trim() || null,
+      address: address.trim() || null,
+      id_document: this.officialIdFile(),
+    };
+    const editingId = this.editingOfficialId();
+
+    this.saving.set(true);
+
+    const request = editingId
+      ? this.clubEndpoint.updateOfficial(club.id, editingId, dto)
+      : this.clubEndpoint.addOfficial(club.id, dto);
+
+    request.subscribe({
+      next: (official) => {
+        this.officials.update((officials) =>
+          editingId
+            ? officials.map((item) => (item.id === official.id ? official : item))
+            : [...officials, official],
+        );
+
+        // The chairman's name is mirrored onto the club record by the API.
+        if (official.role === 'chairman') {
+          this.club.update((current) =>
+            current ? {...current, chairman_name: official.name} : current,
+          );
+        }
+
+        this.saving.set(false);
+        this.closeOfficialDialog();
+        this.notify('success', editingId ? 'Official updated.' : 'Official added.');
+      },
+      error: (err) => {
+        this.saving.set(false);
+        this.notify('error', err.error?.message ?? 'That official could not be saved.');
+      },
+    });
+  }
+
+  protected removeOfficial(official: ClubOfficialResource): void {
+    const club = this.club();
+    if (!club || official.role === 'chairman') {
+      return;
+    }
+
+    this.clubEndpoint.removeOfficial(club.id, official.id).subscribe({
+      next: () => {
+        this.officials.update((officials) =>
+          officials.filter((item) => item.id !== official.id),
+        );
+        this.notify('success', 'Official removed.');
+      },
+      error: (err) =>
+        this.notify('error', err.error?.message ?? 'That official could not be removed.'),
+    });
+  }
+
+  /** The ID document is private, so it is fetched as a data URL and saved. */
+  protected downloadOfficialId(official: ClubOfficialResource): void {
+    const club = this.club();
+    if (!club) {
+      return;
+    }
+
+    this.clubEndpoint.officialIdDocument(club.id, official.id).subscribe({
+      next: (dataUrl) => {
+        let extension = 'jpg';
+
+        if (dataUrl.startsWith('data:application/pdf')) {
+          extension = 'pdf';
+        } else if (dataUrl.startsWith('data:image/png')) {
+          extension = 'png';
+        }
+
+        const link = document.createElement('a');
+        link.href = dataUrl;
+        link.download = `${official.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-id.${extension}`;
+        link.click();
+      },
+      error: (err) =>
+        this.notify('error', err.error?.message ?? 'That ID document could not be opened.'),
+    });
+  }
+
+  /** DOB arrives as YYYY-MM-DD; timestamps arrive as full ISO strings. */
+  protected formatDate(value: string | null): string {
+    if (!value) {
+      return '—';
+    }
+
+    const parsed = new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00` : value);
+
+    return Number.isNaN(parsed.getTime())
+      ? value
+      : parsed.toLocaleDateString('en-GB', {day: '2-digit', month: 'short', year: 'numeric'});
   }
 
   /** Totals and pending approvals move with every roster change. */

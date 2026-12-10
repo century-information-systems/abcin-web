@@ -6,11 +6,24 @@ export type ClubStatus = 'pending' | 'active' | 'suspended';
 export type MemberCategory = 'active' | 'veteran' | 'junior';
 export type MemberStatus = 'pending' | 'approved' | 'rejected';
 export type MembershipType = 'primary' | 'secondary';
+export type Gender = 'male' | 'female';
+
+/** Mirrors App\Enums\OfficialRole — chairman is required, one per club. */
+export type OfficialRole = 'chairman' | 'secretary' | 'treasurer' | 'coach' | 'other';
+
+/** Display order and labels for OfficialRole; the API only stores the value. */
+export const OFFICIAL_ROLES: readonly {value: OfficialRole; label: string}[] = [
+  {value: 'chairman', label: 'Chairman'},
+  {value: 'secretary', label: 'Secretary'},
+  {value: 'treasurer', label: 'Treasurer'},
+  {value: 'coach', label: 'Coach'},
+  {value: 'other', label: 'Other'},
+];
 
 export interface ClubOfficialResource {
   id: number;
   name: string;
-  role: string;
+  role: OfficialRole;
   phone: string | null;
   address: string | null;
   has_id_document: boolean;
@@ -77,7 +90,23 @@ export interface SaveClubMemberDto {
   category?: MemberCategory | null;
   email?: string | null;
   phone?: string | null;
+  gender?: Gender | null;
+  /** YYYY-MM-DD */
+  date_of_birth?: string | null;
   type?: MembershipType;
+}
+
+/**
+ * Field names match StoreOfficialRequest / UpdateOfficialRequest. Omitted
+ * keys are left alone on update; an explicit null clears the field.
+ */
+export interface SaveOfficialDto {
+  name: string;
+  role: OfficialRole;
+  phone?: string | null;
+  address?: string | null;
+  /** Sent as multipart, so the request becomes a POST carrying _method=PATCH. */
+  id_document?: File | null;
 }
 
 /** Field names match UpdateClubRequest. */

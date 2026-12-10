@@ -5,10 +5,12 @@ import {environment} from '../../../environments/environment';
 import {ApiEnvelope, PaginationMeta} from '../models/api-envelope.model';
 import {
   ClubMemberResource,
+  ClubOfficialResource,
   ClubResource,
   ClubStats,
   ListClubsParams,
   SaveClubMemberDto,
+  SaveOfficialDto,
   UpdateClubDto,
 } from '../models/club.model';
 import {AuditLogEndpoint} from './audit-log.endpoint';
@@ -184,5 +186,96 @@ export class ClubEndpoint {
     return this.http
       .get<ApiEnvelope<string>>(`${this.baseUrl}/${clubId}/media/cac/base64`)
       .pipe(map((res) => res.data!));
+  }
+
+  /** GET /clubs/{club}/officials */
+  officials(clubId: number): Observable<ClubOfficialResource[]> {
+    return this.http
+      .get<ApiEnvelope<ClubOfficialResource[]>>(`${this.baseUrl}/${clubId}/officials`)
+      .pipe(map((res) => res.data ?? []));
+  }
+
+  /** POST /clubs/{club}/officials */
+  addOfficial(clubId: number, dto: SaveOfficialDto): Observable<ClubOfficialResource> {
+    const url = `${this.baseUrl}/${clubId}/officials`;
+    const request = dto.id_document
+      ? this.http.post<ApiEnvelope<ClubOfficialResource>>(url, this.officialForm(dto))
+      : this.http.post<ApiEnvelope<ClubOfficialResource>>(url, this.officialBody(dto));
+
+    return request.pipe(map((res) => res.data!));
+  }
+
+  /**
+   * PATCH /clubs/{club}/officials/{officialId}. Same PHP constraint as the
+   * club update: a new ID document forces a POST carrying `_method=PATCH`.
+   */
+  updateOfficial(
+    clubId: number,
+    officialId: number,
+    dto: SaveOfficialDto,
+  ): Observable<ClubOfficialResource> {
+    const url = `${this.baseUrl}/${clubId}/officials/${officialId}`;
+    const request = dto.id_document
+      ? this.http.post<ApiEnvelope<ClubOfficialResource>>(url, this.officialForm(dto, 'PATCH'))
+      : this.http.patch<ApiEnvelope<ClubOfficialResource>>(url, this.officialBody(dto));
+
+    return request.pipe(map((res) => res.data!));
+  }
+
+  /** DELETE /clubs/{club}/officials/{officialId} */
+  removeOfficial(clubId: number, officialId: number): Observable<void> {
+    return this.http
+      .delete<ApiEnvelope<null>>(`${this.baseUrl}/${clubId}/officials/${officialId}`)
+      .pipe(map(() => undefined));
+  }
+
+  /** GET /clubs/{club}/officials/{officialId}/media/id-document/base64 */
+  officialIdDocument(clubId: number, officialId: number): Observable<string> {
+    return this.http
+      .get<ApiEnvelope<string>>(
+        `${this.baseUrl}/${clubId}/officials/${officialId}/media/id-document/base64`,
+      )
+      .pipe(map((res) => res.data!));
+  }
+
+  /** JSON body for an official — undefined keys are dropped, nulls are kept. */
+  private officialBody(dto: SaveOfficialDto): Record<string, unknown> {
+    const body: Record<string, unknown> = {name: dto.name, role: dto.role};
+
+    if (dto.phone !== undefined) {
+      body['phone'] = dto.phone;
+    }
+
+    if (dto.address !== undefined) {
+      body['address'] = dto.address;
+    }
+
+    return body;
+  }
+
+  /** Multipart body for an official — only used when an ID document rides along. */
+  private officialForm(dto: SaveOfficialDto, method?: 'PATCH'): FormData {
+    const form = new FormData();
+
+    if (method) {
+      form.append('_method', method);
+    }
+
+    form.append('name', dto.name);
+    form.append('role', dto.role);
+
+    if (dto.phone !== undefined) {
+      form.append('phone', dto.phone ?? '');
+    }
+
+    if (dto.address !== undefined) {
+      form.append('address', dto.address ?? '');
+    }
+
+    if (dto.id_document) {
+      form.append('id_document', dto.id_document, dto.id_document.name);
+    }
+
+    return form;
   }
 }
