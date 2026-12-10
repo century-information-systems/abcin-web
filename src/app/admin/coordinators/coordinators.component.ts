@@ -104,6 +104,18 @@ import {NotificationActions} from '../../store/notification/notification.actions
               }
 
               <div class="coordinator__actions">
+                @if (coordinator.is_claimed) {
+                  <span class="read-only">Login active</span>
+                } @else {
+                  <button
+                    type="button"
+                    class="ghost"
+                    [disabled]="assigningId() === coordinator.id"
+                    (click)="assignLogin(coordinator)"
+                  >
+                    {{ assigningId() === coordinator.id ? 'Granting…' : 'Grant login' }}
+                  </button>
+                }
                 <button type="button" class="ghost" (click)="openContact(coordinator)">
                   Contact
                 </button>
@@ -369,6 +381,8 @@ export class CoordinatorsComponent implements OnInit {
   protected readonly deleteTarget = signal<CoordinatorResource | null>(null);
   protected readonly deleting = signal(false);
 
+  protected readonly assigningId = signal<number | null>(null);
+
   ngOnInit(): void {
     this.load();
   }
@@ -492,6 +506,26 @@ export class CoordinatorsComponent implements OnInit {
       error: (err) => {
         this.sending.set(false);
         this.contactError.set(err.error?.message ?? 'That message could not be sent.');
+      },
+    });
+  }
+
+  protected assignLogin(coordinator: CoordinatorResource): void {
+    this.assigningId.set(coordinator.id);
+
+    this.endpoint.assignLogin(coordinator.id).subscribe({
+      next: ({temporary_password}) => {
+        this.assigningId.set(null);
+        this.load();
+
+        const message = temporary_password
+          ? `Login granted. Temporary password: ${temporary_password} (share this with ${coordinator.name} directly — it won't be shown again).`
+          : `Login granted. ${coordinator.name} can sign in with their phone number as their password.`;
+        this.notify('success', message);
+      },
+      error: (err) => {
+        this.assigningId.set(null);
+        this.notify('error', err.error?.message ?? 'That login could not be granted.');
       },
     });
   }

@@ -194,10 +194,20 @@ textarea:focus {
 
 .coordinator__actions {
   display: flex;
+  align-items: center;
   gap: 4px;
   margin-top: auto;
   padding-top: 4px;
   border-top: 1px solid #f3f4f6;
+}
+
+.read-only {
+  padding: 6px 9px;
+  color: #9ca3af;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 /* ---------- Empty state ---------- */

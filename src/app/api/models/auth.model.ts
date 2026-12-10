@@ -16,6 +16,7 @@ export interface UserResource {
   updated_at: string;
   club?: ClubSummary | null;
   player?: PlayerSummary | null;
+  coordinator?: {id: number; zone: string} | null;
 }
 
 // Mirrors App\Http\Resources\PlayerResource — the player half of

@@ -3,6 +3,7 @@ import {authGuard} from './auth/guards/auth.guard';
 import {
   clubRouteGuard,
   contentManagerRouteGuard,
+  coordinatorRouteGuard,
   financialSecretaryRouteGuard,
   playerRouteGuard,
   secretaryRouteGuard,
@@ -64,5 +65,10 @@ export const routes: Routes = [
     path: 'technical',
     canActivate: [authGuard, technicalRouteGuard],
     loadChildren: () => import('./technical/technical.routes').then((m) => m.TECHNICAL_ROUTES),
+  },
+  {
+    path: 'coordinator',
+    canActivate: [authGuard, coordinatorRouteGuard],
+    loadChildren: () => import('./coordinator/coordinator.routes').then((m) => m.COORDINATOR_ROUTES),
   },
 ];
