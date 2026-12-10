@@ -10,6 +10,7 @@ import {DATE_LONG} from '../date-formats';
 import {FORM_IMPORTS, FORMAT_IMPORTS} from '../shared-imports';
 import {nigerianPhone, normalizeNigerianPhone} from '../validators/nigerian-phone.validator';
 import {passwordsMatch} from '../validators/password-match.validator';
+import {RosterImportComponent} from '../roster-import/roster-import.component';
 import {NotificationActions} from '../../store/notification/notification.actions';
 import {selectRole} from '../../store/auth/auth.reducer';
 
@@ -26,7 +27,7 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
 @Component({
   selector: 'app-clubs-management',
   standalone: true,
-  imports: [...FORMAT_IMPORTS, ...FORM_IMPORTS],
+  imports: [...FORMAT_IMPORTS, ...FORM_IMPORTS, RosterImportComponent],
   template: `
     <section class="page">
       <header class="page__head">
@@ -38,7 +39,12 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
             approved.
           </p>
         </div>
-        <span class="count">{{ meta().total }} clubs</span>
+        <div class="card__head-actions">
+          @if (canRegisterOnBehalf()) {
+            <app-roster-import (imported)="load()" />
+          }
+          <span class="count">{{ meta().total }} clubs</span>
+        </div>
       </header>
 
       <div class="toolbar">
@@ -683,7 +689,7 @@ export class ClubsManagementComponent implements OnInit {
     });
   }
 
-  private load(): void {
+  protected load(): void {
     this.loading.set(true);
     this.error.set('');
 

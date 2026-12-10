@@ -286,6 +286,16 @@ export class ClubEndpoint {
       .pipe(map(() => undefined));
   }
 
+  /** POST /clubs/import — a club-only file (name, state, address, chairman_name). */
+  import(file: File): Observable<ImportReport> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+
+    return this.http
+      .post<ApiEnvelope<ImportReport>>(`${this.baseUrl}/import`, form)
+      .pipe(map((res) => res.data!));
+  }
+
   private officialForm(dto: SaveClubOfficialDto): FormData {
     const form = new FormData();
 

@@ -210,12 +210,19 @@ export interface SaveClubMemberDto {
   type?: MembershipType;
 }
 
-/** Response of POST …/members/import and POST /players/import. */
+/** Response of POST …/members/import, POST /players/import, and POST /clubs/import. */
 export interface ImportReport {
   created: number;
-  matched: number;
-  memberships: number;
+  matched?: number;
+  updated?: number;
+  memberships?: number;
   skipped: {row: number; reason: string}[];
+}
+
+/** Response of POST /players/import/preview. */
+export interface ImportPreview {
+  matched_clubs: string[];
+  new_clubs: string[];
 }
 
 /** Field names match UpdateClubRequest. */

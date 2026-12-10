@@ -37,6 +37,12 @@
   letter-spacing: -0.02em;
 }
 
+.card__head-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .lede {
   max-width: 56ch;
   margin: 8px 0 0;
