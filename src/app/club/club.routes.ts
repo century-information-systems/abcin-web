@@ -9,6 +9,21 @@ export const CLUB_ROUTES: Routes = [
     data: {title: 'Club Dashboard'},
   },
   {
+    // The roster gets its own page: the dashboard only summarises it.
+    path: 'members',
+    canActivate: [clubRouteGuard],
+    loadComponent: () => import('./members/club-members.component').then((m) => m.ClubMembersComponent),
+    data: {title: 'Club Members'},
+  },
+  {
+    // The committee gets its own page too — the dashboard only lists it.
+    path: 'officials',
+    canActivate: [clubRouteGuard],
+    loadComponent: () =>
+      import('./officials/club-officials.component').then((m) => m.ClubOfficialsComponent),
+    data: {title: 'Club Officials'},
+  },
+  {
     // Shared with Super Admin/Secretary's own Approvals screen — the backend
     // scopes the membership queue to this club automatically (role=club).
     path: 'approvals',

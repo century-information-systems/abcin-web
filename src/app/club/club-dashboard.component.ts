@@ -58,8 +58,10 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
 
         <nav class="floating-shell__nav" aria-label="Dashboard sections">
           <a class="floating-shell__link" href="#overview" (click)="scrollToSection($event, 'overview')">Overview</a>
-          <a class="floating-shell__link" href="#members" (click)="scrollToSection($event, 'members')">Members</a>
-          <a class="floating-shell__link" href="#excos" (click)="scrollToSection($event, 'excos')">Club Excos</a>
+          <a class="floating-shell__link" routerLink="/club/members" routerLinkActive="is-active">Members</a>
+          <a class="floating-shell__link" routerLink="/club/officials" routerLinkActive="is-active"
+            >Club Excos</a
+          >
           <a class="floating-shell__link" routerLink="/club/payments" routerLinkActive="is-active">Payments</a>
           <a class="floating-shell__link" routerLink="/club/reports" routerLinkActive="is-active">Reports</a>
         </nav>
@@ -192,7 +194,7 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
           </span>
           <span class="stat__label">Total players</span>
           <strong>{{ stats()?.total_players ?? '—' }}</strong>
-          <a class="stat__link" href="#members" (click)="scrollToSection($event, 'members')">View all</a>
+          <a class="stat__link" routerLink="/club/members">View all</a>
         </article>
 
         <article class="stat">
@@ -260,6 +262,7 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
             <span class="count">{{ members().length }}</span>
           </h2>
           <div class="card__head-actions">
+            <a class="btn btn--sm" routerLink="/club/members">Manage members</a>
             <button type="button" class="link-btn" (click)="downloadSampleRoster()">Download sample</button>
             <label
               class="btn btn--sm"
@@ -350,6 +353,7 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
             <span class="count">{{ officials().length }}</span>
           </h2>
           <div class="card__head-actions">
+            <a class="btn btn--sm" routerLink="/club/officials">Manage officials</a>
             <button type="button" class="btn btn--primary btn--sm" [disabled]="readOnly()" (click)="openAddOfficial()">
               Add exco
             </button>
