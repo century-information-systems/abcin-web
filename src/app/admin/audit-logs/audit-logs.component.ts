@@ -71,6 +71,8 @@ import {NotificationActions} from '../../store/notification/notification.actions
 
       @if (loading()) {
         <p class="muted">Loading the trail…</p>
+      } @else if (loadError()) {
+        <p class="muted" role="alert">{{ loadError() }} <button type="button" class="btn" (click)="retry()">Retry</button></p>
       } @else {
         <div class="table-wrap">
           <table class="logs">
@@ -140,6 +142,7 @@ export class AuditLogsComponent implements OnInit {
   protected readonly to = signal('');
   protected readonly page = signal(1);
   protected readonly loading = signal(true);
+  protected readonly loadError = signal('');
   protected readonly entries = signal<AuditLogEntryResource[]>([]);
   protected readonly meta = signal<PaginationMeta>({
     current_page: 1,
@@ -180,6 +183,7 @@ export class AuditLogsComponent implements OnInit {
 
   private load(): void {
     this.loading.set(true);
+    this.loadError.set('');
 
     this.endpoint
       .list({
@@ -198,6 +202,7 @@ export class AuditLogsComponent implements OnInit {
         },
         error: (err) => {
           this.loading.set(false);
+          this.loadError.set(err.error?.message ?? 'The audit trail could not be loaded.');
           this.store.dispatch(
             NotificationActions.show({
               level: 'error',
@@ -207,4 +212,6 @@ export class AuditLogsComponent implements OnInit {
         },
       });
   }
+
+  protected retry(): void { this.load(); }
 }

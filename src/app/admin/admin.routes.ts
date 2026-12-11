@@ -63,7 +63,7 @@ export const ADMIN_ROUTES: Routes = [
       {
         path: 'tournament-results',
         loadComponent: () => import('./tournaments/tournament-results.component').then(m => m.TournamentResultsComponent),
-        data: {title: 'Tournament Results'},
+        data: {title: 'Results'},
       },
       {
         path: 'transfer-windows',

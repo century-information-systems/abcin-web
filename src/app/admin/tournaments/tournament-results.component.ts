@@ -1,26 +1,41 @@
-import {Component, OnInit, inject, signal} from '@angular/core';
+import {Component, OnInit, computed, inject, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
-import {Store} from '@ngrx/store';
+import {Router} from '@angular/router';
 import {GameResultV2, GameResultsV2Endpoint} from '../../api/endpoints/game-results-v2.endpoint';
-import {NotificationActions} from '../../store/notification/notification.actions';
 import {TournamentV2Endpoint} from '../../api/endpoints/tournament-v2.endpoint';
+import {TournamentV2} from '../../api/models/tournament-v2.model';
 
-@Component({selector: 'app-tournament-results', standalone: true, imports: [FormsModule], styleUrl: './tournament-results.component.scss', template: `
-  <main class="results"><header><h1>Results</h1><p>Record standalone matches and review results entered from tournament draws.</p></header>
-    <section><div class="section-heading"><h2>New standalone result</h2><p>Use this for matches outside a tournament draw.</p></div><div class="fields"><label>Event<select [(ngModel)]="category"><option value="">Choose event</option>@for (event of categories(); track event) { <option [value]="event">{{ event }}</option> }</select></label><label>Side A (names separated by /)<input [(ngModel)]="sideA" placeholder="Player or pair" /></label>
-      <label>Side B (names separated by /)<input [(ngModel)]="sideB" placeholder="Player or pair" /></label>
-      <label>Winner<select [(ngModel)]="winner"><option value="a">Side A</option><option value="b">Side B</option></select></label>
-      <label>Score<input [(ngModel)]="score" placeholder="21-18, 21-15" /></label><label>Date played<input type="date" [(ngModel)]="playedOn" /></label></div>
-      <button type="button" (click)="save()">Save result</button></section>
-    <section><div class="section-heading"><h2>Recent results</h2><p>Scores recorded across tournaments and standalone matches.</p></div>@for (result of rows(); track result.id) { <article><div><strong>{{ result.side_a.join(' / ') }} vs {{ result.side_b.join(' / ') }}</strong><p>{{ result.category }} · {{ result.played_on }} · {{ result.bracket_match_id ? 'Tournament draw' : 'Standalone' }}</p></div><b>{{ result.score }}</b></article> } @empty { <p class="results-empty">No results recorded yet.</p> }</section>
-  </main>`, styles: [`.results{max-width:1000px;margin:auto;padding:2rem 1rem 4rem;color:#17233b}.results h1{font-size:clamp(2rem,4vw,3rem);margin:0}.results header p{color:#5b6574}.results section{background:white;border:1px solid #d7dde5;border-radius:.6rem;padding:1.5rem;margin:1.5rem 0}.fields{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem}.fields label{display:grid;gap:.4rem;font-weight:600}.fields input,.fields select{border:1px solid #b9c4d0;border-radius:.4rem;padding:.65rem;font:inherit}.results button{background:#137d40;color:white;border:0;border-radius:.4rem;padding:.7rem 1rem;margin-top:1rem;cursor:pointer}.results article{display:flex;justify-content:space-between;gap:1rem;border-top:1px solid #d7dde5;padding:1rem 0}.results article p{color:#5b6574;margin:.2rem 0}@media(max-width:650px){.fields{grid-template-columns:1fr}}`]})
+@Component({
+  selector: 'app-tournament-results', standalone: true, imports: [FormsModule],
+  template: `
+    <main class="results">
+      <header class="page-head"><div><h1>Results</h1><p>Review scores across tournament draws.</p></div><button class="primary" type="button" (click)="adding.set(true)">Add result</button></header>
+      <div class="scope"><label for="tournament-filter">Tournament</label><select id="tournament-filter" [ngModel]="tournamentId()" (ngModelChange)="tournamentId.set($event); eventFilter.set('')"><option [ngValue]="null">All tournaments</option>@for (tournament of tournaments(); track tournament.id) { <option [ngValue]="tournament.id">{{ tournament.name }}</option> }</select><span>{{ scoped().length }} recorded matches in scope</span></div>
+      <section class="scoreboard" aria-label="Results overview"><div><span>Recorded results</span><strong>{{ scoped().length }}</strong><small>Completed match records</small></div><div><span>Tournaments</span><strong>{{ tournamentCount() }}</strong><small>With recorded results</small></div><div><span>Events</span><strong>{{ eventCount() }}</strong><small>With recorded results</small></div></section>
+      <section class="ledger"><div class="ledger-head"><div><h2>Match results</h2><p>Scores entered from tournament draws.</p></div><div class="table-filters"><label>Event<select [ngModel]="eventFilter()" (ngModelChange)="eventFilter.set($event)"><option value="">All events</option>@for (event of events(); track event) { <option [value]="event">{{ event }}</option> }</select></label><label>Outcome<select [ngModel]="outcomeFilter()" (ngModelChange)="outcomeFilter.set($event)"><option value="">All outcomes</option><option value="played">Played</option><option value="walkover">Walkover</option><option value="retirement">Retirement</option></select></label></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Tournament / event</th><th>Player A</th><th>Club</th><th>Player B</th><th>Club</th><th>Winner</th><th>Score</th></tr></thead><tbody>@for (row of filtered(); track row.id) { <tr><td class="date">{{ row.played_on.slice(0, 10) }}</td><td><strong>{{ row.tournament_name || 'Standalone' }}</strong><small>{{ row.event_name || row.category }}</small></td><td>{{ names(row.side_a) }}</td><td class="club">{{ names(row.side_a_clubs) }}</td><td>{{ names(row.side_b) }}</td><td class="club">{{ names(row.side_b_clubs) }}</td><td class="winner">{{ names(row.winner === 'a' ? row.side_a : row.side_b) }}</td><td><span class="score">{{ row.score }}</span></td></tr> } @empty { <tr><td class="empty" colspan="8">No results match these filters. Choose another tournament or event.</td></tr> }</tbody></table></div>
+      </section>
+      @if (adding()) { <div class="modal" role="dialog" aria-modal="true" aria-label="Choose tournament"><div class="modal-panel"><h2>Add a result</h2><p>Choose the tournament whose match you want to score.</p><label for="result-tournament">Tournament</label><select id="result-tournament" [ngModel]="addTournamentId()" (ngModelChange)="addTournamentId.set($event)"><option [ngValue]="null">Choose tournament</option>@for (tournament of tournaments(); track tournament.id) { <option [ngValue]="tournament.id">{{ tournament.name }}</option> }</select><footer><button type="button" (click)="adding.set(false)">Cancel</button><button type="button" class="primary" [disabled]="!addTournamentId()" (click)="openTournament()">Continue to matches</button></footer></div></div> }
+    </main>`,
+  styleUrl: './tournament-results.component.scss',
+})
 export class TournamentResultsComponent implements OnInit {
-  private readonly api = inject(GameResultsV2Endpoint); private readonly store = inject(Store);
-  private readonly tournaments = inject(TournamentV2Endpoint);
+  private readonly api = inject(GameResultsV2Endpoint);
+  private readonly tournamentApi = inject(TournamentV2Endpoint);
+  private readonly router = inject(Router);
   protected readonly rows = signal<GameResultV2[]>([]);
-  protected readonly categories = signal<string[]>([]);
-  protected category = ''; protected sideA = ''; protected sideB = ''; protected winner: 'a' | 'b' = 'a'; protected score = ''; protected playedOn = new Date().toISOString().slice(0, 10);
-  ngOnInit(): void { this.load(); this.tournaments.catalog().subscribe(data => this.categories.set(Object.values(data).map(event => event.name))); }
-  protected save(): void { const side_a = this.sideA.split('/').map(s => s.trim()).filter(Boolean); const side_b = this.sideB.split('/').map(s => s.trim()).filter(Boolean); this.api.create({category: this.category, side_a, side_b, winner: this.winner, score: this.score, played_on: this.playedOn}).subscribe({next: () => { this.load(); this.sideA = ''; this.sideB = ''; this.score = ''; this.store.dispatch(NotificationActions.show({level:'success',message:'Result saved.'})); }, error: err => this.store.dispatch(NotificationActions.show({level:'error',message:err.error?.message ?? 'Could not save result.'}))}); }
-  private load(): void { this.api.list().subscribe(data => this.rows.set(data)); }
+  protected readonly tournaments = signal<TournamentV2[]>([]);
+  protected readonly tournamentId = signal<number | null>(null);
+  protected readonly eventFilter = signal('');
+  protected readonly outcomeFilter = signal('');
+  protected readonly adding = signal(false);
+  protected readonly addTournamentId = signal<number | null>(null);
+  protected readonly scoped = computed(() => this.rows().filter(row => this.tournamentId() === null || row.tournament_id === this.tournamentId()));
+  protected readonly events = computed(() => [...new Set(this.scoped().map(row => row.event_name || row.category))].sort());
+  protected readonly tournamentCount = computed(() => new Set(this.scoped().map(row => row.tournament_id).filter((id): id is number => id !== null)).size);
+  protected readonly eventCount = computed(() => new Set(this.scoped().map(row => row.tournament_event_id).filter((id): id is number => id !== null)).size);
+  protected readonly filtered = computed(() => this.scoped().filter(row => (!this.eventFilter() || (row.event_name || row.category) === this.eventFilter()) && (!this.outcomeFilter() || row.outcome === this.outcomeFilter())));
+  protected names(values: string[] | undefined): string { return values?.length ? values.join(' / ') : '—'; }
+  ngOnInit(): void { this.api.list().subscribe(data => this.rows.set(data)); this.tournamentApi.adminList().subscribe(data => this.tournaments.set(data)); }
+  protected openTournament(): void { const id = this.addTournamentId(); if (id) void this.router.navigate(['/admin/tournaments'], {queryParams: {tournament: id, tab: 'results'}}); }
 }

@@ -19,7 +19,6 @@ interface SettingSection {
  * whole form saves in a single PATCH, and money inputs show naira while the
  * store keeps kobo.
  *
- * TODO(M11-backend): GET/PATCH /admin/settings (see SettingEndpoint).
  */
 @Component({
   selector: 'app-settings',
@@ -31,8 +30,7 @@ interface SettingSection {
           <p class="eyebrow">Administration</p>
           <h1>Platform Settings</h1>
           <p class="lede">
-            Fees, the states and zones the forms validate against, and the wording of the automated
-            messages. Changes apply across the platform as soon as they are saved.
+            Set the new club registration and annual renewal fees. Changes apply to future payments.
           </p>
         </div>
 
@@ -57,6 +55,8 @@ interface SettingSection {
 
       @if (loading()) {
         <p class="muted">Loading settings…</p>
+      } @else if (loadError()) {
+        <p class="muted" role="alert">{{ loadError() }} <button type="button" class="btn" (click)="load()">Retry</button></p>
       } @else {
         @for (section of sections(); track section.group) {
           <section class="card" [attr.data-group]="section.group">
@@ -105,13 +105,14 @@ export class SettingsComponent implements OnInit {
   private readonly store = inject(Store);
 
   protected readonly loading = signal(true);
+  protected readonly loadError = signal('');
   protected readonly busy = signal(false);
   protected readonly settings = signal<SettingResource[]>([]);
   protected readonly values = signal<Record<string, string>>({});
   private readonly initial = signal<Record<string, string>>({});
 
   protected readonly sections = computed<SettingSection[]>(() => {
-    const order: SettingGroup[] = ['Fees', 'Territory', 'Notifications'];
+    const order: SettingGroup[] = ['Fees'];
 
     return order.map((group) => ({
       group,
@@ -187,15 +188,16 @@ export class SettingsComponent implements OnInit {
     });
   }
 
-  private load(): void {
+  protected load(): void {
     this.loading.set(true);
+    this.loadError.set('');
 
     this.endpoint.list().subscribe({
       next: ({data}) => {
         this.apply(data);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => { this.loading.set(false); this.loadError.set('The platform fees could not be loaded.'); },
     });
   }
 

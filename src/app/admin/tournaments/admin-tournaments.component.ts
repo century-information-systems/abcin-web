@@ -1,8 +1,10 @@
 import {Component, OnInit, inject, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {RouterLink} from '@angular/router';
+import {ActivatedRoute} from '@angular/router';
 import {Store} from '@ngrx/store';
 import {TournamentV2Endpoint} from '../../api/endpoints/tournament-v2.endpoint';
+import {BracketMatchV2, BracketV2Endpoint, BracketViewV2} from '../../api/endpoints/bracket-v2.endpoint';
 import {EventDefinition, EventEntryV2, EventFormat, TournamentDraft, TournamentV2} from '../../api/models/tournament-v2.model';
 import {NotificationActions} from '../../store/notification/notification.actions';
 
@@ -29,7 +31,7 @@ const blank = (): TournamentDraft => ({
         <button type="button" [class.current]="step() === 'preview'" [attr.aria-current]="step() === 'preview' ? 'step' : null" (click)="step.set('preview')">Preview and publish</button>
         <button type="button" [class.current]="step() === 'entries'" [attr.aria-current]="step() === 'entries' ? 'step' : null" [disabled]="!selectedTournament()" (click)="step.set('entries')">Entries</button>
         <button type="button" [class.current]="step() === 'draw'" [attr.aria-current]="step() === 'draw' ? 'step' : null" [disabled]="!selectedTournament()" (click)="step.set('draw')">Draw</button>
-        <a routerLink="/admin/tournament-results">Results</a>
+        <button type="button" [class.current]="step() === 'results'" [disabled]="!selectedTournament()" (click)="step.set('results')">Results</button>
       </nav>
 
       @if (step() === 'list') {
@@ -146,6 +148,24 @@ const blank = (): TournamentDraft => ({
           } @empty { <p class="empty">No events are available for this tournament.</p> }</div>
         </div>
       }
+      @if (step() === 'results') {
+        <div class="panel"><h2>{{ selectedTournament()?.name }} results</h2><p class="hint">Choose an event, then record a result for one of its scheduled matches.</p>
+          <label>Event<select [ngModel]="resultEventId()" (ngModelChange)="openResultEvent($event)"><option [ngValue]="null">Choose event</option>@for (event of selectedTournament()?.events; track event.id) { <option [ngValue]="event.id">{{ event.name }}</option> }</select></label>
+          @if (resultDraw(); as draw) {
+            @for (match of draw.matches; track match.id) {
+              <article class="entry"><div><strong>{{ resultEntryName(draw, match.entry_a_id) }} vs {{ resultEntryName(draw, match.entry_b_id) }}</strong><p>{{ match.side }} · Round {{ match.round }} · Match {{ match.slot }}{{ match.score ? ' · ' + match.score : '' }}</p></div>
+                @if (match.entry_a_id && match.entry_b_id && !match.winner_entry_id) { <button type="button" (click)="resultMatch.set(match)">Enter result</button> }
+              </article>
+            }
+          } @else if (resultEventId()) { <p class="hint">Generate this event's draw before entering match results.</p> }
+          @if (resultMatch(); as match) { <div class="review-dialog" role="dialog" aria-modal="true" aria-label="Enter tournament match result"><div class="review-dialog__panel"><h2>Enter match result</h2>
+            <label>Winner<select [(ngModel)]="resultWinner"><option [ngValue]="match.entry_a_id">{{ resultEntryName(resultDraw(), match.entry_a_id) }}</option><option [ngValue]="match.entry_b_id">{{ resultEntryName(resultDraw(), match.entry_b_id) }}</option></select></label>
+            <label>Outcome<select [(ngModel)]="resultOutcome"><option value="played">Played</option><option value="walkover">Walkover</option><option value="retirement">Retirement</option></select></label>
+            <label>Score<input [(ngModel)]="resultScore" placeholder="21-18, 21-15" /></label>
+            <footer><button type="button" (click)="resultMatch.set(null)">Cancel</button><button type="button" [disabled]="busy() || !resultWinner || !resultScore.trim()" (click)="saveMatchResult(match)">Save result</button></footer>
+          </div></div> }
+        </div>
+      }
       @if (rejecting(); as entry) { <div class="review-dialog" role="dialog" aria-modal="true" aria-label="Reject entry"><div class="review-dialog__panel">
         <h2>Reject entry</h2><p>Explain why {{ entry.player?.name }} cannot enter {{ entry.event?.name }}. The player will see this reason.</p>
         <label>Reason<textarea [(ngModel)]="rejectionReason" rows="4"></textarea></label>
@@ -157,12 +177,20 @@ const blank = (): TournamentDraft => ({
 })
 export class AdminTournamentsComponent implements OnInit {
   private readonly api = inject(TournamentV2Endpoint);
+  private readonly route = inject(ActivatedRoute);
+  private readonly brackets = inject(BracketV2Endpoint);
   private readonly store = inject(Store);
   protected readonly tournaments = signal<TournamentV2[]>([]);
   protected readonly catalog = signal<Record<string, EventDefinition>>({});
   protected readonly entries = signal<EventEntryV2[]>([]);
   protected readonly selectedTournament = signal<TournamentV2 | null>(null);
-  protected readonly step = signal<'list' | 'details' | 'events' | 'preview' | 'entries' | 'draw'>('list');
+  protected readonly step = signal<'list' | 'details' | 'events' | 'preview' | 'entries' | 'draw' | 'results'>('list');
+  protected readonly resultEventId = signal<number | null>(null);
+  protected readonly resultDraw = signal<BracketViewV2 | null>(null);
+  protected readonly resultMatch = signal<BracketMatchV2 | null>(null);
+  protected resultWinner: number | null = null;
+  protected resultScore = '';
+  protected resultOutcome: 'played' | 'walkover' | 'retirement' = 'played';
   protected readonly busy = signal(false);
   protected readonly rejecting = signal<EventEntryV2 | null>(null);
   protected rejectionReason = '';
@@ -170,7 +198,13 @@ export class AdminTournamentsComponent implements OnInit {
   private bannerFile: File | null = null;
   private rulesFile: File | null = null;
 
-  ngOnInit(): void { this.load(); this.api.catalog().subscribe(data => this.catalog.set(data)); }
+  ngOnInit(): void {
+    this.load(); this.api.catalog().subscribe(data => this.catalog.set(data));
+    const id = Number(this.route.snapshot.queryParamMap.get('tournament'));
+    if (id && this.route.snapshot.queryParamMap.get('tab') === 'results') {
+      this.api.adminDetails(id).subscribe({next: tournament => { this.edit(tournament); this.step.set('results'); }, error: err => this.notice('error', err.error?.message ?? 'Could not open tournament.')});
+    }
+  }
   protected catalogEntries(): [string, EventDefinition][] { return Object.entries(this.catalog()); }
   protected roundKobo(naira: number): number { return Math.round(Number(naira || 0) * 100); }
   protected formatLabel(format: EventFormat): string { return {single_elim: 'Single elimination', double_elim: 'Double elimination', round_robin: 'Round robin'}[format]; }
@@ -186,6 +220,20 @@ export class AdminTournamentsComponent implements OnInit {
     this.bannerFile = null; this.rulesFile = null;
     this.draft = {...tournament, description: tournament.description ?? '', organiser: tournament.organiser ?? '', contact_email: tournament.contact_email ?? '', contact_phone: tournament.contact_phone ?? '', address: tournament.address ?? '', state: tournament.state ?? '', events: tournament.events.map(e => ({code: e.code, format: e.format, capacity: e.capacity, fee_kobo: e.fee_kobo}))};
     this.step.set('details'); this.api.entries(tournament.id).subscribe(data => this.entries.set(data));
+  }
+  protected openResultEvent(eventId: number | null): void {
+    this.resultEventId.set(eventId); this.resultDraw.set(null); this.resultMatch.set(null);
+    if (eventId) this.brackets.adminView(eventId).subscribe({next: data => this.resultDraw.set(data), error: err => this.notice('error', err.error?.message ?? 'Could not load draw.')});
+  }
+  protected resultEntryName(draw: BracketViewV2 | null, id: number | null): string {
+    return draw?.entrants.find(entry => entry.id === id)?.name ?? 'TBD';
+  }
+  protected saveMatchResult(match: BracketMatchV2): void {
+    if (!this.resultWinner || !this.resultScore.trim()) return;
+    this.busy.set(true);
+    this.brackets.record(match.id, this.resultWinner, this.resultScore.trim(), this.resultOutcome).subscribe({next: data => {
+      this.busy.set(false); this.resultDraw.set(data); this.resultMatch.set(null); this.resultWinner = null; this.resultScore = ''; this.notice('success', 'Match result saved.');
+    }, error: err => { this.busy.set(false); this.notice('error', err.error?.message ?? 'Could not save match result.'); }});
   }
   protected save(): void {
     if (!this.draft.name || !this.draft.venue || !this.draft.start_date || !this.draft.end_date || !this.draft.events.length) { this.notice('error', 'Add the tournament details and at least one event.'); return; }

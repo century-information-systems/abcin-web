@@ -4,7 +4,7 @@ import {Observable, map} from 'rxjs';
 import {environment} from '../../../environments/environment';
 import {ApiEnvelope} from '../models/api-envelope.model';
 
-export interface GameResultV2 { id: number; bracket_match_id: number | null; tournament_event_id: number | null; category: string; side_a: string[] | number[]; side_b: string[] | number[]; winner: 'a' | 'b'; score: string; outcome: string; played_on: string; }
+export interface GameResultV2 { id: number; bracket_match_id: number | null; tournament_event_id: number | null; tournament_id: number | null; tournament_name: string | null; event_name: string; category: string; side_a: string[]; side_b: string[]; side_a_clubs: string[]; side_b_clubs: string[]; winner: 'a' | 'b'; score: string; outcome: string; played_on: string; }
 @Injectable({providedIn: 'root'})
 export class GameResultsV2Endpoint {
   private readonly http = inject(HttpClient);

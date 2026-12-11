@@ -16,6 +16,10 @@ export class PaymentEndpoint {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiBaseUrl}/payments`;
 
+  fees(): Observable<{club_registration_kobo: number; club_renewal_kobo: number}> {
+    return this.http.get<ApiEnvelope<{club_registration_kobo: number; club_renewal_kobo: number}>>(`${this.baseUrl}/fees`).pipe(map((res) => res.data!));
+  }
+
   /** GET /payments — Super Admin / Financial Secretary ledger. */
   list(params: ListPaymentsParams = {}): Observable<{data: PaymentResource[]; meta: PaginationMeta}> {
     let query = new HttpParams();

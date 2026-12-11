@@ -3,6 +3,19 @@
 // delete shape — only the read model and the filter parameters.
 
 export type AuditAction =
+  | 'membership.approved'
+  | 'membership.rejected'
+  | 'player.approved'
+  | 'news.published'
+  | 'leader.published'
+  | 'user.role_changed'
+  | 'entry.approved'
+  | 'entry.rejected'
+  | 'match.recorded'
+  | 'match.corrected'
+  | 'bracket.published'
+  | 'registration.closed'
+  | 'tournament.completed'
   | 'club.approved'
   | 'club.suspended'
   | 'club.updated'
@@ -27,6 +40,11 @@ export type AuditAction =
 
 /** The table a row points at — the API's subject_type. */
 export type AuditSubject =
+  | 'membership'
+  | 'news'
+  | 'leader'
+  | 'user'
+  | 'tournament_payment'
   | 'club'
   | 'player'
   | 'payment'
@@ -71,6 +89,19 @@ export interface NewAuditEntry {
 }
 
 export const AUDIT_ACTIONS: {value: AuditAction; label: string}[] = [
+  {value: 'membership.approved', label: 'Membership approved'},
+  {value: 'membership.rejected', label: 'Membership rejected'},
+  {value: 'player.approved', label: 'Player approved'},
+  {value: 'news.published', label: 'News published'},
+  {value: 'leader.published', label: 'Leader published'},
+  {value: 'user.role_changed', label: 'User role changed'},
+  {value: 'entry.approved', label: 'Entry approved'},
+  {value: 'entry.rejected', label: 'Entry rejected'},
+  {value: 'match.recorded', label: 'Match recorded'},
+  {value: 'match.corrected', label: 'Match corrected'},
+  {value: 'bracket.published', label: 'Draw published'},
+  {value: 'registration.closed', label: 'Registration closed'},
+  {value: 'tournament.completed', label: 'Tournament completed'},
   {value: 'club.approved', label: 'Club approved'},
   {value: 'club.suspended', label: 'Club suspended'},
   {value: 'club.updated', label: 'Club details updated'},
