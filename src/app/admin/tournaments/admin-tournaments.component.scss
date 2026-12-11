@@ -135,3 +135,32 @@ footer { gap: 10px; margin-top: 30px; padding-top: 20px; border-top: 1px solid #
 .preview-draws a:hover .draw-link-action { background: #0f6735; color: #fff; }
 .preview-draws a > .draw-link-action:last-child span { color: #fff; font-size: 1rem; }
 @media (max-width: 600px) { .events-heading { flex-direction: column; } .fee-panel { padding: 16px; } .preview-draws a { gap: 10px; } }
+
+/* The overview uses the same scoreboard language as Results; the workflow
+   below stays quiet so the tournament's data is the focus. */
+.workspace-breadcrumb { display:flex; align-items:center; gap:10px; margin:0 0 20px; color:#667085; font-size:.84rem; }
+.workspace-breadcrumb button { min-height:0; padding:0; border:0; background:none; color:#12663b; }
+.tournament-kpis { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin:25px 0 28px; border-radius:12px; background:#123c2a; color:#fff; overflow:hidden; }
+.tournament-kpis div { display:grid; gap:6px; align-content:start; min-height:142px; padding:24px 30px; border-right:1px solid #ffffff31; }
+.tournament-kpis div:last-child { border-right:0; }
+.tournament-kpis span { color:#d3ebdc; font-size:.83rem; }.tournament-kpis strong { font-size:2.5rem; line-height:1; letter-spacing:-.05em; font-variant-numeric:tabular-nums; }.tournament-kpis small { color:#a6c7b4; font-size:.77rem; }
+.tournament-table-wrap,.table-scroll { overflow-x:auto; }
+.tournament-table-wrap { border:1px solid #e0e7e2; border-radius:12px; background:#fff; }
+.data-table { width:100%; min-width:760px; border-collapse:collapse; text-align:left; }
+.data-table th { padding:14px 17px; background:#f6f9f7; color:#596a60; font-size:.75rem; font-weight:700; white-space:nowrap; }
+.data-table td { padding:17px; border-top:1px solid #edf0ee; font-size:.84rem; vertical-align:middle; }
+.data-table td strong,.data-table td small { display:block; }.data-table td small { margin-top:5px; color:#667085; font-size:.75rem; }
+.data-table td .actions { flex-wrap:nowrap; }.data-table .table-empty { padding:40px; text-align:center; color:#667085; }
+.table-link { padding:0; min-height:0; border:0; color:#133d2a; background:none; font-weight:800; text-align:left; }.table-link:hover { background:none; text-decoration:underline; }
+.selectable-row { cursor:pointer; }.selectable-row:hover { background:#f5faf6; }.selectable-row:focus-visible { outline:3px solid #68c788; outline-offset:-3px; }.row-action { color:#12663b; font-weight:800; white-space:nowrap; }
+.event-filter { width:min(100%,320px); flex:none; }
+.steps { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); width:100%; overflow:visible; }
+.steps button { width:100%; white-space:normal; text-align:center; }
+.result-list { margin-top:22px; border:1px solid #e0e7e2; border-radius:10px; overflow:hidden; }
+.result-row { display:grid; grid-template-columns:170px minmax(220px,1fr) 145px auto; align-items:center; gap:18px; padding:15px 20px; border-bottom:1px solid #edf0ee; }
+.result-row:last-child { border-bottom:0; }.result-row:nth-child(even) { background:#fafcfb; }
+.result-round { text-transform:capitalize; color:#344054; font-size:.83rem; font-weight:700; }.result-round small { display:block; margin-top:5px; color:#667085; font-size:.73rem; font-weight:400; }
+.result-opponents { display:grid; gap:5px; font-size:.86rem; }.result-opponents span { padding:3px 0; }.result-opponents .match-winner { color:#116b3a; font-weight:800; }.result-opponents b { margin-left:8px; padding:3px 6px; border-radius:4px; background:#e5f5eb; font-size:.7rem; }
+.result-score { color:#52635a; font-size:.82rem; font-variant-numeric:tabular-nums; }
+@media(max-width:900px) { .steps { grid-template-columns:repeat(3,minmax(0,1fr)); }.result-row { grid-template-columns:130px minmax(180px,1fr) auto; }.result-row .result-score { grid-column:2; } }
+@media(max-width:600px) { .tournament-kpis { grid-template-columns:1fr; }.tournament-kpis div { min-height:100px; border-right:0; border-bottom:1px solid #ffffff31; }.steps { grid-template-columns:repeat(2,minmax(0,1fr)); }.result-row { grid-template-columns:1fr; gap:8px; }.result-row .result-score { grid-column:auto; } }
