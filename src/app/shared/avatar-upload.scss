@@ -77,3 +77,41 @@
 .avatar-upload__circle:hover .avatar-upload__edit {
   filter: brightness(1.08);
 }
+
+// The picker plus its caption, as one row — used wherever a passport is
+// captured inside a dialog box (club roster on both the dashboard and the
+// members page). Same control the player's own dashboard shows.
+.member-photo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #f9fafb;
+}
+
+.member-photo__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+
+  strong {
+    max-width: 100%;
+    overflow: hidden;
+    color: #111827;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  small {
+    color: #6b7280;
+    font-size: 0.72rem;
+    font-weight: 500;
+    line-height: 1.45;
+  }
+}

@@ -372,41 +372,8 @@
 
 /* ---------- Passport control in the Add/Edit dialog ---------- */
 /* Same round picker the player's own dashboard uses, so a photo is captured
-   the same way whether the player or the club puts it on file. */
-.member-photo {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  background: #f9fafb;
-}
-
-.member-photo__copy {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  min-width: 0;
-
-  strong {
-    max-width: 100%;
-    overflow: hidden;
-    color: #111827;
-    font-size: 0.8rem;
-    font-weight: 700;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  small {
-    color: #6b7280;
-    font-size: 0.72rem;
-    font-weight: 500;
-    line-height: 1.45;
-  }
-}
+   the same way whether the player or the club puts it on file. The control's
+   own styles live in shared/avatar-upload.scss, shared with the dashboard. */
 
 .who {
   display: inline-flex;
