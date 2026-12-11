@@ -42,7 +42,8 @@ export interface PlayerSeries {
 
 export interface ReportsResource {
   generated_at: string;
-  months: number;
+  months: number | null;
+  period_label: string;
   period_start: string;
   period_end_exclusive: string;
   tiles: ReportTileResource[];

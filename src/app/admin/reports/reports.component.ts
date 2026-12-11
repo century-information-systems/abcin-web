@@ -1,7 +1,7 @@
 import {DatePipe} from '@angular/common';
 import {Component, OnInit, computed, inject, signal} from '@angular/core';
 import {Store} from '@ngrx/store';
-import {ReportEndpoint} from '../../api/endpoints/report.endpoint';
+import {ReportEndpoint, ReportPeriod} from '../../api/endpoints/report.endpoint';
 import {ReportBreakdown, ReportTileResource, ReportsResource, shareOf} from '../../api/models/report.model';
 import {formatNaira} from '../../api/models/payment.model';
 import {NAV_IMPORTS} from '../../shared/shared-imports';
@@ -29,13 +29,30 @@ const EXPORTS: {kind: ExportKind; label: string; description: string}[] = [
         </div>
         <div class="periods" role="group" aria-label="Reporting window">
           @for (option of windows; track option) {
-            <button type="button" class="period" [class.is-active]="months() === option"
-              [attr.aria-pressed]="months() === option" [attr.data-period-months]="option" (click)="setMonths(option)">
+            <button type="button" class="period" [class.is-active]="selectedPreset() === option"
+              [attr.aria-pressed]="selectedPreset() === option" [attr.data-period-months]="option" (click)="setMonths(option)">
               {{ option }} months
             </button>
           }
+          <button type="button" class="period" [class.is-active]="customOpen() || selectedPreset() === null"
+            [attr.aria-pressed]="selectedPreset() === null" (click)="openCustom()">Custom</button>
         </div>
       </header>
+
+      @if (customOpen()) {
+        <form class="custom-filter" (submit)="applyCustom($event)">
+          <div class="custom-filter__choice" role="group" aria-label="Custom period type">
+            <button type="button" [class.is-active]="customMode() === 'all'" [attr.aria-pressed]="customMode() === 'all'" (click)="customMode.set('all')">All time</button>
+            <button type="button" [class.is-active]="customMode() === 'range'" [attr.aria-pressed]="customMode() === 'range'" (click)="customMode.set('range')">Date range</button>
+          </div>
+          @if (customMode() === 'range') {
+            <label>From <input type="date" [value]="fromDate()" (change)="fromDate.set($any($event.target).value)" required></label>
+            <label>To <input type="date" [value]="toDate()" (change)="toDate.set($any($event.target).value)" required></label>
+          }
+          <button type="submit" class="apply-filter">Apply period</button>
+          @if (filterError()) { <span class="filter-error" role="alert">{{ filterError() }}</span> }
+        </form>
+      }
 
       @if (loading()) {
         <div class="state" role="status">Loading the latest figures…</div>
@@ -46,7 +63,7 @@ const EXPORTS: {kind: ExportKind; label: string; description: string}[] = [
 
         <section class="headline" data-tile="gross_collections" aria-labelledby="gross-heading">
           <div class="headline-main">
-            <p class="headline-kicker">Across all payment types · last {{ months() }} months</p>
+            <p class="headline-kicker">Across all payment types · {{ data.period_label }}</p>
             <h2 id="gross-heading">Gross collections</h2>
             <strong class="headline-number">{{ formatNaira(data.revenue_by_period.total) }}</strong>
             <p>Money received by ABCIN before club shares are sent.</p>
@@ -114,7 +131,7 @@ const EXPORTS: {kind: ExportKind; label: string; description: string}[] = [
         </div>
 
         <section class="exports" aria-labelledby="exports-heading">
-          <div class="exports-intro"><h2 id="exports-heading">Download records</h2><p>CSV files include every matching record from the selected {{ months() }} months, not just one page. Personal identity numbers and private documents are excluded.</p></div>
+          <div class="exports-intro"><h2 id="exports-heading">Download records</h2><p>CSV files include every matching record from {{ data.period_label.toLowerCase() }}, not just one page. Personal identity numbers and private documents are excluded.</p></div>
           <div class="export-list">
             @for (item of exports; track item.kind) {
               <div class="export-row"><div><strong>{{ item.label }}</strong><span>{{ item.description }}</span></div>
@@ -131,7 +148,13 @@ export class ReportsComponent implements OnInit {
   private readonly endpoint = inject(ReportEndpoint);
   private readonly store = inject(Store);
   protected readonly windows = [3, 6, 12] as const;
-  protected readonly months = signal(6);
+  protected readonly selectedPreset = signal<number | null>(6);
+  protected readonly period = signal<ReportPeriod>({months: 6});
+  protected readonly customOpen = signal(false);
+  protected readonly customMode = signal<'all' | 'range'>('range');
+  protected readonly fromDate = signal('');
+  protected readonly toDate = signal('');
+  protected readonly filterError = signal('');
   protected readonly loading = signal(true);
   protected readonly loadError = signal('');
   protected readonly reports = signal<ReportsResource | null>(null);
@@ -166,7 +189,28 @@ export class ReportsComponent implements OnInit {
   });
 
   ngOnInit(): void { this.load(); }
-  protected setMonths(value: number): void { if (value !== this.months()) { this.months.set(value); this.load(); } }
+  protected setMonths(value: number): void {
+    this.customOpen.set(false);
+    this.filterError.set('');
+    if (value !== this.selectedPreset()) {
+      this.selectedPreset.set(value);
+      this.period.set({months: value});
+      this.load();
+    }
+  }
+  protected openCustom(): void { this.customOpen.update(open => !open); this.filterError.set(''); }
+  protected applyCustom(event: Event): void {
+    event.preventDefault();
+    if (this.customMode() === 'range' && (!this.fromDate() || !this.toDate() || this.fromDate() > this.toDate())) {
+      this.filterError.set('Choose a start and end date in the correct order.');
+      return;
+    }
+    this.filterError.set('');
+    this.period.set(this.customMode() === 'all' ? {scope: 'all'} : {from: this.fromDate(), to: this.toDate()});
+    this.selectedPreset.set(null);
+    this.customOpen.set(false);
+    this.load();
+  }
   protected retry(): void { this.load(); }
   protected share(card: ReportBreakdown, count: number): number { return shareOf(card.rows, count); }
   protected linkFor(tile: ReportTileResource): string {
@@ -177,12 +221,14 @@ export class ReportsComponent implements OnInit {
 
   protected download(kind: ExportKind): void {
     this.exporting.set(kind);
-    this.endpoint.export(kind, this.months()).subscribe({
+    this.endpoint.export(kind, this.period()).subscribe({
       next: blob => {
         const url = URL.createObjectURL(blob);
         const anchor = document.createElement('a');
         anchor.href = url;
-        anchor.download = `abcin-${kind}-${this.months()}m.csv`;
+        const period = this.period();
+        const suffix = 'months' in period ? `${period.months}m` : 'scope' in period ? 'all' : `${period.from}-to-${period.to}`;
+        anchor.download = `abcin-${kind}-${suffix}.csv`;
         anchor.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         this.exporting.set(null);
@@ -197,7 +243,7 @@ export class ReportsComponent implements OnInit {
   private load(): void {
     this.loading.set(true);
     this.loadError.set('');
-    this.endpoint.summary(this.months()).subscribe({
+    this.endpoint.summary(this.period()).subscribe({
       next: ({data}) => { this.reports.set(data); this.loading.set(false); },
       error: () => { this.loading.set(false); this.loadError.set('The report could not be loaded.'); },
     });

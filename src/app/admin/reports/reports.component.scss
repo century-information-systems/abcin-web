@@ -17,6 +17,14 @@
 .periods { display: inline-flex; flex-shrink: 0; gap: 3px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
 .period { border: 0; border-radius: 7px; padding: 9px 12px; color: var(--muted); background: transparent; font-size: .8rem; font-weight: 700; cursor: pointer; }
 .period.is-active { background: var(--ink); color: white; }
+.custom-filter { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 0 0 20px; padding: 15px; border: 1px solid var(--line); border-radius: 11px; background: #f2f7f3; }
+.custom-filter__choice { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid #c9dcd0; border-radius: 8px; background: white; }
+.custom-filter__choice button { border: 0; border-radius: 6px; padding: 9px 12px; background: transparent; color: var(--muted); font-size: .8rem; font-weight: 700; cursor: pointer; }
+.custom-filter__choice button.is-active { background: #dceee2; color: #125b38; }
+.custom-filter label { display: flex; flex-direction: column; gap: 5px; color: var(--muted); font-size: .72rem; font-weight: 700; }
+.custom-filter input { min-height: 36px; border: 1px solid #b8d0c0; border-radius: 6px; padding: 5px 8px; background: white; color: var(--ink); font: inherit; }
+.apply-filter { min-height: 36px; border: 0; border-radius: 6px; padding: 8px 14px; background: var(--green); color: white; font-size: .8rem; font-weight: 700; cursor: pointer; }
+.filter-error { width: 100%; color: #a3342a; font-size: .78rem; }
 button:focus-visible, a:focus-visible { outline: 3px solid #3ba773; outline-offset: 3px; }
 .state { padding: 32px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
 .state button { margin-left: 12px; border: 0; color: var(--green); background: none; font-weight: 700; cursor: pointer; }
@@ -89,6 +97,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #3ba773; outline-offs
 @media (max-width: 700px) {
   .page { padding: 24px 16px 70px; }
   .page-head { align-items: flex-start; flex-direction: column; }
+  .custom-filter { align-items: stretch; }
   .headline { grid-template-columns: 1fr; gap: 23px; }
   .headline-sources { border-left: 0; border-top: 1px solid #416068; padding: 14px 0 0; }
   .tiles--membership, .breakdowns, .exports { grid-template-columns: 1fr; }
@@ -100,8 +109,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid #3ba773; outline-offs
   .tile { min-height: 135px; padding: 14px; }
   .tile-value { font-size: 1.7rem; }
   .export-row { align-items: flex-start; flex-direction: column; gap: 8px; }
-  .chart { gap: 5px; overflow: visible; }
-  .chart-col { flex: 1 1 0; }
+  .chart { gap: 5px; overflow-x: auto; }
+  .chart-col { flex: 1 0 38px; }
   .chart-value { display: none; }
   .chart-label { font-size: .55rem; }
 }
