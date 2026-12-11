@@ -15,7 +15,7 @@ import {NotificationActions} from '../../store/notification/notification.actions
 const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, last_page: 1};
 
 /**
- * Technical/Super Admin record and correct match results; the public
+ * Technical, Content Manager and Super Admin record ranking-point results; the public
  * rankings on the landing page and /ranking are computed from these (M9).
  * A win against a registered opponent mirrors their loss automatically —
  * see RankingService::recordMatch on the API — so this form only ever
@@ -29,8 +29,8 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
     <section class="page">
       <header class="page__head">
         <div>
-          <p class="eyebrow">Technical</p>
-          <h1>Match Results</h1>
+          <p class="eyebrow">Rankings</p>
+          <h1>Ranking Points</h1>
           <p class="lede">
             Rankings on the public site are totalled from these results — recording a win against
             a registered player automatically logs their loss too.

@@ -7,17 +7,7 @@ import {NotificationsBellComponent} from '../../shared/notifications-bell/notifi
 
 interface NavItem {
   label: string;
-  icon:
-    | 'clubs'
-    | 'players'
-    | 'approvals'
-    | 'payments'
-    | 'transfers'
-    | 'coordinators'
-    | 'reports'
-    | 'audit'
-    | 'settings'
-    | 'users';
+  icon: 'dashboard' | 'clubs' | 'players' | 'approvals' | 'payments' | 'tournaments' | 'users' | 'transfers' | 'coordinators' | 'reports' | 'audit' | 'settings';
   route?: string;
   comingSoon?: boolean;
 }
@@ -47,10 +37,13 @@ export class AdminShell {
   protected readonly user = this.store.selectSignal(selectUser);
 
   protected readonly navItems: NavItem[] = [
+    {label: 'Dashboard', icon: 'dashboard', route: '/admin/dashboard'},
     {label: 'Clubs', icon: 'clubs', route: '/admin/clubs'},
     {label: 'Players', icon: 'players', route: '/admin/players'},
     {label: 'Approvals', icon: 'approvals', route: '/admin/approvals'},
     {label: 'Payments & Transactions', icon: 'payments', route: '/admin/payments'},
+    {label: 'Tournaments', icon: 'tournaments', route: '/admin/tournaments'},
+    {label: 'Tournament Results', icon: 'tournaments', route: '/admin/tournament-results'},
     {label: 'Transfer Windows', icon: 'transfers', route: '/admin/transfer-windows'},
     {label: 'Coordinators & Zonal Reps', icon: 'coordinators', route: '/admin/coordinators'},
     {label: 'Reports & Analytics', icon: 'reports', route: '/admin/reports'},

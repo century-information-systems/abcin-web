@@ -5,6 +5,7 @@ import {Store} from '@ngrx/store';
 import {ROLE_HOME} from '../auth/role';
 import {selectIsAuthenticated, selectRole} from '../store/auth/auth.reducer';
 import {NAV_IMPORTS} from '../shared/shared-imports';
+import {TournamentV2Endpoint} from '../api/endpoints/tournament-v2.endpoint';
 
 @Component({
   standalone: true,
@@ -15,8 +16,8 @@ import {NAV_IMPORTS} from '../shared/shared-imports';
       <!-- Band 1 — utility strip: featured tournaments, "More", social -->
       <div class="strip">
         <nav class="strip__links" aria-label="Featured tournaments">
-          @for (link of featuredLinks; track link.label) {
-            <a [routerLink]="link.path" [fragment]="link.fragment">{{ link.label }}</a>
+          @for (event of featuredLinks(); track event.id) {
+            <a [routerLink]="['/tournaments', event.slug]">{{ event.name }}</a>
           }
         </nav>
 
@@ -253,6 +254,14 @@ import {NAV_IMPORTS} from '../shared/shared-imports';
 export class PublicLayoutComponent {
   private readonly router = inject(Router);
   private readonly store = inject(Store);
+  private readonly tournamentEndpoint = inject(TournamentV2Endpoint);
+
+  constructor() {
+    this.tournamentEndpoint.publicList().subscribe({
+      next: events => this.featuredLinks.set(events.filter(event => event.status === 'published').slice(0, 5)),
+      error: () => this.featuredLinks.set([]),
+    });
+  }
 
   protected readonly moreOpen = signal(false);
   protected readonly searchOpen = signal(false);
@@ -304,21 +313,12 @@ export class PublicLayoutComponent {
         // submit a club record at all.
         {label: 'Club registration', path: '/auth/register-club'},
         {label: 'Calendar', path: '/calendar'},
-        {label: 'Match centre', path: '/match-centre'},
+        {label: 'Tournaments', path: '/tournaments'},
       ],
     },
   ];
 
-  // Header content is design-fixed until the M2 endpoints land; swap these
-  // for API-backed data when tournaments/social config is available.
-  // TODO(M2): the featured sub-sites have no routes yet — they all point at
-  // the landing page's tournaments section in the meantime.
-  protected readonly featuredLinks = [
-    {label: 'ABCIN Fan Zone', path: '/', fragment: 'tournaments'},
-    {label: 'ABCIN Festival Cup Finals', path: '/', fragment: 'tournaments'},
-    {label: 'ABCIN World Tour', path: '/', fragment: 'tournaments'},
-    {label: 'TotalEnergies ABCIN World Championships', path: '/', fragment: 'tournaments'},
-  ];
+  protected readonly featuredLinks = signal<{id: number; slug: string; name: string}[]>([]);
 
   protected readonly primaryNav = [
     {label: 'Home', path: '/', exact: true},
@@ -327,7 +327,7 @@ export class PublicLayoutComponent {
     {label: 'Players', path: '/players'},
     {label: 'Ranking', path: '/ranking'},
     {label: 'Calendar', path: '/calendar'},
-    {label: 'Match Centre', path: '/match-centre'},
+    {label: 'Tournaments', path: '/tournaments'},
   ];
 
   protected readonly moreLinks = [
@@ -335,7 +335,7 @@ export class PublicLayoutComponent {
     {label: 'Gallery', path: '/gallery'},
     {label: 'Clubs', path: '/clubs'},
     {label: 'Leadership', path: '/leadership'},
-    {label: 'Tournaments', path: '/', fragment: 'tournaments'},
+    {label: 'Tournaments', path: '/tournaments'},
     {label: 'Rankings', path: '/', fragment: 'rankings'},
   ];
 

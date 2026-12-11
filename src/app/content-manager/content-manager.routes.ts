@@ -1,12 +1,8 @@
 import {Routes} from '@angular/router';
 import {contentManagerRouteGuard} from '../auth/guards/role.guard';
 
-// M8 News is real (NewsManager). M10 adds Results and Tournaments &
-// Brackets as further children of the shell below — fixture-backed until
-// M10's own backend lands, same as the public tournament pages. Rankings
-// is deliberately not here: M9 rankings are computed live from match
-// results Technical records (see /technical/rankings), not hand-curated
-// by the Content Manager.
+// Content Manager owns news and leadership. Ranking points can be entered
+// manually here; tournament operations live in the Super Admin portal.
 export const CONTENT_MANAGER_ROUTES: Routes = [
   {
     path: '',
@@ -20,15 +16,9 @@ export const CONTENT_MANAGER_ROUTES: Routes = [
         data: {title: 'Content Manager — News'},
       },
       {
-        path: 'results',
-        loadComponent: () => import('./results/results.component').then((m) => m.ResultsComponent),
-        data: {title: 'Content Manager — Results'},
-      },
-      {
-        path: 'tournaments',
-        loadComponent: () =>
-          import('./tournaments/tournaments.component').then((m) => m.TournamentsComponent),
-        data: {title: 'Content Manager — Tournaments'},
+        path: 'rankings',
+        loadComponent: () => import('../technical/rankings/match-results-management.component').then(m => m.MatchResultsManagementComponent),
+        data: {title: 'Rankings'},
       },
       {
         path: 'leaders',

@@ -1,5 +1,6 @@
 import {Component, OnInit, computed, inject, signal} from '@angular/core';
 import {Store} from '@ngrx/store';
+import {ActivatedRoute} from '@angular/router';
 import {take} from 'rxjs';
 import {ApprovalEndpoint} from '../../api/endpoints/approval.endpoint';
 import {ClubEndpoint} from '../../api/endpoints/club.endpoint';
@@ -241,6 +242,7 @@ export class ApprovalsManagementComponent implements OnInit {
   private readonly approvalEndpoint = inject(ApprovalEndpoint);
   private readonly clubEndpoint = inject(ClubEndpoint);
   private readonly store = inject(Store);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly kind = signal<ApprovalKind>('membership');
   protected readonly DATE_LONG = DATE_LONG;
@@ -274,6 +276,7 @@ export class ApprovalsManagementComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    if (this.route.snapshot.queryParamMap.get('kind') === 'player') this.kind.set('player');
     this.store
       .select(selectRole)
       .pipe(take(1))

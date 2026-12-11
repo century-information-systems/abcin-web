@@ -12,7 +12,12 @@ export const ADMIN_ROUTES: Routes = [
     canActivate: [superAdminRouteGuard],
     loadComponent: () => import('./shell/admin-shell').then((m) => m.AdminShell),
     children: [
-      {path: '', pathMatch: 'full', redirectTo: 'clubs'},
+      {path: '', pathMatch: 'full', redirectTo: 'dashboard'},
+      {
+        path: 'dashboard',
+        loadComponent: () => import('./dashboard/admin-dashboard.component').then(m => m.AdminDashboardComponent),
+        data: {title: 'Dashboard'},
+      },
       {
         path: 'clubs',
         loadComponent: () =>
@@ -44,6 +49,21 @@ export const ADMIN_ROUTES: Routes = [
             (m) => m.PaymentsManagementComponent,
           ),
         data: {title: 'Payments & Transactions'},
+      },
+      {
+        path: 'tournaments',
+        loadComponent: () => import('./tournaments/admin-tournaments.component').then(m => m.AdminTournamentsComponent),
+        data: {title: 'Tournaments'},
+      },
+      {
+        path: 'tournaments/:id/draw/:eventId',
+        loadComponent: () => import('../shared/tournament-draw.component').then(m => m.TournamentDrawComponent),
+        data: {title: 'Tournament Draw', editable: true},
+      },
+      {
+        path: 'tournament-results',
+        loadComponent: () => import('./tournaments/tournament-results.component').then(m => m.TournamentResultsComponent),
+        data: {title: 'Tournament Results'},
       },
       {
         path: 'transfer-windows',

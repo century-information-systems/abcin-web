@@ -1,0 +1,22 @@
+:host { display: block; min-height: 100%; font-family: var(--abcin-font-family); }
+:host .results { max-width: none; margin: 0; padding: 36px 5vw 96px; color: #111827; }
+:host .results h1 { font-size: clamp(1.55rem, 2.4vw, 1.95rem); letter-spacing: -.025em; line-height: 1.2; }
+:host .results header p { max-width: 65ch; margin: 7px 0 0; color: #667085; font-size: .88rem; line-height: 1.55; }
+:host .results section { margin: 22px 0; padding: clamp(22px, 3vw, 30px); border-color: #e3e8e5; border-radius: 12px; box-shadow: 0 1px 2px rgb(16 24 40 / 3%); }
+:host .results h2 { font-size: 1.18rem; letter-spacing: -.015em; margin: 0 0 20px; }
+:host .results .fields { gap: 19px 22px; }
+:host .results .fields label { gap: 8px; color: #344054; font-size: .8rem; }
+:host .results .fields input, :host .results .fields select { min-width: 0; padding: 10px 12px; border-color: #cdd6d1; border-radius: 8px; color: #16251c; background: #fff; font-size: .88rem; font-weight: 400; }
+:host .results button { min-height: 40px; padding: 10px 15px; border-radius: 8px; font-size: .84rem; font-weight: 700; }
+:host .results article { align-items: center; gap: 20px; padding: 17px 0; border-color: #e3e8e5; }
+:host .results article strong { color: #182b20; font-size: .9rem; }
+:host .results article b { color: #12633c; font-size: .88rem; white-space: nowrap; }
+:host .results article p, :host .results section > p { color: #667085; font-size: .82rem; line-height: 1.5; }
+:host button:focus-visible, :host input:focus-visible, :host select:focus-visible { outline: 3px solid #60bb7d; outline-offset: 2px; }
+@media (max-width: 650px) { :host .results { padding: 24px 18px 72px; } :host .results article { flex-direction: column; align-items: flex-start; } }
+:host .results .section-heading { margin-bottom: 21px; padding-bottom: 17px; border-bottom: 1px solid #e3e8e5; }
+:host .results .section-heading h2 { margin: 0; }
+:host .results .section-heading p { margin: 6px 0 0; color: #667085; font-size: .8rem; line-height: 1.5; }
+:host .results article { padding: 18px 0; }
+:host .results article b { display: inline-flex; align-items: center; min-height: 34px; padding: 6px 11px; border: 1px solid #c4e0cc; border-radius: 7px; background: #edf8f0; font-variant-numeric: tabular-nums; }
+:host .results .results-empty { padding: 26px; border: 1px dashed #b6d1be; border-radius: 9px; background: #fafdfa; text-align: center; }

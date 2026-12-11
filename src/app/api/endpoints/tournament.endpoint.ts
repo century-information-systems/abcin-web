@@ -1,4 +1,5 @@
 import {Injectable, inject} from '@angular/core';
+import {HttpClient} from '@angular/common/http';
 import {Observable, delay, of, throwError} from 'rxjs';
 import {
   CreateTournamentDto,
@@ -13,6 +14,10 @@ import {
 } from '../models/tournament.model';
 import {AuditLogEndpoint} from './audit-log.endpoint';
 import {NotificationEndpoint} from './notification.endpoint';
+import {environment} from '../../../environments/environment';
+import {map} from 'rxjs';
+import {ApiEnvelope} from '../models/api-envelope.model';
+import {TournamentV2} from '../models/tournament-v2.model';
 
 /**
  * M10a Tournaments, fixture-backed until the API grows tournaments and
@@ -128,14 +133,23 @@ function registration(
 
 @Injectable({providedIn: 'root'})
 export class TournamentEndpoint {
+  private readonly http = inject(HttpClient);
   private readonly audit = inject(AuditLogEndpoint);
   private readonly notifications = inject(NotificationEndpoint);
 
   /** Public list: drafts are never returned. */
   list(): Observable<{data: TournamentResource[]}> {
-    return of({
-      data: TOURNAMENTS.filter((tournament) => tournament.status === 'published'),
-    }).pipe(delay(LATENCY_MS));
+    return this.http.get<ApiEnvelope<TournamentV2[]>>(`${environment.apiBaseUrl}/tournaments`).pipe(
+      map(response => ({data: (response.data ?? []).map(tournament => ({
+        id: tournament.id, slug: tournament.slug, name: tournament.name,
+        prize_pool: tournament.prize_pool_kobo,
+        location: [tournament.venue, tournament.state].filter(Boolean).join(', '),
+        start_date: tournament.start_date.slice(0, 10), end_date: tournament.end_date.slice(0, 10),
+        registration_deadline: tournament.registration_closes_at.slice(0, 10),
+        status: tournament.status, format: tournament.events[0]?.format ?? 'single_elim',
+        categories: tournament.events.map(event => event.name),
+      } as TournamentResource))})),
+    );
   }
 
   /** Content Manager list: every status, newest first. */
