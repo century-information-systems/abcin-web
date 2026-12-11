@@ -25,6 +25,18 @@ export const CONTENT_MANAGER_ROUTES: Routes = [
         loadComponent: () => import('./leaders/leaders-manager').then((m) => m.LeadersManager),
         data: {title: 'Content Manager — Leadership'},
       },
+      {
+        path: 'gallery',
+        loadComponent: () => import('./gallery/gallery-manager').then((m) => m.GalleryManager),
+        data: {title: 'Content Manager — Gallery'},
+      },
+      // The same chart the public sees, opened in edit mode.
+      {
+        path: 'tournaments/:id/chart',
+        loadComponent: () =>
+          import('../shared/bracket-chart/bracket-chart.component').then((m) => m.BracketChartComponent),
+        data: {title: 'Content Manager — Bracket', editable: true},
+      },
     ],
   },
 ];

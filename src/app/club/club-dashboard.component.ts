@@ -4,6 +4,7 @@ import {Store} from '@ngrx/store';
 import {Observable, forkJoin, map, of, switchMap, take, throwError} from 'rxjs';
 import {AuthEndpoint} from '../api/endpoints/auth.endpoint';
 import {ClubEndpoint} from '../api/endpoints/club.endpoint';
+import {ClubContext} from './club-context.service';
 import {PaymentEndpoint} from '../api/endpoints/payment.endpoint';
 import {TransferWindowEndpoint} from '../api/endpoints/transfer-window.endpoint';
 import {
@@ -25,9 +26,8 @@ import {DATE_LONG} from '../shared/date-formats';
 import {downloadCsv} from '../shared/download-csv';
 import {FORM_IMPORTS, FORMAT_IMPORTS, NAV_IMPORTS} from '../shared/shared-imports';
 import {nigerianPhone, normalizeNigerianPhone} from '../shared/validators/nigerian-phone.validator';
-import {NotificationsBellComponent} from '../shared/notifications-bell/notifications-bell.component';
+import {imageUploadError} from '../shared/validators/image-upload';
 import {NotificationActions} from '../store/notification/notification.actions';
-import {AuthActions} from '../store/auth/auth.actions';
 import {selectUser} from '../store/auth/auth.reducer';
 
 /** Mirrors App\Http\Requests\Concerns\UploadRules on the API. */
@@ -44,36 +44,10 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
 @Component({
   selector: 'app-club-dashboard',
   standalone: true,
-  imports: [...NAV_IMPORTS, ...FORM_IMPORTS, ...FORMAT_IMPORTS, NotificationsBellComponent],
+  imports: [...NAV_IMPORTS, ...FORM_IMPORTS, ...FORMAT_IMPORTS],
   template: `
-    <div class="floating-shell">
-      <aside class="floating-shell__sidebar">
-        <a class="floating-shell__brand" routerLink="/" aria-label="ABCIN home">
-          <img src="images/abcin-logo.png" alt="" width="32" height="32" />
-          <span>
-            <strong>ABCIN</strong>
-            <em>Club portal</em>
-          </span>
-        </a>
-
-        <nav class="floating-shell__nav" aria-label="Dashboard sections">
-          <a class="floating-shell__link" href="#overview" (click)="scrollToSection($event, 'overview')">Overview</a>
-          <a class="floating-shell__link" routerLink="/club/members" routerLinkActive="is-active">Members</a>
-          <a class="floating-shell__link" routerLink="/club/officials" routerLinkActive="is-active"
-            >Club Excos</a
-          >
-          <a class="floating-shell__link" routerLink="/club/payments" routerLinkActive="is-active">Payments</a>
-          <a class="floating-shell__link" routerLink="/club/reports" routerLinkActive="is-active">Reports</a>
-        </nav>
-
-        <div class="floating-shell__account">
-          <app-notifications-bell />
-          <span class="floating-shell__who">{{ club()?.name ?? 'Your club' }}</span>
-          <button type="button" class="floating-shell__signout" (click)="logout()">Log out</button>
-        </div>
-      </aside>
-
-      <section class="dash floating-shell__content" id="overview">
+    <!-- The sidebar is ClubShellComponent's; this page is its content slot. -->
+    <section class="dash" id="overview">
       @if (loadError()) {
         <section class="card card--error" role="alert">
           <h2>This dashboard could not load</h2>
@@ -306,7 +280,11 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
                 <tr>
                   <td>
                     <button type="button" class="member" (click)="openMember(member)">
-                      <span class="avatar" aria-hidden="true">{{ initialsOf(member.player.name) }}</span>
+                      @if (member.player.photo_url) {
+                        <img class="avatar" [src]="member.player.photo_url" alt="" />
+                      } @else {
+                        <span class="avatar" aria-hidden="true">{{ initialsOf(member.player.name) }}</span>
+                      }
                       <span class="who">{{ member.player.name }}</span>
                     </button>
                   </td>
@@ -417,8 +395,7 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
           </table>
         </div>
       </section>
-      </section>
-    </div>
+    </section>
 
     @if (selectedMember(); as member) {
       <div class="drawer">
@@ -436,9 +413,13 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
           aria-labelledby="member-profile-title"
         >
           <header class="drawer__head">
-            <span class="avatar avatar--lg" aria-hidden="true">
-              {{ initialsOf(member.player.name) }}
-            </span>
+            @if (member.player.photo_url) {
+              <img class="avatar avatar--lg" [src]="member.player.photo_url" alt="" />
+            } @else {
+              <span class="avatar avatar--lg" aria-hidden="true">
+                {{ initialsOf(member.player.name) }}
+              </span>
+            }
 
             <div class="drawer__id">
               <h2 id="member-profile-title">{{ member.player.name }}</h2>
@@ -518,6 +499,42 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
           </div>
 
           <form [formGroup]="memberForm" (ngSubmit)="save()">
+            <div class="member-photo">
+              <label class="avatar-upload">
+                <span class="avatar-upload__label">Passport photo (optional)</span>
+                <span class="avatar-upload__circle">
+                  @if (memberPhotoPreviewUrl()) {
+                    <img class="avatar-upload__img" [src]="memberPhotoPreviewUrl()" alt="Passport photo preview" />
+                  } @else {
+                    <span class="avatar-upload__placeholder" aria-hidden="true">
+                      {{ initialsOf(memberForm.controls.name.value || 'New member') }}
+                    </span>
+                  }
+                  <span class="avatar-upload__edit" aria-hidden="true">
+                    <svg viewBox="0 0 20 20" fill="none"><path d="M6 6.5V5a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 1 14 5v1.5M3.5 7h13l.6 9a1.5 1.5 0 0 1-1.5 1.6H4.4a1.5 1.5 0 0 1-1.5-1.6l.6-9Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" /><circle cx="10" cy="11.5" r="2.5" stroke="currentColor" stroke-width="1.4" /></svg>
+                  </span>
+                  <input
+                    class="avatar-upload__input"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    aria-label="Upload a passport photo"
+                    (change)="selectMemberPhoto($event)"
+                  />
+                </span>
+              </label>
+
+              <div class="member-photo__copy">
+                <strong>{{ memberPhotoFile()?.name || (memberPhotoPreviewUrl() ? 'Current passport photo' : 'No photo on file') }}</strong>
+                <small>JPG, PNG or WebP up to 2MB. Shown on the roster and squad sheets.</small>
+                @if (memberPhotoFile()) {
+                  <button type="button" class="ghost" (click)="clearMemberPhoto()">Undo new photo</button>
+                }
+                @if (memberPhotoError()) {
+                  <em class="err" role="alert">{{ memberPhotoError() }}</em>
+                }
+              </div>
+            </div>
+
             <label>
               <span>Full name</span>
               <input #nameInput type="text" formControlName="name" placeholder="e.g. Ada Obi" />
@@ -811,6 +828,7 @@ export class ClubDashboardComponent implements OnInit {
   private readonly paymentEndpoint = inject(PaymentEndpoint);
   private readonly transferWindowEndpoint = inject(TransferWindowEndpoint);
   private readonly store = inject(Store);
+  private readonly context = inject(ClubContext);
   private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
 
   constructor() {
@@ -820,6 +838,7 @@ export class ClubDashboardComponent implements OnInit {
           URL.revokeObjectURL(url);
         }
       }
+      this.revokeMemberPhotoPreview();
     });
   }
 
@@ -845,6 +864,13 @@ export class ClubDashboardComponent implements OnInit {
   protected readonly logoFile = signal<File | null>(null);
   protected readonly logoPreviewUrl = signal<string | null>(null);
   protected readonly logoError = signal('');
+  // Passport for the member being added/edited — the roster is the only place
+  // a club can capture one for a player who registered without it.
+  protected readonly memberPhotoFile = signal<File | null>(null);
+  protected readonly memberPhotoPreviewUrl = signal<string | null>(null);
+  protected readonly memberPhotoError = signal('');
+  private memberPhotoObjectUrl: string | null = null;
+  private savedMemberPhotoUrl: string | null = null;
   protected readonly importing = signal(false);
   protected readonly openTransferWindow = signal<TransferWindowResource | null>(null);
 
@@ -898,20 +924,6 @@ export class ClubDashboardComponent implements OnInit {
     show_publicly: new FormControl(true, {nonNullable: true}),
   });
 
-  protected logout(): void {
-    this.store.dispatch(AuthActions.logout());
-  }
-
-  /**
-   * A plain `href="#id"` resolves against `<base href="/">` (index.html),
-   * not the current route — clicking one would navigate to `/#id` and
-   * reload the whole app instead of scrolling. Intercept and scroll instead.
-   */
-  protected scrollToSection(event: Event, id: string): void {
-    event.preventDefault();
-    document.getElementById(id)?.scrollIntoView({behavior: 'smooth', block: 'start'});
-  }
-
   protected initialsOf(name: string): string {
     return name
       .split(/\s+/)
@@ -954,6 +966,7 @@ export class ClubDashboardComponent implements OnInit {
       .subscribe({
         next: ({club, stats, members, officials}) => {
           this.club.set(club);
+          this.context.set(club);
           this.stats.set(stats);
           this.members.set(members);
           this.officials.set(officials);
@@ -1011,6 +1024,7 @@ export class ClubDashboardComponent implements OnInit {
     this.dialogOpen.set(false);
     this.editingId.set(null);
     this.resetMemberForm();
+    this.resetMemberPhoto(null);
   }
 
   protected openAdd(): void {
@@ -1021,6 +1035,7 @@ export class ClubDashboardComponent implements OnInit {
     this.selectedMember.set(null);
     this.editingId.set(null);
     this.resetMemberForm();
+    this.resetMemberPhoto(null);
     this.dialogOpen.set(true);
     this.focusName();
   }
@@ -1037,8 +1052,47 @@ export class ClubDashboardComponent implements OnInit {
       category: member.player.category ?? 'active',
       type: member.type,
     });
+    this.resetMemberPhoto(member.player.photo_url);
     this.dialogOpen.set(true);
     this.focusName();
+  }
+
+  /** Picks (or replaces) the member's passport photo; keeps the old one on file. */
+  protected selectMemberPhoto(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    this.memberPhotoError.set(imageUploadError(file, 'passport photo'));
+    this.revokeMemberPhotoPreview();
+
+    const accepted = this.memberPhotoError() === '';
+    this.memberPhotoFile.set(accepted ? file : null);
+    this.memberPhotoObjectUrl = accepted && file ? URL.createObjectURL(file) : null;
+    this.memberPhotoPreviewUrl.set(this.memberPhotoObjectUrl ?? this.savedMemberPhotoUrl);
+
+    // Let the same file be picked again after a failed attempt.
+    if (!accepted) {
+      input.value = '';
+    }
+  }
+
+  /** Drops a newly picked photo, falling back to the one already on record. */
+  protected clearMemberPhoto(): void {
+    this.resetMemberPhoto(this.savedMemberPhotoUrl);
+  }
+
+  private resetMemberPhoto(existing: string | null): void {
+    this.revokeMemberPhotoPreview();
+    this.savedMemberPhotoUrl = existing;
+    this.memberPhotoFile.set(null);
+    this.memberPhotoError.set('');
+    this.memberPhotoPreviewUrl.set(existing);
+  }
+
+  private revokeMemberPhotoPreview(): void {
+    if (this.memberPhotoObjectUrl) {
+      URL.revokeObjectURL(this.memberPhotoObjectUrl);
+      this.memberPhotoObjectUrl = null;
+    }
   }
 
   protected openMember(member: ClubMemberResource): void {
@@ -1067,7 +1121,7 @@ export class ClubDashboardComponent implements OnInit {
 
   protected save(): void {
     const club = this.club();
-    if (this.memberForm.invalid || !club) {
+    if (this.memberForm.invalid || !club || this.memberPhotoError()) {
       this.memberForm.markAllAsTouched();
 
       return;
@@ -1084,6 +1138,7 @@ export class ClubDashboardComponent implements OnInit {
       date_of_birth: date_of_birth || null,
       category,
       type,
+      photo: this.memberPhotoFile(),
     };
     const editingId = this.editingId();
 
@@ -1245,6 +1300,7 @@ export class ClubDashboardComponent implements OnInit {
       .subscribe({
         next: (updated) => {
           this.club.set(updated);
+          this.context.set(updated);
           this.saving.set(false);
           this.closeClubDialog();
           this.notify('success', 'Club updated.');

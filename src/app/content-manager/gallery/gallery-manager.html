@@ -1,0 +1,147 @@
+<div class="gallery-manager">
+  @if (view() === 'list') {
+    <header class="page-header">
+      <div>
+        <p class="page-header__eyebrow">Content Studio</p>
+        <h1>Gallery</h1>
+        <p class="page-header__subtitle">
+          Photos on the public gallery page and the landing page's highlights strip. Uploads stay drafts until published.
+        </p>
+      </div>
+      <button type="button" class="btn-primary" (click)="startCreate()">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        Upload photo
+      </button>
+    </header>
+
+    <div class="filters" role="tablist" aria-label="Filter by collection">
+      <button type="button" role="tab" [attr.aria-selected]="collectionFilter() === ''" [class.active]="collectionFilter() === ''" (click)="setCollectionFilter('')">
+        All
+      </button>
+      @for (collection of collections; track collection.value) {
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="collectionFilter() === collection.value"
+          [class.active]="collectionFilter() === collection.value"
+          (click)="setCollectionFilter(collection.value)"
+        >
+          {{ collection.label }}
+        </button>
+      }
+    </div>
+
+    @if (loading()) {
+      <div class="empty-state"><p>Loading photos…</p></div>
+    } @else if (photos().length === 0) {
+      <div class="empty-state">
+        <p class="empty-state__title">No photos here yet</p>
+        <p>Upload the first photo for this collection.</p>
+        <button type="button" class="btn-secondary" (click)="startCreate()">Upload photo</button>
+      </div>
+    } @else {
+      <ul class="photo-list">
+        @for (photo of photos(); track photo.id; let index = $index) {
+          <li class="photo-row">
+            <img class="photo-row__image" [src]="photo.imageUrl" [alt]="photo.alt" />
+
+            <div class="photo-row__main">
+              <p class="photo-row__title">{{ photo.caption || photo.alt }}</p>
+              <p class="photo-row__meta">
+                <span class="status-pill" [class.status-pill--published]="photo.is_published">
+                  {{ photo.is_published ? 'published' : 'draft' }}
+                </span>
+                <span>{{ collectionLabel(photo.collection) }}</span>
+                @if (photo.event) {
+                  <span>· {{ photo.event }}</span>
+                }
+                @if (photo.year) {
+                  <span>· {{ photo.year }}</span>
+                }
+              </p>
+            </div>
+
+            <div class="photo-row__actions">
+              @if (confirmingDeleteId() === photo.id) {
+                <span class="confirm-delete">
+                  Delete this photo?
+                  <button type="button" class="icon-button icon-button--danger" (click)="confirmRemove(photo)">Yes, delete</button>
+                  <button type="button" class="icon-button" (click)="cancelRemove()">Cancel</button>
+                </span>
+              } @else {
+                <button type="button" class="icon-button" [disabled]="index === 0" (click)="move(photo, -1)" title="Move up">↑</button>
+                <button type="button" class="icon-button" [disabled]="index === photos().length - 1" (click)="move(photo, 1)" title="Move down">↓</button>
+                <button type="button" class="icon-button" (click)="startEdit(photo)" title="Edit">Edit</button>
+                <button type="button" class="icon-button" (click)="togglePublish(photo)" title="Toggle publish status">
+                  {{ photo.is_published ? 'Unpublish' : 'Publish' }}
+                </button>
+                <button type="button" class="icon-button icon-button--danger" (click)="askRemove(photo)" title="Delete">Delete</button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  } @else {
+    <header class="page-header page-header--editor">
+      <button type="button" class="back-link" (click)="cancelEdit()">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M12.5 15 7 10l5.5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Back to Gallery
+      </button>
+      <h1>{{ editingId() ? 'Edit photo' : 'Upload photo' }}</h1>
+    </header>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="photo-form">
+      <label class="field">
+        Photo {{ editingId() ? '(replace)' : '' }} @if (!editingId()) { <span class="required">*</span> }
+        <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onImageSelected($event)" />
+        <span class="hint">JPG, PNG or WebP · up to 2 MB.</span>
+      </label>
+
+      @if (imagePreview()) {
+        <img class="photo-form__preview" [src]="imagePreview()" alt="Selected photo preview" />
+      }
+
+      <label class="field">
+        Alt text <span class="required">*</span>
+        <input type="text" formControlName="alt" placeholder="Describe the photo for screen readers" />
+        @if (form.controls.alt.invalid && form.controls.alt.touched) {
+          <span class="error">Alt text is required.</span>
+        }
+      </label>
+
+      <label class="field">
+        Caption
+        <input type="text" formControlName="caption" placeholder="e.g. Match point in the men’s singles final" />
+      </label>
+
+      <div class="photo-form__row">
+        <label class="field">
+          Event
+          <input type="text" formControlName="event" placeholder="e.g. Air Badminton Dubai" />
+        </label>
+
+        <label class="field">
+          Year
+          <input type="number" formControlName="year" min="1990" max="2100" />
+        </label>
+
+        <label class="field">
+          Collection <span class="required">*</span>
+          <select formControlName="collection">
+            @for (collection of collections; track collection.value) {
+              <option [value]="collection.value">{{ collection.label }}</option>
+            }
+          </select>
+        </label>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn-secondary" (click)="cancelEdit()">Cancel</button>
+        <button type="submit" class="btn-primary" [disabled]="saving()">
+          {{ saving() ? 'Saving…' : (editingId() ? 'Save changes' : 'Upload photo') }}
+        </button>
+      </div>
+    </form>
+  }
+</div>

@@ -74,12 +74,13 @@ export interface RegisterRequest {
   club?: RegisterClubDetails;
 
   // M4 — player registration. Flat, matching RegisterRequest::rules() on
-  // the backend exactly, since (unlike club registration) nothing here is
-  // a file upload — the whole payload travels as plain JSON.
+  // the backend exactly. An optional passport photo is the one upload, so a
+  // payload that carries one is posted as multipart instead of JSON.
   nin?: string;
   gender?: 'male' | 'female';
   date_of_birth?: string;
   category?: MemberCategory;
+  photo?: File | null;
 }
 
 export interface LoginRequest {

@@ -1,15 +1,38 @@
-// Gallery photos are content-managed from M8 onwards; until that API exists
-// the page reads fixtures from GalleryEndpoint (same shape as news.model).
+// Mirrors App\Http\Resources\GalleryImageResource on abcin-api — one shared
+// shape for the public gallery/landing band and the Content Manager's own
+// manager (same reasoning as leader.model).
+
+/** Kept in sync with App\Enums\GalleryCollection. */
 export type GalleryCollection = 'championships' | 'international' | 'para' | 'community';
 
+export const GALLERY_COLLECTIONS: {value: GalleryCollection; label: string}[] = [
+  {value: 'championships', label: 'Championships'},
+  {value: 'international', label: 'International'},
+  {value: 'para', label: 'Para badminton'},
+  {value: 'community', label: 'Community'},
+];
+
 export interface GalleryPhotoResource {
-  id: string;
+  id: number | string;
   imageUrl: string;
   /** Describes the picture for screen readers — the caption is separate. */
   alt: string;
-  caption: string;
+  caption: string | null;
   /** Event the photo was taken at, e.g. "Air Badminton Dubai". */
-  event: string;
-  year: number;
+  event: string | null;
+  year: number | null;
   collection: GalleryCollection;
+  sort_order?: number;
+  is_published?: boolean;
+}
+
+/** Field names match StoreGalleryImageRequest / UpdateGalleryImageRequest. */
+export interface SaveGalleryPhotoDto {
+  image?: File | null;
+  alt: string;
+  caption?: string | null;
+  event?: string | null;
+  year?: number | null;
+  collection: GalleryCollection;
+  sort_order?: number;
 }

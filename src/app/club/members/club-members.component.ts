@@ -1,4 +1,4 @@
-import {Component, ElementRef, HostListener, OnInit, computed, inject, signal, viewChild} from '@angular/core';
+import {Component, DestroyRef, ElementRef, HostListener, OnInit, computed, inject, signal, viewChild} from '@angular/core';
 import {FormControl, FormGroup, Validators} from '@angular/forms';
 import {Store} from '@ngrx/store';
 import {Observable, forkJoin, map, of, switchMap, take, throwError} from 'rxjs';
@@ -15,6 +15,7 @@ import {
 } from '../../api/models/club.model';
 import {FORM_IMPORTS, NAV_IMPORTS} from '../../shared/shared-imports';
 import {NotificationsBellComponent} from '../../shared/notifications-bell/notifications-bell.component';
+import {imageUploadError} from '../../shared/validators/image-upload';
 import {NotificationActions} from '../../store/notification/notification.actions';
 import {AuthActions} from '../../store/auth/auth.actions';
 import {selectUser} from '../../store/auth/auth.reducer';
@@ -163,7 +164,13 @@ import {selectUser} from '../../store/auth/auth.reducer';
                 <tr>
                   <td>
                     <button type="button" class="member" (click)="openMember(member)">
-                      <span class="avatar" aria-hidden="true">{{ initialsOf(member.player.name) }}</span>
+                      <span class="avatar" aria-hidden="true">
+                        @if (member.player.photo_url) {
+                          <img [src]="member.player.photo_url" alt="" />
+                        } @else {
+                          {{ initialsOf(member.player.name) }}
+                        }
+                      </span>
                       <span class="who">
                         {{ member.player.name }}
                         @if (member.player.email) {
@@ -221,7 +228,11 @@ import {selectUser} from '../../store/auth/auth.reducer';
         <aside class="drawer__panel" role="dialog" aria-modal="true" aria-labelledby="profile-title">
           <header class="drawer__head">
             <span class="avatar avatar--lg" aria-hidden="true">
-              {{ initialsOf(member.player.name) }}
+              @if (member.player.photo_url) {
+                <img [src]="member.player.photo_url" alt="" />
+              } @else {
+                {{ initialsOf(member.player.name) }}
+              }
             </span>
 
             <div class="drawer__id">
@@ -302,6 +313,42 @@ import {selectUser} from '../../store/auth/auth.reducer';
           </div>
 
           <form [formGroup]="memberForm" (ngSubmit)="save()">
+            <div class="member-photo">
+              <label class="avatar-upload">
+                <span class="avatar-upload__label">Passport photo (optional)</span>
+                <span class="avatar-upload__circle">
+                  @if (photoPreviewUrl()) {
+                    <img class="avatar-upload__img" [src]="photoPreviewUrl()" alt="Passport photo preview" />
+                  } @else {
+                    <span class="avatar-upload__placeholder" aria-hidden="true">
+                      {{ initialsOf(memberForm.controls.name.value || 'New member') }}
+                    </span>
+                  }
+                  <span class="avatar-upload__edit" aria-hidden="true">
+                    <svg viewBox="0 0 20 20" fill="none"><path d="M6 6.5V5a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 1 14 5v1.5M3.5 7h13l.6 9a1.5 1.5 0 0 1-1.5 1.6H4.4a1.5 1.5 0 0 1-1.5-1.6l.6-9Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" /><circle cx="10" cy="11.5" r="2.5" stroke="currentColor" stroke-width="1.4" /></svg>
+                  </span>
+                  <input
+                    class="avatar-upload__input"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    aria-label="Upload a passport photo"
+                    (change)="selectPhoto($event)"
+                  />
+                </span>
+              </label>
+
+              <div class="member-photo__copy">
+                <strong>{{ photoFile()?.name || (photoPreviewUrl() ? 'Current passport photo' : 'No photo on file') }}</strong>
+                <small>JPG, PNG or WebP up to 2MB. Shown on the roster and squad sheets.</small>
+                @if (photoFile()) {
+                  <button type="button" class="link" (click)="clearPhoto()">Undo new photo</button>
+                }
+                @if (photoError()) {
+                  <em class="err" role="alert">{{ photoError() }}</em>
+                }
+              </div>
+            </div>
+
             <label>
               <span>Full name</span>
               <input #nameInput type="text" formControlName="name" placeholder="e.g. Ada Obi" />
@@ -383,6 +430,18 @@ export class ClubMembersComponent implements OnInit {
   private readonly authEndpoint = inject(AuthEndpoint);
   private readonly store = inject(Store);
   private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
+  private readonly destroyRef = inject(DestroyRef);
+
+  /**
+   * The passport in the dialog: a File the club just picked, plus whatever is
+   * already on the player's record (photo_url) as the starting preview. A blob
+   * URL is revoked on replacement and on destroy; the API URL never is.
+   */
+  protected readonly photoFile = signal<File | null>(null);
+  protected readonly photoPreviewUrl = signal<string | null>(null);
+  protected readonly photoError = signal('');
+  private photoObjectUrl: string | null = null;
+  private savedPhotoUrl: string | null = null;
 
   protected readonly club = signal<ClubResource | null>(null);
   protected readonly members = signal<ClubMemberResource[]>([]);
@@ -487,6 +546,10 @@ export class ClubMembersComponent implements OnInit {
     type: new FormControl<MembershipType>('primary', {nonNullable: true}),
   });
 
+  constructor() {
+    this.destroyRef.onDestroy(() => this.revokePreview());
+  }
+
   protected logout(): void {
     this.store.dispatch(AuthActions.logout());
   }
@@ -584,6 +647,7 @@ export class ClubMembersComponent implements OnInit {
     this.selectedMember.set(null);
     this.editingId.set(null);
     this.resetMemberForm();
+    this.resetPhoto(null);
     this.dialogOpen.set(true);
     this.focusName();
   }
@@ -600,8 +664,47 @@ export class ClubMembersComponent implements OnInit {
       category: member.player.category ?? 'active',
       type: member.type,
     });
+    this.resetPhoto(member.player.photo_url);
     this.dialogOpen.set(true);
     this.focusName();
+  }
+
+  /** Picks (or replaces) the member's passport photo; keeps the old one on file. */
+  protected selectPhoto(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    this.photoError.set(imageUploadError(file, 'passport photo'));
+    this.revokePreview();
+
+    const accepted = this.photoError() === '';
+    this.photoFile.set(accepted ? file : null);
+    this.photoObjectUrl = accepted && file ? URL.createObjectURL(file) : null;
+    this.photoPreviewUrl.set(this.photoObjectUrl ?? this.savedPhotoUrl);
+
+    // Let the same file be picked again after a failed attempt.
+    if (!accepted) {
+      input.value = '';
+    }
+  }
+
+  /** Drops a newly picked photo, falling back to the one already on record. */
+  protected clearPhoto(): void {
+    this.resetPhoto(this.savedPhotoUrl);
+  }
+
+  private resetPhoto(existing: string | null): void {
+    this.revokePreview();
+    this.savedPhotoUrl = existing;
+    this.photoFile.set(null);
+    this.photoError.set('');
+    this.photoPreviewUrl.set(existing);
+  }
+
+  private revokePreview(): void {
+    if (this.photoObjectUrl) {
+      URL.revokeObjectURL(this.photoObjectUrl);
+      this.photoObjectUrl = null;
+    }
   }
 
   protected openMember(member: ClubMemberResource): void {
@@ -616,6 +719,7 @@ export class ClubMembersComponent implements OnInit {
     this.dialogOpen.set(false);
     this.editingId.set(null);
     this.resetMemberForm();
+    this.resetPhoto(null);
   }
 
   private resetMemberForm(): void {
@@ -654,6 +758,7 @@ export class ClubMembersComponent implements OnInit {
       date_of_birth: date_of_birth || null,
       category,
       type,
+      photo: this.photoFile(),
     };
     const editingId = this.editingId();
 

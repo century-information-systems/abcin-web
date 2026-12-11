@@ -5,8 +5,9 @@ import {GalleryCollection, GalleryPhotoResource} from '../../api/models/gallery.
 type GalleryFilter = 'all' | GalleryCollection;
 
 /**
- * Public photo gallery. Revives the slot the header used to give to
- * Registration: same nav weight, but it leads to a real page.
+ * Public photo gallery. Content-managed since the gallery API landed:
+ * everything here is read from GET /gallery (published photos only) and
+ * laid out in a bento grid — mixed tile sizes instead of a uniform wall.
  */
 @Component({
   standalone: true,
@@ -18,7 +19,7 @@ type GalleryFilter = 'all' | GalleryCollection;
         <p class="eyebrow">ABCIN Gallery</p>
         <h1>Gallery</h1>
         <p class="gallery__lede">
-          Championship finals, zonal events and community sessions — the 2025 season in pictures.
+          Championship finals, zonal events and community sessions — the season in pictures.
         </p>
       </header>
 
@@ -32,22 +33,37 @@ type GalleryFilter = 'all' | GalleryCollection;
         }
       </div>
 
-      @if (visible().length) {
-        <div class="gallery__grid">
+      @if (!loading() && visible().length) {
+        <p class="gallery__count">{{ visible().length }} photo{{ visible().length === 1 ? '' : 's' }}</p>
+      }
+
+      @if (loading()) {
+        <div class="gallery__bento" aria-hidden="true">
+          @for (tile of [0, 1, 2, 3, 4, 5]; track tile) {
+            <div class="shot shot--skeleton" [class.shot--hero]="isHero(tile)" [class.shot--wide]="isWide(tile)"></div>
+          }
+        </div>
+      } @else if (loadError()) {
+        <p class="gallery__empty">
+          The gallery could not load. Check your connection and
+          <button type="button" class="gallery__retry" (click)="reload()">try again</button>.
+        </p>
+      } @else if (visible().length) {
+        <div class="gallery__bento">
           @for (photo of visible(); track photo.id; let index = $index) {
-            <figure class="shot">
+            <figure class="shot" [class.shot--hero]="isHero(index)" [class.shot--wide]="isWide(index)">
               <button
                 type="button"
                 class="shot__button"
-                [attr.aria-label]="'Open photo: ' + photo.alt"
+                [attr.aria-label]="'Open photo: ' + (photo.alt || photo.caption)"
                 (click)="open(index)"
               >
                 <img [src]="photo.imageUrl" [alt]="photo.alt" loading="lazy" />
                 <span class="shot__zoom" aria-hidden="true">View</span>
               </button>
               <figcaption>
-                <strong>{{ photo.caption }}</strong>
-                <span>{{ photo.event }} · {{ photo.year }}</span>
+                <strong>{{ photo.caption || photo.alt }}</strong>
+                <span>{{ photo.event }}{{ photo.event && photo.year ? ' · ' : '' }}{{ photo.year ?? '' }}</span>
               </figcaption>
             </figure>
           }
@@ -58,7 +74,7 @@ type GalleryFilter = 'all' | GalleryCollection;
     </section>
 
     @if (active(); as photo) {
-      <div class="lightbox" role="dialog" aria-modal="true" [attr.aria-label]="photo.caption">
+      <div class="lightbox" role="dialog" aria-modal="true" [attr.aria-label]="photo.caption || photo.alt">
         <button type="button" class="lightbox__scrim" aria-label="Close photo" (click)="close()"></button>
 
         <div class="lightbox__panel">
@@ -72,8 +88,8 @@ type GalleryFilter = 'all' | GalleryCollection;
 
           <div class="lightbox__meta">
             <div class="lightbox__caption">
-              <strong>{{ photo.caption }}</strong>
-              <span>{{ photo.event }} · {{ photo.year }}</span>
+              <strong>{{ photo.caption || photo.alt }}</strong>
+              <span>{{ photo.event }}{{ photo.event && photo.year ? ' · ' : '' }}{{ photo.year ?? '' }}</span>
             </div>
 
             <div class="lightbox__nav">
@@ -109,6 +125,8 @@ export class GalleryPageComponent implements OnInit {
 
   protected readonly photos = signal<GalleryPhotoResource[]>([]);
   protected readonly filter = signal<GalleryFilter>('all');
+  protected readonly loading = signal(true);
+  protected readonly loadError = signal(false);
   // Index into the *filtered* list, so prev/next never leaves what's on screen.
   private readonly openIndex = signal<number | null>(null);
 
@@ -128,7 +146,33 @@ export class GalleryPageComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.galleryEndpoint.list().subscribe((response) => this.photos.set(response.data));
+    this.reload();
+  }
+
+  protected reload(): void {
+    this.loading.set(true);
+    this.loadError.set(false);
+
+    this.galleryEndpoint.list().subscribe({
+      next: (response) => {
+        this.photos.set(response.data);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.loading.set(false);
+        this.loadError.set(true);
+      },
+    });
+  }
+
+  /** Every seventh tile is a 2x2 hero in the bento grid. */
+  protected isHero(index: number): boolean {
+    return index % 7 === 0;
+  }
+
+  /** Two wide 2x1 tiles per seven break the row rhythm. */
+  protected isWide(index: number): boolean {
+    return index % 7 === 3 || index % 7 === 5;
   }
 
   protected setFilter(value: GalleryFilter): void {

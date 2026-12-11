@@ -54,7 +54,10 @@ export class PlayerEndpoint {
    */
   update(id: number, dto: UpdatePlayerDto): Observable<PlayerResource> {
     if (!dto.photo) {
-      const {photo, ...rest} = dto;
+      // Drop the empty photo key rather than sending `null` over JSON, which
+      // the backend's file rule rejects.
+      const rest: UpdatePlayerDto = {...dto};
+      delete rest.photo;
 
       return this.http
         .patch<ApiEnvelope<PlayerResource>>(`${this.baseUrl}/${id}`, rest)

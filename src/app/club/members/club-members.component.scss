@@ -1,3 +1,5 @@
+@use '../../shared/avatar-upload';
+
 /* ---------- Top bar ---------- */
 /* Same shell as the club dashboard (club-dashboard.component.scss): the two
    pages are siblings, so the bar, the marks and the account cluster match. */
@@ -359,6 +361,19 @@
   margin-right: 0;
   font-size: 0.86rem;
 }
+
+/* A captured passport replaces the initials inside the same circle. */
+.avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+/* ---------- Passport control in the Add/Edit dialog ---------- */
+/* Same round picker the player's own dashboard uses, so a photo is captured
+   the same way whether the player or the club puts it on file. The control's
+   own styles live in shared/avatar-upload.scss, shared with the dashboard. */
 
 .who {
   display: inline-flex;
