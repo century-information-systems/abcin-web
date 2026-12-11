@@ -24,11 +24,12 @@ const blank = (): TournamentDraft => ({
       </header>
 
       <nav class="steps" aria-label="Tournament workflow">
-        <span [class.current]="step() === 'details'">Details</span>
-        <span [class.current]="step() === 'events'">Events and fees</span>
-        <span [class.current]="step() === 'preview'">Preview and publish</span>
-        <span [class.current]="step() === 'entries'">Entries</span>
-        <span>Draw</span><span>Results</span>
+        <button type="button" [class.current]="step() === 'details'" [attr.aria-current]="step() === 'details' ? 'step' : null" (click)="step.set('details')">Details</button>
+        <button type="button" [class.current]="step() === 'events'" [attr.aria-current]="step() === 'events' ? 'step' : null" (click)="step.set('events')">Events and fees</button>
+        <button type="button" [class.current]="step() === 'preview'" [attr.aria-current]="step() === 'preview' ? 'step' : null" (click)="step.set('preview')">Preview and publish</button>
+        <button type="button" [class.current]="step() === 'entries'" [attr.aria-current]="step() === 'entries' ? 'step' : null" [disabled]="!selectedTournament()" (click)="step.set('entries')">Entries</button>
+        <button type="button" [class.current]="step() === 'draw'" [attr.aria-current]="step() === 'draw' ? 'step' : null" [disabled]="!selectedTournament()" (click)="step.set('draw')">Draw</button>
+        <a routerLink="/admin/tournament-results">Results</a>
       </nav>
 
       @if (step() === 'list') {
@@ -70,12 +71,13 @@ const blank = (): TournamentDraft => ({
       }
 
       @if (step() === 'events') {
-        <div class="panel"><h2>Events and fees</h2><p class="hint">Select events and configure a draw for each.</p>
-          <label class="fee">Entry fee model<select [(ngModel)]="draft.fee_model"><option value="free">Free</option><option value="per_tournament">Once per player, per tournament</option><option value="per_event">Per player, per event</option></select></label>
-          @if (draft.fee_model === 'per_tournament') { <label class="fee">Tournament fee per player (₦)<input type="number" min="1" [ngModel]="draft.tournament_fee_kobo / 100" (ngModelChange)="draft.tournament_fee_kobo = roundKobo($event)" /></label> }
+        <div class="panel"><div class="events-heading"><div><h2>Events and fees</h2><p class="hint">Select the competitions players can enter, then set the format and capacity for each.</p></div><span class="event-count">{{ draft.events.length }} selected</span></div>
+          <div class="fee-panel"><label class="fee">How players pay<select [(ngModel)]="draft.fee_model"><option value="free">Free</option><option value="per_tournament">Once per player, per tournament</option><option value="per_event">Per player, per event</option></select></label>
+          @if (draft.fee_model === 'per_tournament') { <label class="fee">Tournament fee per player (₦)<input type="number" min="1" [ngModel]="draft.tournament_fee_kobo / 100" (ngModelChange)="draft.tournament_fee_kobo = roundKobo($event)" /></label> }</div>
+          <h3 class="event-list-title">Choose events</h3>
           <div class="event-list">
             @for (item of catalogEntries(); track item[0]) {
-              <div class="event-row"><label class="event-name"><input type="checkbox" [checked]="selected(item[0])" (change)="toggle(item[0])" />{{ item[1].name }}</label>
+              <div class="event-row" [class.event-row--selected]="selected(item[0])"><label class="event-name"><input type="checkbox" [checked]="selected(item[0])" (change)="toggle(item[0])" /><span>{{ item[1].name }}</span></label>
                 @if (config(item[0]); as event) {
                   <label>Format<select [(ngModel)]="event.format"><option value="single_elim">Single elimination</option><option value="double_elim">Double elimination</option><option value="round_robin">Round robin</option></select></label>
                   <label>Places<input type="number" min="2" [(ngModel)]="event.capacity" placeholder="Unlimited" /></label>
@@ -95,12 +97,29 @@ const blank = (): TournamentDraft => ({
             <div><dt>When</dt><dd>{{ draft.start_date }} to {{ draft.end_date }}</dd></div>
             <div><dt>Registration closes</dt><dd>{{ draft.registration_closes_at }}</dd></div>
             <div><dt>Price</dt><dd>{{ draft.fee_model === 'free' ? 'Free' : draft.fee_model === 'per_tournament' ? 'Per tournament' : 'Per event' }}</dd></div></dl>
-          <h3>Events</h3><ul>@for (event of draft.events; track event.code) { <li>{{ catalog()[event.code].name }} · {{ event.format }}</li> }</ul>
-          <p class="sample">Example player total: {{ examplePrice() }}{{ draft.fee_model === 'per_event' ? ' for the first two selected events' : '' }}.</p>
-          @if (selectedTournament(); as tournament) { <button type="button" (click)="step.set('entries')">Review entries</button>
-            @if (tournament.status === 'published' && !tournament.registration_closed_at) { <button type="button" (click)="closeRegistration(tournament)">Close registration</button> }
-            @if (tournament.status === 'published' && tournament.registration_closed_at) { <button type="button" (click)="complete(tournament)">Mark complete</button> }
-            <h3>Draws</h3>@for (event of tournament.events; track event.id) { <p><a [routerLink]="['/admin/tournaments', tournament.id, 'draw', event.id]">{{ event.name }} draw</a></p> } }
+          <div class="preview-workspace">
+            <section class="preview-block">
+              <div class="preview-block__head"><h3>Events</h3><span>{{ draft.events.length }} selected</span></div>
+              <ul class="preview-events">@for (event of draft.events; track event.code) {
+                <li><span>{{ catalog()[event.code].name }}</span><small>{{ formatLabel(event.format) }}</small></li>
+              }</ul>
+              <p class="sample">Example player total <strong>{{ examplePrice() }}</strong>{{ draft.fee_model === 'per_event' ? ' for the first two selected events' : '' }}</p>
+            </section>
+            @if (selectedTournament(); as tournament) {
+              <section class="preview-block">
+                <div class="preview-block__head"><h3>Manage tournament</h3></div>
+                <div class="preview-actions">
+                  <button type="button" (click)="step.set('entries')">Review entries</button>
+                  @if (tournament.status === 'published' && !tournament.registration_closed_at) { <button type="button" (click)="closeRegistration(tournament)">Close registration</button> }
+                  @if (tournament.status === 'published' && tournament.registration_closed_at) { <button type="button" (click)="complete(tournament)">Mark complete</button> }
+                </div>
+                <h3 class="draws-title">Draws</h3>
+                <div class="preview-draws">@for (event of tournament.events; track event.id) {
+                  <a [routerLink]="['/admin/tournaments', tournament.id, 'draw', event.id]"><span>{{ event.name }}</span><span class="draw-link-action">Open draw <span aria-hidden="true">›</span></span></a>
+                }</div>
+              </section>
+            }
+          </div>
           <footer><button type="button" (click)="step.set('events')">Back</button><button type="button" class="primary" [disabled]="busy()" (click)="save()">Save draft</button>
             @if (selectedTournament()?.status === 'draft') { <button type="button" [disabled]="busy()" (click)="publish()">Publish tournament</button> }</footer>
         </div>
@@ -119,6 +138,14 @@ const blank = (): TournamentDraft => ({
           } @empty { <p class="empty">No entries yet. Players will appear here after registering.</p> }
         </div>
       }
+      @if (step() === 'draw') {
+        <div class="panel"><div class="heading"><div><h2>Draws</h2><p>Choose an event to view or manage its draw.</p></div>
+          <button type="button" (click)="step.set('preview')">Tournament details</button></div>
+          <div class="preview-draws">@for (event of selectedTournament()?.events; track event.id) {
+            <a [routerLink]="['/admin/tournaments', selectedTournament()?.id, 'draw', event.id]"><span>{{ event.name }}</span><span class="draw-link-action">Open draw <span aria-hidden="true">›</span></span></a>
+          } @empty { <p class="empty">No events are available for this tournament.</p> }</div>
+        </div>
+      }
       @if (rejecting(); as entry) { <div class="review-dialog" role="dialog" aria-modal="true" aria-label="Reject entry"><div class="review-dialog__panel">
         <h2>Reject entry</h2><p>Explain why {{ entry.player?.name }} cannot enter {{ entry.event?.name }}. The player will see this reason.</p>
         <label>Reason<textarea [(ngModel)]="rejectionReason" rows="4"></textarea></label>
@@ -135,7 +162,7 @@ export class AdminTournamentsComponent implements OnInit {
   protected readonly catalog = signal<Record<string, EventDefinition>>({});
   protected readonly entries = signal<EventEntryV2[]>([]);
   protected readonly selectedTournament = signal<TournamentV2 | null>(null);
-  protected readonly step = signal<'list' | 'details' | 'events' | 'preview' | 'entries'>('list');
+  protected readonly step = signal<'list' | 'details' | 'events' | 'preview' | 'entries' | 'draw'>('list');
   protected readonly busy = signal(false);
   protected readonly rejecting = signal<EventEntryV2 | null>(null);
   protected rejectionReason = '';
@@ -146,6 +173,7 @@ export class AdminTournamentsComponent implements OnInit {
   ngOnInit(): void { this.load(); this.api.catalog().subscribe(data => this.catalog.set(data)); }
   protected catalogEntries(): [string, EventDefinition][] { return Object.entries(this.catalog()); }
   protected roundKobo(naira: number): number { return Math.round(Number(naira || 0) * 100); }
+  protected formatLabel(format: EventFormat): string { return {single_elim: 'Single elimination', double_elim: 'Double elimination', round_robin: 'Round robin'}[format]; }
   protected examplePrice(): string { const amount = this.draft.fee_model === 'free' ? 0 : this.draft.fee_model === 'per_tournament' ? this.draft.tournament_fee_kobo : this.draft.events.slice(0, 2).reduce((sum, event) => sum + event.fee_kobo, 0); return amount === 0 ? 'Free' : `₦${(amount / 100).toLocaleString()}`; }
   protected selected(code: string): boolean { return this.draft.events.some(e => e.code === code); }
   protected config(code: string): TournamentDraft['events'][number] | undefined { return this.draft.events.find(e => e.code === code); }

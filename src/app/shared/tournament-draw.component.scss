@@ -1,0 +1,40 @@
+:host { display: block; min-height: 100%; font-family: var(--abcin-font-family); }
+:host .draw { max-width: none; margin: 0; padding: 36px 5vw 96px; color: #111827; }
+:host .draw > a { display: inline-block; color: #137d40; font-size: .8rem; text-decoration: none; }
+:host .draw header { align-items: flex-end; padding: 20px 0 25px; border-bottom: 1px solid #dfe7e1; }
+:host .draw header span { color: #667085; font-size: .78rem; }
+:host .draw h1 { font-size: clamp(1.55rem, 2.4vw, 1.95rem); letter-spacing: -.025em; line-height: 1.2; margin: 5px 0 0; }
+:host .draw h2 { font-size: 1.12rem; letter-spacing: -.01em; margin: 24px 0 15px; }
+:host .draw h3 { color: #475467; font-size: .82rem; margin: 0 0 12px; }
+:host .draw .sections > section { padding: 4px 0 16px; }
+:host .draw .rounds { gap: 15px; padding: 0 0 18px; }
+:host .draw .round { min-width: 245px; max-width: 285px; padding: 14px; border: 1px solid #e3e8e5; border-radius: 10px; background: #f8fbf9; }
+:host .draw .match { padding: 13px; margin: 9px 0; border-color: #dce5de; border-left: 3px solid #93bda1; border-radius: 8px; box-shadow: 0 1px 2px rgb(16 24 40 / 3%); }
+:host .draw .match.complete { border-left-color: #16804a; }
+:host .draw .match small { color: #667085; font-size: .7rem; font-weight: 700; }
+:host .draw .match div { padding: 10px 0; color: #344054; font-size: .83rem; }
+:host .draw .match .winner { color: #12633c; }
+:host .draw .match p { color: #182b20; font-size: .8rem; }
+:host .draw button { min-height: 38px; padding: 9px 13px; border-radius: 8px; font: inherit; font-size: .78rem; font-weight: 700; }
+:host .draw .draft { border: 1px solid #e8d49f; border-radius: 8px; background: #fff8e8; color: #7b581c; font-size: .82rem; }
+:host .draw .standings { overflow-x: auto; padding: 20px 24px; border: 1px solid #e3e8e5; border-radius: 12px; background: #fff; }
+:host .draw .standings table { font-size: .82rem; }
+:host .draw .standings th { color: #667085; font-size: .74rem; }
+:host .draw .standings td, :host .draw .standings th { padding: 11px 13px; border-color: #e3e8e5; }
+:host .dialog__panel { border-radius: 12px; box-shadow: 0 18px 60px rgb(0 0 0 / 20%); }
+:host .dialog__panel h2 { margin: 0 0 10px; }
+:host .dialog__panel p, :host .dialog__panel li { color: #475467; font-size: .84rem; line-height: 1.5; }
+:host .dialog label { color: #344054; font-size: .8rem; }
+:host .dialog input, :host .dialog select, :host .dialog textarea { border-color: #cbd5d0; border-radius: 8px; }
+@media (max-width: 700px) { :host .draw { padding: 24px 18px 72px; } :host .draw header { align-items: flex-start; } }
+:host .draw .draw-subtitle { max-width: 58ch; margin: 9px 0 0; color: #667085; font-size: .86rem; line-height: 1.5; }
+:host .draw .actions { align-items: center; }
+:host .draw .actions button { min-height: 42px; padding: 10px 15px; font-size: .82rem; }
+:host .draw .actions .action-primary { border-color: #137d40; background: #137d40; color: #fff; }
+:host .draw .actions .action-primary:hover { background: #0f6735; }
+:host .draw .match button { width: 100%; border-color: #b4d5bf; background: #f1f9f3; color: #12633c; }
+:host .draw .match button:hover { border-color: #137d40; background: #e5f5eb; }
+:host .draw .round h3 { padding-bottom: 11px; border-bottom: 1px solid #dce8df; color: #1c4930; font-size: .85rem; font-weight: 800; }
+:host .draw .draw-empty { margin-top: 24px; padding: 40px 28px; border: 1px dashed #a8cbb2; border-radius: 12px; background: #fff; text-align: center; }
+:host .draw .draw-empty h2 { margin: 0 0 8px; font-size: 1.12rem; }
+:host .draw .draw-empty p { margin: 0; color: #667085; font-size: .84rem; }

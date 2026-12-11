@@ -14,6 +14,7 @@ export interface FeaturedTournamentCard {
   cta: string;
   ctaTone?: 'brand' | 'muted';
   link: string;
+  imageUrl?: string | null;
 }
 
 /**
@@ -31,10 +32,11 @@ export interface FeaturedTournamentCard {
         @for (card of cards(); track card.id) {
           <article class="tournament-card">
             <div class="tournament-card__poster" [attr.data-poster]="card.poster">
+              @if (card.imageUrl) { <img class="tournament-card__banner" [src]="card.imageUrl" alt="" /> }
               @if (card.badge) {
                 <span class="tournament-card__badge">{{ card.badge }}</span>
               }
-              @switch (card.poster) {
+              @if (!card.imageUrl) { @switch (card.poster) {
                 @case ('crest') {
                   <img class="tournament-card__crest" src="images/abcin-logo.png" alt="" />
                 }
@@ -44,7 +46,7 @@ export interface FeaturedTournamentCard {
                 @default {
                   <span class="tournament-card__roundel" aria-hidden="true">BFN</span>
                 }
-              }
+              } }
             </div>
 
             <div class="tournament-card__body">

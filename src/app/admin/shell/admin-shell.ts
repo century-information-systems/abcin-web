@@ -7,7 +7,7 @@ import {NotificationsBellComponent} from '../../shared/notifications-bell/notifi
 
 interface NavItem {
   label: string;
-  icon: 'clubs' | 'players' | 'approvals' | 'payments' | 'tournaments' | 'transfers' | 'coordinators' | 'reports' | 'audit' | 'settings';
+  icon: 'dashboard' | 'clubs' | 'players' | 'approvals' | 'payments' | 'tournaments' | 'transfers' | 'coordinators' | 'reports' | 'audit' | 'settings';
   route?: string;
   comingSoon?: boolean;
 }
@@ -37,6 +37,7 @@ export class AdminShell {
   protected readonly user = this.store.selectSignal(selectUser);
 
   protected readonly navItems: NavItem[] = [
+    {label: 'Dashboard', icon: 'dashboard', route: '/admin/dashboard'},
     {label: 'Clubs', icon: 'clubs', route: '/admin/clubs'},
     {label: 'Players', icon: 'players', route: '/admin/players'},
     {label: 'Approvals', icon: 'approvals', route: '/admin/approvals'},

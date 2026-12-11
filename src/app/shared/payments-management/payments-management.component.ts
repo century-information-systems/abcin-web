@@ -1,5 +1,6 @@
 import {Component, OnInit, computed, inject, signal} from '@angular/core';
 import {Store} from '@ngrx/store';
+import {ActivatedRoute} from '@angular/router';
 import {PaymentEndpoint} from '../../api/endpoints/payment.endpoint';
 import {PaginationMeta} from '../../api/models/api-envelope.model';
 import {ListPaymentsParams, PaymentResource, PaymentStatus, PaymentSummary, PaymentType} from '../../api/models/payment.model';
@@ -153,6 +154,7 @@ const EMPTY_SUMMARY: PaymentSummary = {total_revenue: 0, pending_payments: 0, th
 export class PaymentsManagementComponent implements OnInit {
   private readonly paymentEndpoint = inject(PaymentEndpoint);
   private readonly store = inject(Store);
+  private readonly route = inject(ActivatedRoute);
 
   private readonly user = this.store.selectSignal(selectUser);
   protected readonly isClub = computed(() => this.user()?.role === 'club');
@@ -171,6 +173,8 @@ export class PaymentsManagementComponent implements OnInit {
   private page = 1;
 
   ngOnInit(): void {
+    const status = this.route.snapshot.queryParamMap.get('status');
+    if (status === 'pending' || status === 'completed' || status === 'failed') this.status.set(status);
     this.loadSummary();
     this.load();
   }

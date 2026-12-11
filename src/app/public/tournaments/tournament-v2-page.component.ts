@@ -16,14 +16,17 @@ import {NotificationActions} from '../../store/notification/notification.actions
         <header class="hero"><span>ABCIN tournament</span><h1>{{ item.name }}</h1><p>{{ item.description }}</p>
           <div class="facts"><strong>{{ item.start_date }}–{{ item.end_date }}</strong><strong>{{ item.venue }}, {{ item.state }}</strong></div></header>
         @if (item.banner_url) { <img class="banner" [src]="item.banner_url" alt="Tournament banner" /> }
-        @if (item.rules_url) { <p><a [href]="item.rules_url" target="_blank" rel="noopener">Read tournament rules (PDF)</a></p> }
-        <div class="layout"><section><h2>Events</h2><p>Choose an event to enter. Doubles requires your partner to accept the invitation.</p>
+        @if (item.rules_url) { <p class="rules-link"><a [href]="item.rules_url" target="_blank" rel="noopener">Read tournament rules (PDF) <span aria-hidden="true">↗</span></a></p> }
+        @if (item.fee_model === 'per_tournament') { <div class="tournament-fee"><div><span class="fee-label">One payment for the tournament</span><strong>₦{{ (item.tournament_fee_kobo / 100).toLocaleString() }}</strong><p>Pay once per player, regardless of how many events you enter.</p></div></div> }
+        <div class="layout"><section><div class="events-heading"><h2>Choose your events</h2><p>Select an event to register. For doubles, your partner must accept the invitation.</p></div>
           @for (event of item.events; track event.id) {
-            <article class="event"><div><h3>{{ event.name }}</h3><p>{{ format(event.format) }} · {{ event.capacity === null ? 'Open entry' : event.capacity + ' places' }}</p>
-              <small>{{ price(item, event) }}</small> <span class="availability">{{ event.places_left === null ? 'Open entry' : event.places_left === 0 ? 'Waitlist open' : event.places_left + ' places left' }}</span> <a [routerLink]="['/tournaments', item.slug, 'draw', event.id]">View draw</a></div>
+            <article class="event"><div class="event-main"><h3>{{ event.name }}</h3><p>{{ format(event.format) }}</p>
+              <div class="event-meta">@if (item.fee_model === 'per_event') { <span class="event-price">{{ price(item, event) }}</span> } @else if (item.fee_model === 'free') { <span class="event-price">Free entry</span> }
+                <span class="availability">{{ event.places_left === null ? 'Open entry' : event.places_left === 0 ? 'Waitlist open' : event.places_left + ' places left' }}</span></div></div>
+              <div class="event-actions"><a class="draw-link" [routerLink]="['/tournaments', item.slug, 'draw', event.id]">View draw</a>
               @if (player() && registrationOpen(item)) {
                 <button type="button" (click)="choose(event)">Enter event</button>
-              }
+              } @else if (!player() && registrationOpen(item)) { <a class="enter-link" routerLink="/auth/login">Sign in to enter</a> }</div>
             </article>
           }
           @if (!player()) { <p class="signin">Sign in with a player account to register. <a routerLink="/auth/login">Sign in</a></p> }
@@ -46,7 +49,7 @@ import {NotificationActions} from '../../store/notification/notification.actions
         @if (chosen(); as event) {
           <div class="dialog" role="dialog" aria-modal="true" [attr.aria-label]="'Enter ' + event.name"><div class="dialog__panel">
             <button type="button" class="close" (click)="chosen.set(null)" aria-label="Close">×</button><h2>{{ event.name }}</h2>
-            <p>{{ price(item, event) }}. {{ event.capacity === null ? 'No entry limit.' : 'If places fill, you will join the waitlist without paying.' }}</p>
+            <p>{{ item.fee_model === 'per_tournament' ? 'The tournament fee is paid once per player.' : price(item, event) + '.' }} {{ event.capacity === null ? 'No entry limit.' : 'If places fill, you will join the waitlist without paying.' }}</p>
             @if (event.side_size === 2) { <label>Find your partner<input [(ngModel)]="partnerSearch" (ngModelChange)="searchPartner()" placeholder="Search player name" /></label>
               @for (candidate of partners(); track candidate.id) { <button type="button" class="candidate" [class.picked]="partnerId() === candidate.id" (click)="partnerId.set(candidate.id)">{{ candidate.name }} {{ candidate.player_code }}</button> }
             }

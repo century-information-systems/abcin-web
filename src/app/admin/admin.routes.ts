@@ -12,7 +12,12 @@ export const ADMIN_ROUTES: Routes = [
     canActivate: [superAdminRouteGuard],
     loadComponent: () => import('./shell/admin-shell').then((m) => m.AdminShell),
     children: [
-      {path: '', pathMatch: 'full', redirectTo: 'clubs'},
+      {path: '', pathMatch: 'full', redirectTo: 'dashboard'},
+      {
+        path: 'dashboard',
+        loadComponent: () => import('./dashboard/admin-dashboard.component').then(m => m.AdminDashboardComponent),
+        data: {title: 'Dashboard'},
+      },
       {
         path: 'clubs',
         loadComponent: () =>

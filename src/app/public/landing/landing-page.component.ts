@@ -5,7 +5,8 @@ import {RankingResource} from '../../api/models/ranking.model';
 import {TournamentResource} from '../../api/models/tournament.model';
 import {NewsEndpoint} from '../../api/endpoints/news.endpoint';
 import {RankingEndpoint} from '../../api/endpoints/ranking.endpoint';
-import {TournamentEndpoint} from '../../api/endpoints/tournament.endpoint';
+import {TournamentV2Endpoint} from '../../api/endpoints/tournament-v2.endpoint';
+import {TournamentV2} from '../../api/models/tournament-v2.model';
 import {NAV_IMPORTS} from '../../shared/shared-imports';
 import {
   FeaturedTournamentCard,
@@ -43,7 +44,7 @@ import {TournamentsGridComponent} from './tournaments-grid.component';
             </div>
             <div class="carousel-controls">
               <button type="button" aria-label="Previous tournament" (click)="showPreviousTournament()">←</button>
-              <span>{{ activeTournamentIndex + 1 }} / {{ tournaments.length }}</span>
+              <span>{{ activeTournamentIndex() + 1 }} / {{ tournaments().length }}</span>
               <button type="button" aria-label="Next tournament" (click)="showNextTournament()">→</button>
             </div>
           </div>
@@ -60,13 +61,13 @@ import {TournamentsGridComponent} from './tournaments-grid.component';
       </div>
     </section>
 
-    <app-featured-tournaments [cards]="featuredTournaments" />
+    <app-featured-tournaments [cards]="featuredTournaments()" />
 
     <app-latest-stories id="news" [stories]="stories()" />
 
     <app-world-rankings id="rankings" [cards]="rankingCards()" />
 
-    <app-tournaments-grid id="tournaments" [tournaments]="tournaments" />
+    <app-tournaments-grid id="tournaments" [tournaments]="tournaments()" />
 
     <section class="affiliations" aria-labelledby="affiliations-title">
       <h2 id="affiliations-title">Our Affiliations</h2>
@@ -93,7 +94,7 @@ import {TournamentsGridComponent} from './tournaments-grid.component';
 export class LandingPageComponent implements OnInit, OnDestroy {
   private readonly newsEndpoint = inject(NewsEndpoint);
   private readonly rankingEndpoint = inject(RankingEndpoint);
-  private readonly tournamentEndpoint = inject(TournamentEndpoint);
+  private readonly tournamentEndpoint = inject(TournamentV2Endpoint);
 
   // `stories` is a signal, not a plain field: this app runs zoneless, so a
   // plain field mutated from an async HTTP subscribe never triggers a
@@ -104,8 +105,9 @@ export class LandingPageComponent implements OnInit, OnDestroy {
   // Top of each category, combined — world-rankings.component.ts filters
   // client-side by card.player.category, same shape GET /rankings returns.
   protected readonly rankingCards = signal<RankingResource[]>([]);
-  protected tournaments: TournamentResource[] = [];
-  protected activeTournamentIndex = 0;
+  protected readonly tournaments = signal<TournamentResource[]>([]);
+  protected readonly activeTournamentIndex = signal(0);
+  private readonly liveTournaments = signal<TournamentV2[]>([]);
 
   // Decorative slideshow of ABCIN event photography. The panel is aria-hidden,
   // so the slides carry no alt text — they fade in and out for atmosphere only.
@@ -120,15 +122,25 @@ export class LandingPageComponent implements OnInit, OnDestroy {
   private slideTimer?: ReturnType<typeof setInterval>;
 
   protected get featuredTournament(): TournamentResource | undefined {
-    return this.tournaments[this.activeTournamentIndex] ?? this.tournaments[0];
+    return this.tournaments()[this.activeTournamentIndex()] ?? this.tournaments()[0];
   }
 
   ngOnInit(): void {
     this.newsEndpoint.list().subscribe((response) => this.stories.set(response.data));
-    this.tournamentEndpoint.list().subscribe((response) => {
-      this.tournaments = response.data;
-      this.activeTournamentIndex = 0;
-    });
+    this.tournamentEndpoint.publicList().subscribe({next: events => {
+      const published = events.filter(event => event.status === 'published');
+      this.liveTournaments.set(published);
+      this.tournaments.set(published.map(event => ({
+        id: event.id, slug: event.slug, name: event.name, prize_pool: event.prize_pool_kobo,
+        location: [event.venue, event.state].filter(Boolean).join(', '), start_date: event.start_date,
+        end_date: event.end_date, registration_deadline: event.registration_closes_at.slice(0, 10),
+        status: 'published', format: event.events[0]?.format ?? 'single_elim',
+        categories: event.events.map(item => item.name),
+      })));
+      this.activeTournamentIndex.set(0);
+    }, error: () => {
+      this.liveTournaments.set([]); this.tournaments.set([]);
+    }});
     forkJoin({
       active: this.rankingEndpoint.list({category: 'active', per_page: 4}),
       veteran: this.rankingEndpoint.list({category: 'veteran', per_page: 4}),
@@ -156,54 +168,23 @@ export class LandingPageComponent implements OnInit, OnDestroy {
   }
 
   protected showPreviousTournament(): void {
-    if (this.tournaments.length > 0) {
-      this.activeTournamentIndex =
-        (this.activeTournamentIndex - 1 + this.tournaments.length) % this.tournaments.length;
+    if (this.tournaments().length > 0) {
+      this.activeTournamentIndex.update(index => (index - 1 + this.tournaments().length) % this.tournaments().length);
     }
   }
 
   protected showNextTournament(): void {
-    if (this.tournaments.length > 0) {
-      this.activeTournamentIndex = (this.activeTournamentIndex + 1) % this.tournaments.length;
+    if (this.tournaments().length > 0) {
+      this.activeTournamentIndex.update(index => (index + 1) % this.tournaments().length);
     }
   }
 
-  // The three-card strip under the hero. These stand in until the tournaments
-  // endpoint carries event series, poster art and result links (M10).
-  protected readonly featuredTournaments: FeaturedTournamentCard[] = [
-    {
-      id: 'featured-african-youth',
-      poster: 'federation',
-      title: 'Repositioning Badminton For Sustainable Growth',
-      titleTone: 'brand',
-      series: 'ALL AFRICAN YOUTH GAME 2025',
-      location: 'Luanda, Angola',
-      dates: 'Thursday 11 - Monday 15 December 2025',
-      cta: 'View results',
-      link: '/tournaments',
-    },
-    {
-      id: 'featured-masters',
-      poster: 'crest',
-      badge: 'Live',
-      title: 'ABCIN Masters 2025',
-      location: 'National Stadium MKO Abiola, Abuja',
-      dates: 'Tuesday 7 - Sunday 12 January 2025',
-      cta: 'Live scores',
-      link: '/match-centre',
-    },
-    {
-      id: 'featured-kumamoto',
-      poster: 'bwf',
-      title: 'Kumamoto Masters',
-      series: 'Japan 2025',
-      location: 'Kumamoto, Japan',
-      dates: 'Tuesday 14 - Sunday 19 January 2025',
-      cta: 'View draws',
-      ctaTone: 'muted',
-      link: '/tournaments',
-    },
-  ];
+  protected readonly featuredTournaments = () : FeaturedTournamentCard[] => this.liveTournaments().slice(0, 3).map(event => ({
+    id: String(event.id), poster: 'crest', imageUrl: event.banner_url, title: event.name,
+    location: [event.venue, event.state].filter(Boolean).join(', '),
+    dates: `${event.start_date} to ${event.end_date}`, cta: 'View tournament',
+    link: `/tournaments/${event.slug}`,
+  }));
 
   // CR-14 — static for now; swap `short` for real logos once the client
   // supplies them (text wordmarks in the meantime, same as the featured
