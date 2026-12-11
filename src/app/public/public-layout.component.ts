@@ -304,7 +304,7 @@ export class PublicLayoutComponent {
         {label: 'Player registration', path: '/auth/register'},
         {label: 'Club registration', path: '/auth/register'},
         {label: 'Calendar', path: '/calendar'},
-        {label: 'Match centre', path: '/match-centre'},
+        {label: 'Tournaments', path: '/tournaments'},
       ],
     },
   ];
@@ -318,7 +318,7 @@ export class PublicLayoutComponent {
     {label: 'Players', path: '/players'},
     {label: 'Ranking', path: '/ranking'},
     {label: 'Calendar', path: '/calendar'},
-    {label: 'Match Centre', path: '/match-centre'},
+    {label: 'Tournaments', path: '/tournaments'},
   ];
 
   protected readonly moreLinks = [

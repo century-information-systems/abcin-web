@@ -56,8 +56,8 @@ export const PUBLIC_ROUTES: Routes = [
       {
         path: 'calendar',
         loadComponent: () =>
-          import('../shared/placeholder-page/placeholder-page').then((m) => m.PlaceholderPage),
-        data: {title: 'Calendar'},
+          import('./calendar/tournament-calendar.component').then((m) => m.TournamentCalendarComponent),
+        data: {title: 'ABCIN — Calendar'},
       },
       {
         path: 'match-centre',
