@@ -89,6 +89,7 @@ export class ClubEndpoint {
       // save can distinguish from "omitted"; strip them here rather than
       // sending an explicit `null` over JSON, which the backend's file
       // validation rule rejects (and would otherwise read as "clear it").
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars -- discarded on purpose
       const {logo, cac_document, ...rest} = dto;
 
       return this.http

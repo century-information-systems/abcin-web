@@ -54,6 +54,7 @@ export class PlayerEndpoint {
    */
   update(id: number, dto: UpdatePlayerDto): Observable<PlayerResource> {
     if (!dto.photo) {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars -- discarded on purpose
       const {photo, ...rest} = dto;
 
       return this.http
