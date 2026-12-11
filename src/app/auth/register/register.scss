@@ -1,1 +1,67 @@
+@use '../../shared/avatar-upload';
 @use '../../shared/auth-shell';
+
+// The passport picker: a round preview control beside the copy that explains
+// what the photo is for. Sits in the form's own column like a field row, but
+// the File itself never enters the FormGroup (see Register.selectPhoto).
+.passport {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid #e5e7eb;
+  border-radius: var(--abcin-radius-sm);
+  background: var(--abcin-panel);
+
+  // auth-shell's labels are stacked flex columns with a 600 weight; the
+  // avatar partial already owns this control's own layout.
+  .avatar-upload {
+    flex: 0 0 auto;
+    gap: 0.4rem;
+  }
+
+  .avatar-upload__label {
+    font-size: 0.76rem;
+  }
+
+  .field-error {
+    margin: 0;
+  }
+}
+
+.passport__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  min-width: 0;
+
+  strong {
+    color: var(--abcin-bg);
+    font-size: var(--abcin-font-size-sm);
+    font-weight: 600;
+    // A long file name would otherwise push the card wider than the panel.
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  small {
+    color: #6b7280;
+    font-size: 0.76rem;
+    line-height: 1.45;
+  }
+
+  .link-button {
+    font-size: 0.76rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+@media (max-width: 480px) {
+  .passport {
+    align-items: flex-start;
+  }
+}

@@ -18,9 +18,10 @@ export class AuthEndpoint {
   private readonly baseUrl = `${environment.apiBaseUrl}/auth`;
 
   register(payload: RegisterRequest): Observable<{user: UserResource; devOtp?: string}> {
-    // Club registration carries the CAC certificate and logo, so the whole
-    // payload has to go as multipart instead of JSON.
-    const body = payload.club ? this.toFormData(payload) : payload;
+    // Club registration carries the CAC certificate and logo, and a player
+    // registration can carry a passport photo — either way the whole payload
+    // has to go as multipart rather than JSON.
+    const body = payload.club || payload.photo ? this.toFormData(payload) : payload;
 
     return this.http
       .post<ApiEnvelope<UserResource>>(`${this.baseUrl}/register`, body)
@@ -46,6 +47,16 @@ export class AuthEndpoint {
     append('phone', payload.phone);
     append('password', payload.password);
     append('password_confirmation', payload.password_confirmation);
+
+    // M4 — player profile fields travel with the multipart request too, so a
+    // passport photo doesn't mean dropping the rest of the registration.
+    append('nin', payload.nin);
+    append('gender', payload.gender);
+    append('date_of_birth', payload.date_of_birth);
+    append('category', payload.category);
+    if (payload.photo) {
+      form.append('photo', payload.photo, payload.photo.name);
+    }
 
     const club = payload.club;
     if (club) {

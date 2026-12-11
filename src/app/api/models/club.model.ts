@@ -115,6 +115,9 @@ export interface ClubPlayerResource {
   date_of_birth: string | null;
   category: MemberCategory | null;
   status: string;
+  // Optional passport photo (public disk) — null until one is captured at
+  // registration or by the club's Add/Edit member dialog.
+  photo_url: string | null;
 }
 
 /** One roster row. `id` is the membership id used by PATCH/DELETE …/members/{id}. */
@@ -201,6 +204,8 @@ export interface SaveClubMemberDto {
   /** YYYY-MM-DD */
   date_of_birth?: string | null;
   type?: MembershipType;
+  /** Optional passport photo; the request goes multipart when it is set. */
+  photo?: File | null;
 }
 
 /** Response of POST …/members/import, POST /players/import, and POST /clubs/import. */

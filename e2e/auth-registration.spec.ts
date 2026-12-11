@@ -10,6 +10,16 @@ async function fillPlayerRequiredFields(page: Page): Promise<void> {
   await page.fill('input[formcontrolname="nin"]', uniqueNin());
 }
 
+/**
+ * CR-3 — passwords render through app-password-field, a custom
+ * ControlValueAccessor, so formControlName sits on the host element rather
+ * than on an <input>. Type into the real input inside it instead. Index 0 is
+ * the password, index 1 the confirmation wherever both are on screen.
+ */
+function passwordBox(page: Page, index = 0) {
+  return page.locator('app-password-field input').nth(index);
+}
+
 test.describe('Player registration happy path', () => {
   test('register -> otp verify -> login -> player dashboard', async ({page}) => {
     const email = uniqueEmail('e2e.player');
@@ -23,8 +33,11 @@ test.describe('Player registration happy path', () => {
     await page.fill('input[formcontrolname="email"]', email);
     await page.fill('input[formcontrolname="phone"]', uniquePhone());
     await fillPlayerRequiredFields(page);
-    await page.fill('input[formcontrolname="password"]', PASSWORD);
-    await page.fill('input[formcontrolname="password_confirmation"]', PASSWORD);
+    // A passport photo turns the registration into multipart on the API, so
+    // this is also the guard that the player's own upload still registers.
+    await page.locator('input[aria-label="Upload a passport photo"]').setInputFiles(SAMPLE_UPLOAD);
+    await passwordBox(page).fill(PASSWORD);
+    await passwordBox(page, 1).fill(PASSWORD);
     await page.screenshot({path: 'e2e/screenshots/02-register-player-filled.png', fullPage: true});
 
     await page.click('button[type="submit"]');
@@ -44,19 +57,18 @@ test.describe('Player registration happy path', () => {
     await page.screenshot({path: 'e2e/screenshots/05-login-after-verify.png', fullPage: true});
 
     await page.fill('input[formcontrolname="identifier"]', email);
-    await page.fill('input[formcontrolname="password"]', PASSWORD);
+    await passwordBox(page).fill(PASSWORD);
     await page.screenshot({path: 'e2e/screenshots/06-login-filled.png', fullPage: true});
 
     await page.click('button:has-text("Sign in")');
 
     await page.waitForURL(/\/player/);
-    // M4: the account exists but no player profile has been submitted yet, so
-    // the portal opens on the registration call to action rather than a
-    // dashboard full of dashes.
-    await expect(page.locator('[data-empty-state] h1')).toHaveText('Finish your registration', {
-      timeout: 30_000,
-    });
-    await expect(page.locator('[data-action="start-registration"]')).toBeVisible();
+    // M4: the profile is created together with the account, so sign-in lands on
+    // the real dashboard rather than a "finish your registration" prompt.
+    await expect(page.locator('.hero h1')).toHaveText('Jane Doe', {timeout: 30_000});
+    // The passport uploaded on the registration form is served back from the
+    // public disk — the end-to-end proof that the upload persisted.
+    await expect(page.locator('img.hero__logo')).toHaveAttribute('src', /\/storage\/players\//);
     await page.screenshot({path: 'e2e/screenshots/07-player-dashboard.png', fullPage: true});
   });
 });
@@ -73,6 +85,9 @@ test.describe('Club registration happy path', () => {
     await page.getByLabel('Club Name').fill('Lagos Badminton Club');
     await page.getByLabel('Club Address').fill('12 Marina Road, Lagos Island');
     await page.locator('#cac-document').setInputFiles(SAMPLE_UPLOAD);
+    // CR-1 — a logo is mandatory, and step one's Next button stays disabled
+    // until one is picked.
+    await page.locator('#club-logo').setInputFiles(SAMPLE_UPLOAD);
     await page.getByRole('button', {name: 'Create Club Account'}).click();
     await page.getByRole('button', {name: 'Next Step'}).click();
 
@@ -80,8 +95,8 @@ test.describe('Club registration happy path', () => {
     await page.getByLabel('Last name').fill('Badminton Club');
     await page.getByLabel('Email address').fill(email);
     await page.getByLabel('Phone number').fill(uniquePhone());
-    await page.getByLabel('Password', {exact: true}).fill(PASSWORD);
-    await page.getByLabel('Confirm password').fill(PASSWORD);
+    await passwordBox(page).fill(PASSWORD);
+    await passwordBox(page, 1).fill(PASSWORD);
     await page.getByRole('button', {name: 'Create Club Account'}).click();
 
     // Verification screen, then the code entry form behind it.
@@ -97,7 +112,7 @@ test.describe('Club registration happy path', () => {
 
     await page.waitForURL(/\/auth\/login/);
     await page.fill('input[formcontrolname="identifier"]', email);
-    await page.fill('input[formcontrolname="password"]', PASSWORD);
+    await passwordBox(page).fill(PASSWORD);
     await page.click('button:has-text("Sign in")');
 
     await page.waitForURL(/\/club/);
@@ -105,6 +120,17 @@ test.describe('Club registration happy path', () => {
     await expect(page.locator('h1')).toHaveText('Lagos Badminton Club', {timeout: 30_000});
     await page.screenshot({path: 'e2e/screenshots/08-club-dashboard.png', fullPage: true});
   });
+});
+
+test.describe('Registration pages offer a way back to sign in', () => {
+  for (const path of ['/auth/register?type=player', '/auth/register-club']) {
+    test(`${path} back arrow returns to login`, async ({page}) => {
+      await page.goto(path);
+      await page.getByRole('link', {name: 'Back to sign in'}).click();
+
+      await expect(page).toHaveURL(/\/auth\/login/);
+    });
+  }
 });
 
 test.describe('Error paths surface a visible toast', () => {
@@ -117,8 +143,8 @@ test.describe('Error paths surface a visible toast', () => {
     await page.fill('input[formcontrolname="email"]', email);
     await page.fill('input[formcontrolname="phone"]', uniquePhone());
     await fillPlayerRequiredFields(page);
-    await page.fill('input[formcontrolname="password"]', PASSWORD);
-    await page.fill('input[formcontrolname="password_confirmation"]', PASSWORD);
+    await passwordBox(page).fill(PASSWORD);
+    await passwordBox(page, 1).fill(PASSWORD);
     await page.click('button[type="submit"]');
 
     await page.waitForURL(/\/auth\/otp-verify/);
@@ -144,8 +170,8 @@ test.describe('Error paths surface a visible toast', () => {
       await page.fill('input[formcontrolname="email"]', email);
       await page.fill('input[formcontrolname="phone"]', phone);
       await fillPlayerRequiredFields(page);
-      await page.fill('input[formcontrolname="password"]', PASSWORD);
-      await page.fill('input[formcontrolname="password_confirmation"]', PASSWORD);
+      await passwordBox(page).fill(PASSWORD);
+      await passwordBox(page, 1).fill(PASSWORD);
       await page.click('button[type="submit"]');
     };
 
@@ -167,8 +193,8 @@ test.describe('Error paths surface a visible toast', () => {
     await page.fill('input[formcontrolname="email"]', email);
     await page.fill('input[formcontrolname="phone"]', uniquePhone());
     await fillPlayerRequiredFields(page);
-    await page.fill('input[formcontrolname="password"]', PASSWORD);
-    await page.fill('input[formcontrolname="password_confirmation"]', PASSWORD);
+    await passwordBox(page).fill(PASSWORD);
+    await passwordBox(page, 1).fill(PASSWORD);
     await page.click('button[type="submit"]');
 
     await page.waitForURL(/\/auth\/otp-verify/);
@@ -180,7 +206,7 @@ test.describe('Error paths surface a visible toast', () => {
 
     await page.waitForURL(/\/auth\/login/);
     await page.fill('input[formcontrolname="identifier"]', email);
-    await page.fill('input[formcontrolname="password"]', 'TotallyWrongPassword');
+    await passwordBox(page).fill('TotallyWrongPassword');
     await page.click('button:has-text("Sign in")');
 
     await expect(page.locator('.toast--error')).toBeVisible();
@@ -194,15 +220,16 @@ test.describe('Error paths surface a visible toast', () => {
     await page.fill('input[formcontrolname="email"]', uniqueEmail('e2e.mismatch'));
     await page.fill('input[formcontrolname="phone"]', uniquePhone());
     await fillPlayerRequiredFields(page);
-    await page.fill('input[formcontrolname="password"]', PASSWORD);
-    await page.fill('input[formcontrolname="password_confirmation"]', 'SomethingElse123!');
-    await page.locator('input[formcontrolname="password_confirmation"]').blur();
+    await passwordBox(page).fill(PASSWORD);
+    await passwordBox(page, 1).fill('SomethingElse123!');
+    await passwordBox(page, 1).blur();
 
     await expect(page.locator('.field-error')).toHaveText('Passwords do not match.');
     await page.screenshot({path: 'e2e/screenshots/12-password-mismatch-inline.png', fullPage: true});
 
-    // The mismatch should block submission entirely — no backend round trip.
-    await page.click('button[type="submit"]');
+    // The mismatch should block submission entirely — the submit button stays
+    // disabled, so there is no backend round trip.
+    await expect(page.locator('button[type="submit"]')).toBeDisabled();
     await expect(page).toHaveURL(/\/auth\/register/);
   });
 });
