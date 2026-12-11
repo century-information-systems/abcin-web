@@ -46,6 +46,21 @@ export const ADMIN_ROUTES: Routes = [
         data: {title: 'Payments & Transactions'},
       },
       {
+        path: 'tournaments',
+        loadComponent: () => import('./tournaments/admin-tournaments.component').then(m => m.AdminTournamentsComponent),
+        data: {title: 'Tournaments'},
+      },
+      {
+        path: 'tournaments/:id/draw/:eventId',
+        loadComponent: () => import('../shared/tournament-draw.component').then(m => m.TournamentDrawComponent),
+        data: {title: 'Tournament Draw', editable: true},
+      },
+      {
+        path: 'tournament-results',
+        loadComponent: () => import('./tournaments/tournament-results.component').then(m => m.TournamentResultsComponent),
+        data: {title: 'Tournament Results'},
+      },
+      {
         path: 'transfer-windows',
         loadComponent: () =>
           import('../shared/transfer-windows-management/transfer-windows-management.component').then(

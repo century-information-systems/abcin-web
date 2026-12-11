@@ -1,0 +1,41 @@
+.workspace { max-width: 1180px; margin: 0 auto; padding: 2rem 1.5rem 4rem; color: #17233b; font-family: var(--abcin-font-family, Inter, sans-serif); }
+.heading { display: flex; justify-content: space-between; align-items: end; gap: 1rem; margin-bottom: 1.5rem; }
+.heading h1 { font-size: clamp(2rem, 4vw, 3.2rem); line-height: 1.08; letter-spacing: -.04em; margin: 0 0 .5rem; }
+.heading h2 { margin: 0; }
+.heading p, .hint, .tournament p, .entry p { color: #5b6574; margin: .35rem 0 0; }
+.steps { display: flex; gap: .25rem; overflow-x: auto; border-bottom: 1px solid #d7dde5; margin-bottom: 2rem; }
+.steps span { white-space: nowrap; padding: .75rem 1rem; color: #667080; border-bottom: 3px solid transparent; }
+.steps .current { color: #0f6d37; border-color: #16a34a; font-weight: 700; }
+button, a { font: inherit; }
+button { cursor: pointer; border: 1px solid #b9c4d0; border-radius: .5rem; padding: .65rem 1rem; background: white; color: #17233b; }
+button:hover, a:hover { border-color: #0f6d37; color: #0f6d37; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #68c788; outline-offset: 2px; }
+button:disabled { opacity: .5; cursor: wait; }
+button.primary { background: #137d40; color: white; border-color: #137d40; font-weight: 700; }
+.panel { background: white; border: 1px solid #d7dde5; border-radius: .75rem; padding: clamp(1.25rem, 3vw, 2rem); }
+.panel h2 { font-size: 1.6rem; margin: 0; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.4rem; margin-top: 1.5rem; }
+label { display: grid; gap: .4rem; font-weight: 600; font-size: .9rem; }
+label.wide { grid-column: 1 / -1; }
+input, select, textarea { width: 100%; min-width: 0; box-sizing: border-box; padding: .65rem .75rem; border: 1px solid #b9c4d0; border-radius: .4rem; background: white; color: #17233b; font: inherit; }
+footer { display: flex; justify-content: flex-end; gap: .75rem; flex-wrap: wrap; margin-top: 2rem; }
+.fee { max-width: 28rem; margin: 1.25rem 0; }
+.event-list { border-top: 1px solid #e4e8ed; }
+.event-row { display: grid; grid-template-columns: minmax(12rem, 1.6fr) repeat(3, minmax(8rem, 1fr)); align-items: end; gap: 1rem; border-bottom: 1px solid #e4e8ed; padding: 1rem 0; }
+.event-name { display: flex; align-items: center; gap: .7rem; }
+.event-name input { width: auto; }
+.tournament, .entry { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.25rem 0; border-bottom: 1px solid #d7dde5; }
+.tournament h2 { font-size: 1.35rem; margin: .4rem 0 0; }
+.actions { display: flex; gap: .5rem; align-items: center; }
+.actions a { text-decoration: none; border: 1px solid #b9c4d0; border-radius: .5rem; padding: .65rem 1rem; color: #17233b; }
+.state { display: inline-block; color: #0f6d37; background: #dff5e6; border-radius: 2rem; padding: .2rem .65rem; text-transform: capitalize; font-size: .8rem; font-weight: 700; }
+.empty { padding: 3rem; text-align: center; border: 1px dashed #aebbc8; border-radius: .75rem; color: #5b6574; }
+.preview { max-width: 760px; }
+.preview h2 { margin: .7rem 0; font-size: 2.5rem; letter-spacing: -.035em; }
+.preview .banner { width: 100%; max-height: 260px; object-fit: cover; border-radius: .5rem; margin: 1rem 0; }
+.review-dialog { position: fixed; inset: 0; z-index: 30; background: #0c192ac9; display: grid; place-items: center; padding: 1rem; }
+.review-dialog__panel { width: min(100%, 500px); background: white; padding: 2rem; border-radius: .6rem; }
+.review-dialog__panel label { display: grid; gap: .5rem; margin-top: 1rem; }
+.preview dl { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; padding: 1.5rem 0; border-top: 1px solid #d7dde5; border-bottom: 1px solid #d7dde5; }
+.preview dt { color: #657080; font-size: .85rem; }.preview dd { margin: .2rem 0 0; font-weight: 700; }
+@media (max-width: 720px) { .workspace { padding: 1.25rem .8rem 3rem; } .heading, .tournament, .entry { align-items: start; flex-direction: column; } .fields, .preview dl { grid-template-columns: 1fr; } .event-row { grid-template-columns: 1fr 1fr; } .event-name { grid-column: 1 / -1; } }

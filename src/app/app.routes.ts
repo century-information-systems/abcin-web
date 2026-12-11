@@ -31,6 +31,11 @@ export const routes: Routes = [
     loadComponent: () => import('./shared/payment-callback/payment-callback.component').then((m) => m.PaymentCallbackComponent),
   },
   {
+    path: 'payments/tournament-callback',
+    canActivate: [authGuard],
+    loadComponent: () => import('./shared/tournament-payment-callback.component').then(m => m.TournamentPaymentCallbackComponent),
+  },
+  {
     path: 'club',
     canActivate: [authGuard, clubRouteGuard],
     loadChildren: () => import('./club/club.routes').then((m) => m.CLUB_ROUTES),

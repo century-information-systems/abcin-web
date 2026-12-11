@@ -16,6 +16,6 @@ export default defineConfig({
       use: {...devices['Desktop Chrome']},
     },
   ],
-  // abcin-api must already be running on :8010 and abcin-web on :4210 —
+  // abcin-api must already be running on :8020 and abcin-web on :4210 —
   // this is an integration test against the real backend, not mocked.
 });

@@ -12,13 +12,7 @@ interface NavItem {
   route: string;
 }
 
-// The Content Manager's own shell: a persistent sidebar (News, Results,
-// Tournaments — fixture-backed until M10's own backend lands, same as
-// the public tournament pages) and a topbar carrying the signed-in
-// user. Rankings isn't here: M9 rankings are computed live from match
-// results Technical records, not hand-curated by the Content Manager.
-// Every other content-manager/ route renders inside this via
-// <router-outlet>.
+// Content Manager portal for news, manual ranking points and leadership.
 @Component({
   selector: 'app-content-manager-shell',
   standalone: true,
@@ -35,8 +29,7 @@ export class ContentManagerShell implements OnInit {
 
   protected readonly navItems: NavItem[] = [
     {label: 'News', icon: 'news', route: '/content-manager/news'},
-    {label: 'Results', icon: 'results', route: '/content-manager/results'},
-    {label: 'Tournaments', icon: 'tournaments', route: '/content-manager/tournaments'},
+    {label: 'Rankings', icon: 'results', route: '/content-manager/rankings'},
     {label: 'Leadership', icon: 'leaders', route: '/content-manager/leaders'},
   ];
 

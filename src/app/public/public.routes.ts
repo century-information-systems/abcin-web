@@ -75,7 +75,7 @@ export const PUBLIC_ROUTES: Routes = [
       {
         path: 'tournaments',
         loadComponent: () =>
-          import('./tournaments/tournaments-page.component').then((m) => m.TournamentsPageComponent),
+          import('./tournaments/tournaments-v2-list.component').then((m) => m.TournamentsV2ListComponent),
         data: {title: 'ABCIN — Tournaments'},
       },
       // Legal pages linked from the footer.
@@ -93,14 +93,13 @@ export const PUBLIC_ROUTES: Routes = [
       },
       {
         path: 'tournaments/:slug',
-        loadComponent: () => import('./tournaments/tournament-details.component').then((m) => m.TournamentDetailsComponent),
+        loadComponent: () => import('./tournaments/tournament-v2-page.component').then((m) => m.TournamentV2PageComponent),
       },
       // M10b — read-only draw. Same component as the Content Manager's editor,
       // without the `editable` flag.
       {
-        path: 'tournaments/:slug/chart',
-        loadComponent: () =>
-          import('../shared/bracket-chart/bracket-chart.component').then((m) => m.BracketChartComponent),
+        path: 'tournaments/:slug/draw/:eventId',
+        loadComponent: () => import('../shared/tournament-draw.component').then(m => m.TournamentDrawComponent),
         data: {editable: false, title: 'ABCIN — Draw'},
       },
     ],
