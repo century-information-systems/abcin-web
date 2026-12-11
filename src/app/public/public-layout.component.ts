@@ -258,7 +258,7 @@ export class PublicLayoutComponent {
 
   constructor() {
     this.tournamentEndpoint.publicList().subscribe({
-      next: events => this.featuredLinks.set(events.filter(event => event.status === 'published').slice(0, 5)),
+      next: events => this.featuredLinks.set(events.filter(event => event.status === 'published').slice(0, 4)),
       error: () => this.featuredLinks.set([]),
     });
   }

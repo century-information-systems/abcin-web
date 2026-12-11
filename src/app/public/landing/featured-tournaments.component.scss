@@ -9,9 +9,9 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 26px;
-  max-width: 1080px;
+  max-width: 1320px;
   margin: 0 auto;
-  padding: 64px 5vw 56px;
+  padding: 64px 3vw 56px;
 }
 
 .tournament-card {
@@ -35,7 +35,7 @@
   display: grid;
   place-items: center;
   padding: 18px;
-  aspect-ratio: 5 / 4;
+  aspect-ratio: 16 / 10;
   // A white plate under the mark, ringed by concentric court lines that echo
   // the hero's tape texture.
   background:
@@ -44,6 +44,7 @@
     linear-gradient(160deg, #f7fef9, #dcfce7);
 }
 .tournament-card__banner { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; z-index: 1; }
+.tournament-card__poster:has(.tournament-card__banner) { aspect-ratio: 8 / 3; }
 
 // A soft top-light over the mark, so the coloured poster panels have the same
 // modelling as the white one instead of sitting flat.

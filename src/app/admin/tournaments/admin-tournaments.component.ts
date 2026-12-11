@@ -1,8 +1,10 @@
-import {Component, OnInit, inject, signal} from '@angular/core';
+import {Component, OnInit, computed, inject, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {RouterLink} from '@angular/router';
+import {ActivatedRoute} from '@angular/router';
 import {Store} from '@ngrx/store';
 import {TournamentV2Endpoint} from '../../api/endpoints/tournament-v2.endpoint';
+import {BracketMatchV2, BracketV2Endpoint, BracketViewV2} from '../../api/endpoints/bracket-v2.endpoint';
 import {EventDefinition, EventEntryV2, EventFormat, TournamentDraft, TournamentV2} from '../../api/models/tournament-v2.model';
 import {NotificationActions} from '../../store/notification/notification.actions';
 
@@ -18,31 +20,29 @@ const blank = (): TournamentDraft => ({
   imports: [FormsModule, RouterLink],
   template: `
     <section class="workspace">
-      <header class="heading">
-        <div><h1>Tournaments</h1><p>Create the event, check entries, and publish the draw.</p></div>
-        <button type="button" class="primary" (click)="newTournament()">New tournament</button>
-      </header>
+      @if (step() === 'list') {
+        <header class="heading"><div><h1>Tournaments</h1><p>Create competitions, review entries, and manage draws.</p></div><button type="button" class="primary" (click)="newTournament()">Create new tournament</button></header>
+        <section class="tournament-kpis" aria-label="Tournament overview"><div><span>Total tournaments</span><strong>{{ tournaments().length }}</strong><small>Created competitions</small></div><div><span>Published</span><strong>{{ publishedCount() }}</strong><small>Visible to players</small></div><div><span>Upcoming</span><strong>{{ upcomingCount() }}</strong><small>Starting today or later</small></div></section>
+      } @else {
+        <div class="workspace-breadcrumb"><button type="button" (click)="backToList()">← All tournaments</button><span aria-hidden="true">/</span><span>{{ selectedTournament()?.name || 'New tournament' }}</span></div>
+        <header class="heading"><div><h1>{{ selectedTournament()?.name || 'Create tournament' }}</h1><p>Manage this tournament from details through final results.</p></div></header>
+      }
 
-      <nav class="steps" aria-label="Tournament workflow">
+      @if (step() !== 'list') { <nav class="steps" aria-label="Tournament workflow">
         <button type="button" [class.current]="step() === 'details'" [attr.aria-current]="step() === 'details' ? 'step' : null" (click)="step.set('details')">Details</button>
         <button type="button" [class.current]="step() === 'events'" [attr.aria-current]="step() === 'events' ? 'step' : null" (click)="step.set('events')">Events and fees</button>
         <button type="button" [class.current]="step() === 'preview'" [attr.aria-current]="step() === 'preview' ? 'step' : null" (click)="step.set('preview')">Preview and publish</button>
         <button type="button" [class.current]="step() === 'entries'" [attr.aria-current]="step() === 'entries' ? 'step' : null" [disabled]="!selectedTournament()" (click)="step.set('entries')">Entries</button>
         <button type="button" [class.current]="step() === 'draw'" [attr.aria-current]="step() === 'draw' ? 'step' : null" [disabled]="!selectedTournament()" (click)="step.set('draw')">Draw</button>
-        <a routerLink="/admin/tournament-results">Results</a>
-      </nav>
+        <button type="button" [class.current]="step() === 'results'" [disabled]="!selectedTournament()" (click)="step.set('results')">Results</button>
+      </nav> }
 
       @if (step() === 'list') {
-        <div class="list">
+        <div class="list tournament-table-wrap"><table class="data-table tournament-table"><thead><tr><th>Tournament</th><th>Dates</th><th>Venue</th><th>Events</th><th>Status</th><th>Action</th></tr></thead><tbody>
           @for (tournament of tournaments(); track tournament.id) {
-            <article class="tournament">
-              <div><span class="state">{{ tournament.status }}</span><h2>{{ tournament.name }}</h2>
-                <p>{{ tournament.venue }} · {{ tournament.start_date }} to {{ tournament.end_date }}</p>
-                <small>{{ tournament.events.length }} events</small></div>
-              <div class="actions"><button type="button" (click)="edit(tournament)">Manage</button>
-                <a [routerLink]="['/tournaments', tournament.slug]">Public page</a></div>
-            </article>
-          } @empty { <p class="empty">No tournaments yet. Create a draft to begin.</p> }
+            <tr class="selectable-row" tabindex="0" (click)="edit(tournament)" (keydown.enter)="edit(tournament)" (keydown.space)="edit(tournament); $event.preventDefault()"><td><strong>{{ tournament.name }}</strong><small>{{ tournament.state || 'Location pending' }}</small></td><td>{{ tournament.start_date }} – {{ tournament.end_date }}</td><td>{{ tournament.venue }}</td><td>{{ tournament.events.length }}</td><td><span class="state">{{ tournament.status }}</span></td><td><span class="row-action">Manage ›</span></td></tr>
+          } @empty { <tr><td colspan="6" class="table-empty">No tournaments yet. Create a draft to begin.</td></tr> }
+          </tbody></table>
         </div>
       }
 
@@ -127,15 +127,11 @@ const blank = (): TournamentDraft => ({
 
       @if (step() === 'entries') {
         <div class="panel"><div class="heading"><div><h2>Entries</h2><p>Review paid and accepted entries before generating the draw.</p></div>
-          <button type="button" (click)="step.set('preview')">Tournament details</button></div>
-          @for (entry of entries(); track entry.id) {
-            <article class="entry"><div><strong>{{ entry.player?.name }}{{ entry.partner ? ' / ' + entry.partner.name : '' }}</strong>
-              <p>{{ entry.event?.name }} · {{ entry.status.replace('_', ' ') }}</p>
-              @if (entry.rejection_reason) { <small>{{ entry.rejection_reason }}</small> }</div>
-              @if (entry.refund_review_required) { <strong class="refund">Refund review required</strong> }
-              @if (entry.status !== 'approved' && entry.status !== 'rejected' && entry.status !== 'withdrawn') { <div class="actions">@if (entry.status === 'pending_review') { <button type="button" (click)="review(entry, 'approve')">Approve</button> }<button type="button" (click)="review(entry, 'reject')">Reject</button></div> }
-            </article>
-          } @empty { <p class="empty">No entries yet. Players will appear here after registering.</p> }
+          <label class="event-filter">Event<select [ngModel]="entryEventId()" (ngModelChange)="entryEventId.set($event)"><option [ngValue]="null">All events</option>@for (event of selectedTournament()?.events; track event.id) { <option [ngValue]="event.id">{{ event.name }}</option> }</select></label></div>
+          <div class="table-scroll"><table class="data-table"><thead><tr><th>Player / pair</th><th>Club</th><th>Event</th><th>Status</th><th>Review</th></tr></thead><tbody>
+          @for (entry of filteredEntries(); track entry.id) { <tr><td><strong>{{ entry.player?.name || 'Unknown player' }}</strong>@if (entry.partner) { <small>with {{ entry.partner.name }}</small> }</td><td>{{ entry.player_club || '—' }}@if (entry.partner) { <small>{{ entry.partner_club || '—' }}</small> }</td><td>{{ entry.event?.name || '—' }}</td><td><span class="state">{{ entry.status.replaceAll('_', ' ') }}</span>@if (entry.rejection_reason) { <small>{{ entry.rejection_reason }}</small> }@if (entry.refund_review_required) { <small>Refund review required</small> }</td><td><div class="actions">@if (entry.status === 'pending_review') { <button type="button" (click)="review(entry, 'approve')">Approve</button> }@if (entry.status !== 'approved' && entry.status !== 'rejected' && entry.status !== 'withdrawn') { <button type="button" (click)="review(entry, 'reject')">Reject</button> }</div></td></tr> }
+          @empty { <tr><td class="table-empty" colspan="5">No entries for this event yet.</td></tr> }
+          </tbody></table></div>
         </div>
       }
       @if (step() === 'draw') {
@@ -144,6 +140,20 @@ const blank = (): TournamentDraft => ({
           <div class="preview-draws">@for (event of selectedTournament()?.events; track event.id) {
             <a [routerLink]="['/admin/tournaments', selectedTournament()?.id, 'draw', event.id]"><span>{{ event.name }}</span><span class="draw-link-action">Open draw <span aria-hidden="true">›</span></span></a>
           } @empty { <p class="empty">No events are available for this tournament.</p> }</div>
+        </div>
+      }
+      @if (step() === 'results') {
+        <div class="panel"><h2>{{ selectedTournament()?.name }} results</h2><p class="hint">Choose an event, then record a result for one of its scheduled matches.</p>
+          <label class="event-filter">Event<select [ngModel]="resultEventId()" (ngModelChange)="openResultEvent($event)"><option [ngValue]="null">Choose event</option>@for (event of selectedTournament()?.events; track event.id) { <option [ngValue]="event.id">{{ event.name }}</option> }</select></label>
+          @if (resultDraw(); as draw) {
+            <div class="result-list">@for (match of draw.matches; track match.id) { <article class="result-row"><div class="result-round">{{ match.side.replaceAll('_', ' ') }}<small>Round {{ match.round }} · Match {{ match.slot }}</small></div><div class="result-opponents"><span [class.match-winner]="match.winner_entry_id === match.entry_a_id && !!match.winner_entry_id">{{ resultEntryName(draw, match.entry_a_id) }} @if (match.winner_entry_id === match.entry_a_id) { <b>Winner</b> }</span><span [class.match-winner]="match.winner_entry_id === match.entry_b_id && !!match.winner_entry_id">{{ resultEntryName(draw, match.entry_b_id) }} @if (match.winner_entry_id === match.entry_b_id) { <b>Winner</b> }</span></div><div class="result-score">{{ match.score || 'Awaiting result' }}</div><div>@if (match.entry_a_id && match.entry_b_id && !match.winner_entry_id) { <button type="button" (click)="openResultMatch(match)">Enter result</button> }</div></article> }</div>
+          } @else if (resultEventId()) { <p class="hint">Generate this event's draw before entering match results.</p> }
+          @if (resultMatch(); as match) { <div class="review-dialog" role="dialog" aria-modal="true" aria-label="Enter tournament match result"><div class="review-dialog__panel"><h2>Enter match result</h2>
+            <label>Winner<select [(ngModel)]="resultWinner"><option [ngValue]="match.entry_a_id">{{ resultEntryName(resultDraw(), match.entry_a_id) }}</option><option [ngValue]="match.entry_b_id">{{ resultEntryName(resultDraw(), match.entry_b_id) }}</option></select></label>
+            <label>Outcome<select [(ngModel)]="resultOutcome"><option value="played">Played</option><option value="walkover">Walkover</option><option value="retirement">Retirement</option></select></label>
+            <label>Score<input [(ngModel)]="resultScore" placeholder="21-18, 21-15" /></label>
+            <footer><button type="button" (click)="resultMatch.set(null)">Cancel</button><button type="button" [disabled]="busy() || !resultWinner || !resultScore.trim()" (click)="saveMatchResult(match)">Save result</button></footer>
+          </div></div> }
         </div>
       }
       @if (rejecting(); as entry) { <div class="review-dialog" role="dialog" aria-modal="true" aria-label="Reject entry"><div class="review-dialog__panel">
@@ -157,12 +167,24 @@ const blank = (): TournamentDraft => ({
 })
 export class AdminTournamentsComponent implements OnInit {
   private readonly api = inject(TournamentV2Endpoint);
+  private readonly route = inject(ActivatedRoute);
+  private readonly brackets = inject(BracketV2Endpoint);
   private readonly store = inject(Store);
   protected readonly tournaments = signal<TournamentV2[]>([]);
   protected readonly catalog = signal<Record<string, EventDefinition>>({});
   protected readonly entries = signal<EventEntryV2[]>([]);
+  protected readonly entryEventId = signal<number | null>(null);
+  protected readonly filteredEntries = computed(() => this.entries().filter(entry => this.entryEventId() === null || entry.tournament_event_id === this.entryEventId()));
+  protected readonly publishedCount = computed(() => this.tournaments().filter(tournament => tournament.status === 'published').length);
+  protected readonly upcomingCount = computed(() => this.tournaments().filter(tournament => tournament.start_date >= new Date().toISOString().slice(0, 10) && tournament.status !== 'draft').length);
   protected readonly selectedTournament = signal<TournamentV2 | null>(null);
-  protected readonly step = signal<'list' | 'details' | 'events' | 'preview' | 'entries' | 'draw'>('list');
+  protected readonly step = signal<'list' | 'details' | 'events' | 'preview' | 'entries' | 'draw' | 'results'>('list');
+  protected readonly resultEventId = signal<number | null>(null);
+  protected readonly resultDraw = signal<BracketViewV2 | null>(null);
+  protected readonly resultMatch = signal<BracketMatchV2 | null>(null);
+  protected resultWinner: number | null = null;
+  protected resultScore = '';
+  protected resultOutcome: 'played' | 'walkover' | 'retirement' = 'played';
   protected readonly busy = signal(false);
   protected readonly rejecting = signal<EventEntryV2 | null>(null);
   protected rejectionReason = '';
@@ -170,7 +192,13 @@ export class AdminTournamentsComponent implements OnInit {
   private bannerFile: File | null = null;
   private rulesFile: File | null = null;
 
-  ngOnInit(): void { this.load(); this.api.catalog().subscribe(data => this.catalog.set(data)); }
+  ngOnInit(): void {
+    this.load(); this.api.catalog().subscribe(data => this.catalog.set(data));
+    const id = Number(this.route.snapshot.queryParamMap.get('tournament'));
+    if (id && this.route.snapshot.queryParamMap.get('tab') === 'results') {
+      this.api.adminDetails(id).subscribe({next: tournament => { this.edit(tournament); this.step.set('results'); }, error: err => this.notice('error', err.error?.message ?? 'Could not open tournament.')});
+    }
+  }
   protected catalogEntries(): [string, EventDefinition][] { return Object.entries(this.catalog()); }
   protected roundKobo(naira: number): number { return Math.round(Number(naira || 0) * 100); }
   protected formatLabel(format: EventFormat): string { return {single_elim: 'Single elimination', double_elim: 'Double elimination', round_robin: 'Round robin'}[format]; }
@@ -181,11 +209,28 @@ export class AdminTournamentsComponent implements OnInit {
     this.draft.events = this.selected(code) ? this.draft.events.filter(e => e.code !== code) : [...this.draft.events, {code, format: 'single_elim' as EventFormat, capacity: null, fee_kobo: 0}];
   }
   protected newTournament(): void { this.draft = blank(); this.bannerFile = null; this.rulesFile = null; this.selectedTournament.set(null); this.step.set('details'); }
+  protected backToList(): void { this.selectedTournament.set(null); this.entryEventId.set(null); this.openResultEvent(null); this.step.set('list'); this.load(); }
   protected edit(tournament: TournamentV2): void {
     this.selectedTournament.set(tournament);
+    this.entryEventId.set(null); this.openResultEvent(null);
     this.bannerFile = null; this.rulesFile = null;
     this.draft = {...tournament, description: tournament.description ?? '', organiser: tournament.organiser ?? '', contact_email: tournament.contact_email ?? '', contact_phone: tournament.contact_phone ?? '', address: tournament.address ?? '', state: tournament.state ?? '', events: tournament.events.map(e => ({code: e.code, format: e.format, capacity: e.capacity, fee_kobo: e.fee_kobo}))};
     this.step.set('details'); this.api.entries(tournament.id).subscribe(data => this.entries.set(data));
+  }
+  protected openResultEvent(eventId: number | null): void {
+    this.resultEventId.set(eventId); this.resultDraw.set(null); this.resultMatch.set(null);
+    if (eventId) this.brackets.adminView(eventId).subscribe({next: data => this.resultDraw.set(data), error: err => this.notice('error', err.error?.message ?? 'Could not load draw.')});
+  }
+  protected resultEntryName(draw: BracketViewV2 | null, id: number | null): string {
+    return draw?.entrants.find(entry => entry.id === id)?.name ?? 'TBD';
+  }
+  protected openResultMatch(match: BracketMatchV2): void { this.resultMatch.set(match); this.resultWinner = null; this.resultScore = ''; this.resultOutcome = 'played'; }
+  protected saveMatchResult(match: BracketMatchV2): void {
+    if (!this.resultWinner || !this.resultScore.trim()) return;
+    this.busy.set(true);
+    this.brackets.record(match.id, this.resultWinner, this.resultScore.trim(), this.resultOutcome).subscribe({next: data => {
+      this.busy.set(false); this.resultDraw.set(data); this.resultMatch.set(null); this.resultWinner = null; this.resultScore = ''; this.notice('success', 'Match result saved.');
+    }, error: err => { this.busy.set(false); this.notice('error', err.error?.message ?? 'Could not save match result.'); }});
   }
   protected save(): void {
     if (!this.draft.name || !this.draft.venue || !this.draft.start_date || !this.draft.end_date || !this.draft.events.length) { this.notice('error', 'Add the tournament details and at least one event.'); return; }

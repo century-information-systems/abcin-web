@@ -205,12 +205,12 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
           </span>
           @if (!club()?.registration_fee_paid) {
             <span class="stat__label">Annual Registration Fee</span>
-            <strong>{{ registrationFeeKobo / 100 | currency: 'NGN' : '₦' : '1.0-0' }}</strong>
-            <button type="button" class="stat__action" [disabled]="feeBusy()" (click)="payFee('club_registration')">Pay now</button>
+            <strong>{{ feesLoaded() ? (registrationFeeKobo() / 100 | currency: 'NGN' : '₦' : '1.0-0') : 'Loading fee…' }}</strong>
+            <button type="button" class="stat__action" [disabled]="feeBusy() || !feesLoaded()" (click)="payFee('club_registration')">Pay now</button>
           } @else if (isRenewalDue()) {
             <span class="stat__label">Annual renewal</span>
-            <strong>{{ renewalFeeKobo / 100 | currency: 'NGN' : '₦' : '1.0-0' }}</strong>
-            <button type="button" class="stat__action" [disabled]="feeBusy()" (click)="payFee('club_renewal')">Pay now</button>
+            <strong>{{ feesLoaded() ? (renewalFeeKobo() / 100 | currency: 'NGN' : '₦' : '1.0-0') : 'Loading fee…' }}</strong>
+            <button type="button" class="stat__action" [disabled]="feeBusy() || !feesLoaded()" (click)="payFee('club_renewal')">Pay now</button>
           } @else {
             <span class="stat__label">Certificate</span>
             <strong>Up to date</strong>
@@ -842,11 +842,10 @@ export class ClubDashboardComponent implements OnInit {
     });
   }
 
-  // Fixed club->ABCIN fees. Must match config/payments.php on abcin-api;
-  // there's no dedicated "fees config" endpoint yet, so these are a stand-in.
   protected readonly DATE_LONG = DATE_LONG;
-  protected readonly registrationFeeKobo = 6000000; // ₦60,000
-  protected readonly renewalFeeKobo = 5000000; // ₦50,000
+  protected readonly registrationFeeKobo = signal(0);
+  protected readonly renewalFeeKobo = signal(0);
+  protected readonly feesLoaded = signal(false);
 
   protected readonly feeBusy = signal(false);
   protected readonly feeError = signal('');
@@ -944,6 +943,14 @@ export class ClubDashboardComponent implements OnInit {
 
   ngOnInit(): void {
     this.loading.set(true);
+    this.paymentEndpoint.fees().subscribe({
+      next: (fees) => {
+        this.registrationFeeKobo.set(fees.club_registration_kobo);
+        this.renewalFeeKobo.set(fees.club_renewal_kobo);
+        this.feesLoaded.set(true);
+      },
+      error: () => this.feeError.set('Could not load the current platform fees.'),
+    });
 
     this.clubId$()
       .pipe(
