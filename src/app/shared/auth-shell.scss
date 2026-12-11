@@ -270,6 +270,41 @@
   width: 100%;
 }
 
+// "Back to sign in" — sits at the top-left of a registration card, above the
+// tab row, so leaving the page reads differently from switching between
+// Login / Club / Player tabs. Used by Register and Register Club.
+.auth-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 1rem;
+  color: var(--abcin-bg-light);
+  font-size: var(--abcin-font-size-sm);
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.15s ease;
+
+  svg {
+    width: 18px;
+    height: 18px;
+    transition: transform 0.15s ease;
+  }
+
+  &:hover {
+    color: var(--abcin-brand);
+
+    svg {
+      transform: translateX(-3px);
+    }
+  }
+
+  &:focus-visible {
+    border-radius: 4px;
+    outline: 2px solid var(--abcin-brand);
+    outline-offset: 3px;
+  }
+}
+
 .auth-tabs {
   display: flex;
   gap: 1.5rem;

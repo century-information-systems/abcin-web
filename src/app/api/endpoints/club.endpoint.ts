@@ -86,10 +86,12 @@ export class ClubEndpoint {
 
     if (!hasFiles) {
       // logo/cac_document are File|null on the DTO so a "no new file picked"
-      // save can distinguish from "omitted"; strip them here rather than
+      // save can distinguish from "omitted"; drop them here rather than
       // sending an explicit `null` over JSON, which the backend's file
       // validation rule rejects (and would otherwise read as "clear it").
-      const {logo, cac_document, ...rest} = dto;
+      const rest: UpdateClubDto = {...dto};
+      delete rest.logo;
+      delete rest.cac_document;
 
       return this.http
         .patch<ApiEnvelope<ClubResource>>(`${this.baseUrl}/${id}`, rest)
@@ -200,20 +202,66 @@ export class ClubEndpoint {
 
   /** POST /clubs/{club}/members */
   addMember(clubId: number, dto: SaveClubMemberDto): Observable<ClubMemberResource> {
+    // Only a passport photo needs multipart; without one the plain JSON body
+    // stays, so nothing else about adding a member changes.
+    const body = dto.photo ? this.memberForm(dto) : dto;
+
     return this.http
-      .post<ApiEnvelope<ClubMemberResource>>(`${this.baseUrl}/${clubId}/members`, dto)
+      .post<ApiEnvelope<ClubMemberResource>>(`${this.baseUrl}/${clubId}/members`, body)
       .pipe(map((res) => res.data!));
   }
 
-  /** PATCH /clubs/{club}/members/{memberId} */
+  /**
+   * PATCH /clubs/{club}/members/{memberId}. A new passport photo travels as
+   * multipart (PHP only parses multipart on POST, so it goes as POST with
+   * `_method=PATCH`), same convention as a player updating their own photo.
+   */
   updateMember(
     clubId: number,
     memberId: number,
     dto: SaveClubMemberDto,
   ): Observable<ClubMemberResource> {
+    if (!dto.photo) {
+      // No new file: a plain JSON PATCH, with the (empty) photo key left out
+      // so the API's file rule isn't handed a null.
+      const body: SaveClubMemberDto = {...dto};
+      delete body.photo;
+
+      return this.http
+        .patch<ApiEnvelope<ClubMemberResource>>(`${this.baseUrl}/${clubId}/members/${memberId}`, body)
+        .pipe(map((res) => res.data!));
+    }
+
+    const form = this.memberForm(dto);
+    form.append('_method', 'PATCH');
+
     return this.http
-      .patch<ApiEnvelope<ClubMemberResource>>(`${this.baseUrl}/${clubId}/members/${memberId}`, dto)
+      .post<ApiEnvelope<ClubMemberResource>>(`${this.baseUrl}/${clubId}/members/${memberId}`, form)
       .pipe(map((res) => res.data!));
+  }
+
+  /**
+   * Field names match StoreMemberRequest/UpdateMemberRequest. Blank optional
+   * fields are sent as an empty string rather than dropped, so clearing a
+   * member's phone or email actually sticks (Laravel turns '' into null).
+   */
+  private memberForm(dto: SaveClubMemberDto): FormData {
+    const form = new FormData();
+
+    for (const [key, value] of Object.entries(dto)) {
+      if (key === 'photo') {
+        const file = value as File | null | undefined;
+        if (file) {
+          form.append('photo', file, file.name);
+        }
+
+        continue;
+      }
+
+      form.append(key, value === undefined || value === null ? '' : String(value));
+    }
+
+    return form;
   }
 
   /** DELETE /clubs/{club}/members/{memberId} */
