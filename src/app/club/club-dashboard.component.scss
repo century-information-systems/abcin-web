@@ -76,3 +76,169 @@ img.avatar {
     flex: 1;
   }
 }
+
+/* The player's name is the way into their profile, so it behaves like a
+   link inside the row rather than plain text (member profile drawer). */
+.member {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.member:hover .who {
+  color: #15803d;
+  text-decoration: underline;
+}
+
+/* ---------- Member profile drawer ---------- */
+.drawer {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.drawer__scrim {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgb(17 24 39 / 45%);
+  backdrop-filter: blur(2px);
+  cursor: pointer;
+}
+
+.drawer__panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(420px, 100%);
+  height: 100%;
+  overflow-y: auto;
+  padding: 26px;
+  background: #fff;
+  box-shadow: -20px 0 60px rgb(0 0 0 / 22%);
+  animation: drawer-in 0.2s ease-out;
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+
+.drawer__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.drawer__id {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.drawer__id h2 {
+  margin: 2px 0 0;
+  color: #111827;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.drawer__sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+}
+
+.profile {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 20px;
+  margin: 22px 0 0;
+}
+
+.profile dt {
+  color: #6b7280;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.profile dd {
+  margin: 5px 0 0;
+  overflow-wrap: anywhere;
+  color: #111827;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.drawer__actions {
+  display: flex;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 24px;
+}
+
+.drawer__actions .btn {
+  flex: 1 1 0;
+}
+
+.avatar--lg {
+  width: 46px;
+  height: 46px;
+  margin-right: 0;
+  font-size: 0.86rem;
+}
+
+/* ---------- Exco ID-document upload ---------- */
+.upload input[type='file'] {
+  padding: 9px 11px;
+  color: #374151;
+  font-size: 0.82rem;
+}
+
+.upload input[type='file']::file-selector-button {
+  margin-right: 10px;
+  padding: 7px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #f9fafb;
+  color: #111827;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn--danger {
+  border-color: #fca5a5;
+  background: #fff;
+  color: #b91c1c;
+}
+
+.btn--danger:hover {
+  border-color: #b91c1c;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 720px) {
+  .profile {
+    grid-template-columns: 1fr;
+  }
+}

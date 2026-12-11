@@ -13,7 +13,7 @@ import {
   ListClubsParams,
   RegisterExistingClubDto,
   SaveClubMemberDto,
-  SaveClubOfficialDto,
+  SaveOfficialDto,
   UpdateClubDto,
 } from '../models/club.model';
 import {AuditLogEndpoint} from './audit-log.endpoint';
@@ -248,35 +248,30 @@ export class ClubEndpoint {
   }
 
   /** POST /clubs/{club}/officials */
-  addOfficial(clubId: number, dto: SaveClubOfficialDto): Observable<ClubOfficialResource> {
-    return this.http
-      .post<ApiEnvelope<ClubOfficialResource>>(`${this.baseUrl}/${clubId}/officials`, this.officialForm(dto))
-      .pipe(map((res) => res.data!));
+  addOfficial(clubId: number, dto: SaveOfficialDto): Observable<ClubOfficialResource> {
+    const url = `${this.baseUrl}/${clubId}/officials`;
+    const request = dto.id_document || dto.photo
+      ? this.http.post<ApiEnvelope<ClubOfficialResource>>(url, this.officialForm(dto))
+      : this.http.post<ApiEnvelope<ClubOfficialResource>>(url, this.officialBody(dto));
+
+    return request.pipe(map((res) => res.data!));
   }
 
   /**
-   * PATCH /clubs/{club}/officials/{officialId}. Same POST + `_method=PATCH`
-   * workaround as update() above when a photo travels with the request.
+   * PATCH /clubs/{club}/officials/{officialId}. Same PHP constraint as the
+   * club update: a new photo or ID document forces a POST carrying `_method=PATCH`.
    */
   updateOfficial(
     clubId: number,
     officialId: number,
-    dto: SaveClubOfficialDto,
+    dto: SaveOfficialDto,
   ): Observable<ClubOfficialResource> {
-    if (!dto.photo) {
-      const {photo, ...rest} = dto;
+    const url = `${this.baseUrl}/${clubId}/officials/${officialId}`;
+    const request = dto.id_document || dto.photo
+      ? this.http.post<ApiEnvelope<ClubOfficialResource>>(url, this.officialForm(dto, 'PATCH'))
+      : this.http.patch<ApiEnvelope<ClubOfficialResource>>(url, this.officialBody(dto));
 
-      return this.http
-        .patch<ApiEnvelope<ClubOfficialResource>>(`${this.baseUrl}/${clubId}/officials/${officialId}`, rest)
-        .pipe(map((res) => res.data!));
-    }
-
-    const form = this.officialForm(dto);
-    form.append('_method', 'PATCH');
-
-    return this.http
-      .post<ApiEnvelope<ClubOfficialResource>>(`${this.baseUrl}/${clubId}/officials/${officialId}`, form)
-      .pipe(map((res) => res.data!));
+    return request.pipe(map((res) => res.data!));
   }
 
   /** DELETE /clubs/{club}/officials/{officialId} */
@@ -286,21 +281,89 @@ export class ClubEndpoint {
       .pipe(map(() => undefined));
   }
 
-  private officialForm(dto: SaveClubOfficialDto): FormData {
+  /** POST /clubs/import — a club-only file (name, state, address, chairman_name). */
+  import(file: File): Observable<ImportReport> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+
+    return this.http
+      .post<ApiEnvelope<ImportReport>>(`${this.baseUrl}/import`, form)
+      .pipe(map((res) => res.data!));
+  }
+
+  /** GET /clubs/{club}/officials/{officialId}/media/id-document/base64 */
+  officialIdDocument(clubId: number, officialId: number): Observable<string> {
+    return this.http
+      .get<ApiEnvelope<string>>(
+        `${this.baseUrl}/${clubId}/officials/${officialId}/media/id-document/base64`,
+      )
+      .pipe(map((res) => res.data!));
+  }
+
+  /** JSON body for an official — undefined keys are dropped, nulls are kept. */
+  private officialBody(dto: SaveOfficialDto): Record<string, unknown> {
+    const body: Record<string, unknown> = {name: dto.name, role: dto.role};
+
+    if (dto.title !== undefined) {
+      body['title'] = dto.title;
+    }
+
+    if (dto.phone !== undefined) {
+      body['phone'] = dto.phone;
+    }
+
+    if (dto.address !== undefined) {
+      body['address'] = dto.address;
+    }
+
+    if (dto.sort_order !== undefined) {
+      body['sort_order'] = dto.sort_order;
+    }
+
+    if (dto.show_publicly !== undefined) {
+      body['show_publicly'] = dto.show_publicly;
+    }
+
+    return body;
+  }
+
+  /** Multipart body for an official — used whenever a photo or ID document rides along. */
+  private officialForm(dto: SaveOfficialDto, method?: 'PATCH'): FormData {
     const form = new FormData();
 
-    for (const [key, value] of Object.entries(dto)) {
-      if (key === 'photo') {
-        if (value) {
-          form.append('photo', value as File, (value as File).name);
-        }
+    if (method) {
+      form.append('_method', method);
+    }
 
-        continue;
-      }
+    form.append('name', dto.name);
+    form.append('role', dto.role);
 
-      if (value !== undefined && value !== null && value !== '') {
-        form.append(key, String(value));
-      }
+    if (dto.title !== undefined) {
+      form.append('title', dto.title ?? '');
+    }
+
+    if (dto.phone !== undefined) {
+      form.append('phone', dto.phone ?? '');
+    }
+
+    if (dto.address !== undefined) {
+      form.append('address', dto.address ?? '');
+    }
+
+    if (dto.sort_order !== undefined) {
+      form.append('sort_order', String(dto.sort_order));
+    }
+
+    if (dto.show_publicly !== undefined) {
+      form.append('show_publicly', dto.show_publicly ? '1' : '0');
+    }
+
+    if (dto.photo) {
+      form.append('photo', dto.photo, dto.photo.name);
+    }
+
+    if (dto.id_document) {
+      form.append('id_document', dto.id_document, dto.id_document.name);
     }
 
     return form;

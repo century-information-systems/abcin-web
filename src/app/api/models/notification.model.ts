@@ -45,6 +45,7 @@ export const AUDIENCE_FOR_ROLE: Record<Role, NotificationAudience> = {
   financial_secretary: 'finance',
   club: 'club',
   player: 'player',
+  coordinator: 'admin',
 };
 
 /** "just now" · "6m ago" · "3h ago" · "2d ago" — the bell's relative stamps. */

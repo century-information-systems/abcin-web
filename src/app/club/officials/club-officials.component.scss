@@ -1,0 +1,748 @@
+/* ---------- Top bar ---------- */
+/* Same shell as the dashboard and the members page: the three are siblings,
+   so the bar, the marks and the account cluster match. */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 5vw;
+  border-bottom: 1px solid #e5e7eb;
+  background: var(--abcin-white);
+}
+
+.topbar__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.topbar__marks {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+
+  strong {
+    color: var(--abcin-bg);
+    font-size: 0.95rem;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+  }
+
+  em {
+    color: var(--abcin-brand);
+    font-size: 0.64rem;
+    font-style: normal;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+}
+
+.topbar__nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+
+  a {
+    padding: 8px 12px;
+    border-radius: 6px;
+    color: #6b7280;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-decoration: none;
+    text-transform: uppercase;
+    white-space: nowrap;
+
+    &:hover {
+      background: var(--abcin-panel);
+      color: var(--abcin-bg);
+    }
+
+    &.is-active {
+      background: #dcfce7;
+      color: #166534;
+    }
+  }
+}
+
+.topbar__account {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.topbar__who {
+  overflow: hidden;
+  color: #6b7280;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topbar__signout {
+  padding: 7px 14px;
+  border: 1px solid #d1d5db;
+  border-radius: var(--abcin-radius-sm);
+  background: var(--abcin-white);
+  color: var(--abcin-bg);
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+
+  &:hover {
+    border-color: #9ca3af;
+    background: var(--abcin-panel);
+  }
+}
+
+/* ---------- Page shell ---------- */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 28px 5vw 96px;
+  background: var(--abcin-panel);
+  min-height: calc(100vh - 61px);
+}
+
+.page__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.page__intro {
+  min-width: 0;
+}
+
+.eyebrow {
+  margin: 0 0 6px;
+  color: var(--abcin-brand);
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.page__head h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--abcin-bg);
+  font-size: clamp(1.5rem, 2.6vw, 2rem);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.count {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+.lede {
+  max-width: 62ch;
+  margin: 8px 0 0;
+  color: #6b7280;
+  font-size: 0.86rem;
+  line-height: 1.55;
+}
+
+.page__actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* ---------- Summary chips ---------- */
+/* One chip per role the club actually uses, so the column count is set by
+   the data rather than a fixed grid. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.chip {
+  flex: 1 1 130px;
+  max-width: 220px;
+  padding: 14px 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: var(--abcin-radius-md);
+  background: var(--abcin-white);
+}
+
+.chip__label {
+  display: block;
+  color: #6b7280;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.chip__value {
+  display: block;
+  margin-top: 4px;
+  color: var(--abcin-bg);
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+/* ---------- Card ---------- */
+.card {
+  padding: 24px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.card--error {
+  border-color: #fecaca;
+  background: #fef2f2;
+
+  h2 {
+    margin: 0 0 6px;
+    color: #991b1b;
+    font-size: 0.95rem;
+    font-weight: 800;
+  }
+
+  p {
+    margin: 0;
+    color: #b91c1c;
+    font-size: 0.86rem;
+  }
+}
+
+/* ---------- Filter toolbar ---------- */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.toolbar label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.toolbar label > span {
+  color: #6b7280;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.toolbar input,
+.toolbar select {
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  color: #111827;
+  font: inherit;
+  font-size: 0.84rem;
+}
+
+.toolbar input:focus,
+.toolbar select:focus {
+  border-color: #16a34a;
+  outline: 2px solid rgb(22 163 74 / 18%);
+}
+
+.search {
+  flex: 1 1 260px;
+  max-width: 360px;
+}
+
+.filter {
+  flex: 0 0 auto;
+}
+
+.filter select {
+  min-width: 160px;
+}
+
+.clear {
+  margin-bottom: 2px;
+}
+
+.result {
+  margin: 0 0 6px;
+  color: #6b7280;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+/* ---------- Officials list ---------- */
+/* A list, not a table: officials are few and each row carries a paragraph
+   of address, so nothing needs to scroll sideways. */
+.officials {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.official {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 0;
+  border-bottom: 1px solid #f3f4f6;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.avatar {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 0.74rem;
+  font-weight: 900;
+}
+
+.official__body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.official__name {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: #111827;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.official__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 0;
+}
+
+.official__phone {
+  color: #374151;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.official__file {
+  color: #166534;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.official__address {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+  color: #6b7280;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.official__actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+}
+
+.empty {
+  padding: 44px 8px;
+  color: #6b7280;
+  text-align: center;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #15803d;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ---------- Pills ---------- */
+.pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #e5e7eb;
+  color: #374151;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Roles are facts, not health signals — only the chairman is highlighted, so
+   the leadership reads at a glance. */
+.pill[data-role='chairman'] {
+  background: #e0e7ff;
+  color: #3730a3;
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  padding: 10px 18px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  color: #111827;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+
+  &:hover {
+    border-color: #9ca3af;
+    background: #f9fafb;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.btn--primary {
+  border-color: #16a34a;
+  background: #16a34a;
+  color: #fff;
+
+  &:hover {
+    border-color: #15803d;
+    background: #15803d;
+    color: #fff;
+  }
+}
+
+.ghost {
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #374151;
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+
+  &:hover {
+    background: #f3f4f6;
+  }
+
+  &:disabled {
+    color: #c7cbd1;
+    cursor: not-allowed;
+  }
+
+  &:disabled:hover {
+    background: transparent;
+  }
+}
+
+.ghost--danger {
+  color: #b91c1c;
+
+  &:hover {
+    background: #fef2f2;
+  }
+}
+
+/* ---------- Add / Edit official modal ---------- */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.modal__scrim {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgb(17 24 39 / 55%);
+  backdrop-filter: blur(3px);
+  cursor: pointer;
+}
+
+.modal__panel {
+  position: relative;
+  width: min(460px, 100%);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  padding: 28px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 30px 70px rgb(0 0 0 / 35%);
+  animation: modal-in 0.18s ease-out;
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+
+.modal__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+
+  h2 {
+    margin: 0;
+    color: #111827;
+    font-size: 1.1rem;
+    font-weight: 800;
+  }
+}
+
+.modal__close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #6b7280;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover {
+    background: #f3f4f6;
+    color: #111827;
+  }
+}
+
+.modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+/* Form controls are scoped to the dialog so the toolbar keeps its own
+   compact sizing. */
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+form label > span {
+  color: #6b7280;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+form input,
+form select {
+  padding: 11px 13px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  color: #111827;
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+form input:focus,
+form select:focus {
+  border-color: #16a34a;
+  outline: 2px solid rgb(22 163 74 / 18%);
+}
+
+form select:disabled {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.err {
+  color: #b91c1c;
+  font-size: 0.72rem;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.hint {
+  margin: 0;
+  color: #6b7280;
+  font-size: 0.74rem;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.upload input[type='file'] {
+  padding: 9px 11px;
+  color: #374151;
+  font-size: 0.82rem;
+}
+
+.upload input[type='file']::file-selector-button {
+  margin-right: 10px;
+  padding: 7px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #f9fafb;
+  color: #111827;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1080px) {
+  /* The section nav drops to its own row before it can squeeze the brand. */
+  .topbar {
+    flex-wrap: wrap;
+  }
+
+  .topbar__nav {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+  }
+}
+
+@media (max-width: 720px) {
+  .page {
+    padding: 20px 5vw 72px;
+  }
+
+  .topbar {
+    padding: 10px 5vw;
+  }
+
+  .topbar__who {
+    display: none;
+  }
+
+  .page__head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  .page__actions .btn {
+    flex: 1 1 0;
+    text-align: center;
+  }
+
+  .chip {
+    flex: 1 1 calc(50% - 6px);
+    max-width: none;
+  }
+
+  .card {
+    padding: 20px;
+  }
+
+  .search {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .filter {
+    flex: 1 1 140px;
+  }
+
+  .filter select {
+    min-width: 0;
+    width: 100%;
+  }
+
+  /* The official's actions drop under their details so nothing is squeezed. */
+  .official {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .official__actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .field-row {
+    grid-template-columns: 1fr;
+  }
+
+  .modal__panel {
+    padding: 22px;
+  }
+}

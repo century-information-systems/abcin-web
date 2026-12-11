@@ -4,12 +4,13 @@ import {Store} from '@ngrx/store';
 import {Observable, take} from 'rxjs';
 import {PlayerEndpoint} from '../../api/endpoints/player.endpoint';
 import {PaginationMeta} from '../../api/models/api-envelope.model';
-import {ImportReport, MemberCategory} from '../../api/models/club.model';
+import {MemberCategory} from '../../api/models/club.model';
 import {PlayerResource, PlayerStatus} from '../../api/models/player.model';
 import {DATE_LONG} from '../date-formats';
 import {downloadCsv} from '../download-csv';
 import {FORM_IMPORTS, FORMAT_IMPORTS} from '../shared-imports';
 import {passwordsMatch} from '../validators/password-match.validator';
+import {RosterImportComponent} from '../roster-import/roster-import.component';
 import {NotificationActions} from '../../store/notification/notification.actions';
 import {selectRole} from '../../store/auth/auth.reducer';
 
@@ -26,7 +27,7 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
 @Component({
   selector: 'app-players-management',
   standalone: true,
-  imports: [...FORMAT_IMPORTS, ...FORM_IMPORTS],
+  imports: [...FORMAT_IMPORTS, ...FORM_IMPORTS, RosterImportComponent],
   template: `
     <section class="page">
       <header class="page__head">
@@ -41,10 +42,7 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
         <div class="card__head-actions">
           @if (canImport()) {
             <button type="button" class="link-btn" (click)="downloadSampleRoster()">Download sample</button>
-            <label class="btn" [class.is-disabled]="importing()">
-              {{ importing() ? 'Importing…' : 'Import roster' }}
-              <input type="file" accept=".csv,.xlsx,.xls" hidden [disabled]="importing()" (change)="importRoster($event)" />
-            </label>
+            <app-roster-import (imported)="load()" />
           }
           <span class="count">{{ meta().total }} players</span>
         </div>
@@ -320,8 +318,6 @@ export class PlayersManagementComponent implements OnInit {
   protected readonly canVerify = signal(false);
   // Only Super Admin/Secretary can bulk-import — mirrors PlayerPolicy::import.
   protected readonly canImport = signal(false);
-  protected readonly importing = signal(false);
-
   protected readonly detailOpen = signal(false);
   protected readonly detail = signal<PlayerResource | null>(null);
 
@@ -350,7 +346,7 @@ export class PlayersManagementComponent implements OnInit {
       .pipe(take(1))
       .subscribe((role) => {
         this.canChangeStatus.set(role === 'super_admin');
-        this.canVerify.set(role === 'super_admin' || role === 'secretary' || role === 'technical');
+        this.canVerify.set(role === 'super_admin' || role === 'secretary' || role === 'technical' || role === 'coordinator');
         this.canImport.set(role === 'super_admin' || role === 'secretary');
         this.canManageAccount.set(role === 'super_admin');
       });
@@ -465,32 +461,6 @@ export class PlayersManagementComponent implements OnInit {
     ]);
   }
 
-  protected importRoster(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
-
-    if (!file) {
-      return;
-    }
-
-    this.importing.set(true);
-
-    this.playerEndpoint.import(file).subscribe({
-      next: (report: ImportReport) => {
-        this.importing.set(false);
-        this.load();
-
-        const skipped = report.skipped.length ? `, ${report.skipped.length} skipped` : '';
-        this.notify('success', `Import complete: ${report.created} added, ${report.matched} matched${skipped}.`);
-      },
-      error: (err) => {
-        this.importing.set(false);
-        this.notify('error', err.error?.message ?? 'That file could not be imported.');
-      },
-    });
-  }
-
   protected verify(player: PlayerResource): void {
     this.updateStatus(player, this.playerEndpoint.verify(player.id), 'Player verified.');
   }
@@ -518,7 +488,7 @@ export class PlayersManagementComponent implements OnInit {
     });
   }
 
-  private load(): void {
+  protected load(): void {
     this.loading.set(true);
     this.error.set('');
 

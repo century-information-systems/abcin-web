@@ -13,8 +13,12 @@ import {
   ClubResource,
   ClubStats,
   DuesCadence,
+  Gender,
   MemberCategory,
+  MembershipType,
   OfficialRole,
+  SaveClubMemberDto,
+  SaveOfficialDto,
 } from '../api/models/club.model';
 import {TransferWindowResource} from '../api/models/transfer-window.model';
 import {DATE_LONG} from '../shared/date-formats';
@@ -28,6 +32,9 @@ import {selectUser} from '../store/auth/auth.reducer';
 
 /** Mirrors App\Http\Requests\Concerns\UploadRules on the API. */
 const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+/** Mirrors UploadRules::DOCUMENT_MAX_KB on the API (official ID documents). */
+const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
 
 /**
  * Club dashboard. The club is resolved from the logged-in account
@@ -51,8 +58,10 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
         <nav class="floating-shell__nav" aria-label="Dashboard sections">
           <a class="floating-shell__link" href="#overview" (click)="scrollToSection($event, 'overview')">Overview</a>
-          <a class="floating-shell__link" href="#members" (click)="scrollToSection($event, 'members')">Members</a>
-          <a class="floating-shell__link" href="#excos" (click)="scrollToSection($event, 'excos')">Club Excos</a>
+          <a class="floating-shell__link" routerLink="/club/members" routerLinkActive="is-active">Members</a>
+          <a class="floating-shell__link" routerLink="/club/officials" routerLinkActive="is-active"
+            >Club Excos</a
+          >
           <a class="floating-shell__link" routerLink="/club/payments" routerLinkActive="is-active">Payments</a>
           <a class="floating-shell__link" routerLink="/club/reports" routerLinkActive="is-active">Reports</a>
         </nav>
@@ -185,7 +194,7 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
           </span>
           <span class="stat__label">Total players</span>
           <strong>{{ stats()?.total_players ?? '—' }}</strong>
-          <a class="stat__link" href="#members" (click)="scrollToSection($event, 'members')">View all</a>
+          <a class="stat__link" routerLink="/club/members">View all</a>
         </article>
 
         <article class="stat">
@@ -253,6 +262,7 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
             <span class="count">{{ members().length }}</span>
           </h2>
           <div class="card__head-actions">
+            <a class="btn btn--sm" routerLink="/club/members">Manage members</a>
             <button type="button" class="link-btn" (click)="downloadSampleRoster()">Download sample</button>
             <label
               class="btn btn--sm"
@@ -295,8 +305,10 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
               @for (member of members(); track member.id) {
                 <tr>
                   <td>
-                    <span class="avatar" aria-hidden="true">{{ initialsOf(member.player.name) }}</span>
-                    <span class="who">{{ member.player.name }}</span>
+                    <button type="button" class="member" (click)="openMember(member)">
+                      <span class="avatar" aria-hidden="true">{{ initialsOf(member.player.name) }}</span>
+                      <span class="who">{{ member.player.name }}</span>
+                    </button>
                   </td>
                   <td class="mono">{{ member.player.player_code ?? '—' }}</td>
                   <td class="cap">{{ member.player.category ?? '—' }}</td>
@@ -304,6 +316,7 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
                     <span class="pill" [attr.data-status]="member.status">{{ member.status }}</span>
                   </td>
                   <td class="right">
+                    <button type="button" class="ghost" (click)="openMember(member)">View</button>
                     <button type="button" class="ghost" [disabled]="readOnly()" (click)="openEdit(member)">Edit</button>
                     <button
                       type="button"
@@ -340,6 +353,7 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
             <span class="count">{{ officials().length }}</span>
           </h2>
           <div class="card__head-actions">
+            <a class="btn btn--sm" routerLink="/club/officials">Manage officials</a>
             <button type="button" class="btn btn--primary btn--sm" [disabled]="readOnly()" (click)="openAddOfficial()">
               Add exco
             </button>
@@ -372,6 +386,9 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
                   <td>{{ official.title ?? '—' }}</td>
                   <td>{{ official.show_publicly ? 'Yes' : 'No' }}</td>
                   <td class="right">
+                    @if (official.has_id_document) {
+                      <button type="button" class="ghost" (click)="downloadOfficialId(official)">ID</button>
+                    }
                     <button type="button" class="ghost" [disabled]="readOnly()" (click)="openEditOfficial(official)">
                       Edit
                     </button>
@@ -403,6 +420,84 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
       </section>
     </div>
 
+    @if (selectedMember(); as member) {
+      <div class="drawer">
+        <button
+          type="button"
+          class="drawer__scrim"
+          aria-label="Close profile"
+          (click)="closeMember()"
+        ></button>
+
+        <aside
+          class="drawer__panel"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="member-profile-title"
+        >
+          <header class="drawer__head">
+            <span class="avatar avatar--lg" aria-hidden="true">
+              {{ initialsOf(member.player.name) }}
+            </span>
+
+            <div class="drawer__id">
+              <h2 id="member-profile-title">{{ member.player.name }}</h2>
+              <p class="drawer__sub">
+                <span class="pill" [attr.data-type]="member.type">{{ member.type }}</span>
+                <span class="pill" [attr.data-status]="member.status">{{ member.status }}</span>
+              </p>
+            </div>
+
+            <button type="button" class="modal__close" aria-label="Close" (click)="closeMember()">
+              ×
+            </button>
+          </header>
+
+          <dl class="profile">
+            <div>
+              <dt>Player ID</dt>
+              <dd class="mono">{{ member.player.player_code ?? '—' }}</dd>
+            </div>
+            <div>
+              <dt>Category</dt>
+              <dd class="cap">{{ member.player.category ?? '—' }}</dd>
+            </div>
+            <div>
+              <dt>Gender</dt>
+              <dd class="cap">{{ member.player.gender ?? '—' }}</dd>
+            </div>
+            <div>
+              <dt>Date of birth</dt>
+              <dd>{{ formatDate(member.player.date_of_birth) }}</dd>
+            </div>
+            <div>
+              <dt>Email</dt>
+              <dd>{{ member.player.email ?? '—' }}</dd>
+            </div>
+            <div>
+              <dt>Phone</dt>
+              <dd>{{ member.player.phone ?? '—' }}</dd>
+            </div>
+            <div>
+              <dt>Joined</dt>
+              <dd>{{ formatDate(member.joined_at) }}</dd>
+            </div>
+            <div>
+              <dt>Approved</dt>
+              <dd>{{ formatDate(member.approved_at) }}</dd>
+            </div>
+          </dl>
+
+          <div class="drawer__actions">
+            <button type="button" class="btn" [disabled]="readOnly()" (click)="openEdit(member)">Edit member</button>
+            <button type="button" class="btn btn--danger" [disabled]="readOnly()" (click)="removeMember(member)">
+              Remove
+            </button>
+          </div>
+        </aside>
+      </div>
+    }
+
     @if (dialogOpen()) {
       <div class="modal">
         <button
@@ -431,36 +526,64 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
               }
             </label>
 
-            <label>
-              <span>Email</span>
-              <input type="email" formControlName="email" placeholder="e.g. ada.obi@example.com" />
-              @if (memberForm.controls.email.touched && memberForm.controls.email.invalid) {
-                <em class="err">Enter a valid email address.</em>
-              }
-              <small class="hint">
-                If this player signs up on their own later with this email, they'll be linked to
-                this roster entry instead of starting a duplicate one.
-              </small>
-            </label>
+            <div class="field-row">
+              <label>
+                <span>Email</span>
+                <input type="email" formControlName="email" placeholder="e.g. ada.obi@example.com" />
+                @if (memberForm.controls.email.touched && memberForm.controls.email.invalid) {
+                  <em class="err">Enter a valid email address.</em>
+                }
+              </label>
 
-            <label>
-              <span>Phone</span>
-              <input type="tel" inputmode="tel" maxlength="14" formControlName="phone" placeholder="0803 000 0000" />
-              @if (memberForm.controls.phone.touched && memberForm.controls.phone.hasError('phoneIncomplete')) {
-                <em class="err">That phone number looks incomplete.</em>
-              }
-              @if (memberForm.controls.phone.touched && memberForm.controls.phone.hasError('phoneTooLong')) {
-                <em class="err">That phone number has too many digits.</em>
-              }
-            </label>
+              <label>
+                <span>Phone</span>
+                <input type="tel" inputmode="tel" maxlength="14" formControlName="phone" placeholder="0803 000 0000" />
+                @if (memberForm.controls.phone.touched && memberForm.controls.phone.hasError('phoneIncomplete')) {
+                  <em class="err">That phone number looks incomplete.</em>
+                }
+                @if (memberForm.controls.phone.touched && memberForm.controls.phone.hasError('phoneTooLong')) {
+                  <em class="err">That phone number has too many digits.</em>
+                }
+              </label>
+            </div>
+            <small class="hint">
+              If this player signs up on their own later with this email, they'll be linked to
+              this roster entry instead of starting a duplicate one.
+            </small>
 
-            <label>
-              <span>Category</span>
-              <select formControlName="category">
-                <option value="active">Active</option>
-                <option value="veteran">Veteran</option>
-              </select>
-            </label>
+            <div class="field-row">
+              <label>
+                <span>Gender</span>
+                <select formControlName="gender">
+                  <option value="">Not set</option>
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                </select>
+              </label>
+
+              <label>
+                <span>Date of birth</span>
+                <input type="date" formControlName="date_of_birth" />
+              </label>
+            </div>
+
+            <div class="field-row">
+              <label>
+                <span>Category</span>
+                <select formControlName="category">
+                  <option value="active">Active</option>
+                  <option value="veteran">Veteran</option>
+                </select>
+              </label>
+
+              <label>
+                <span>Membership</span>
+                <select formControlName="type">
+                  <option value="primary">Primary club</option>
+                  <option value="secondary">Secondary club</option>
+                </select>
+              </label>
+            </div>
 
             <div class="modal__actions">
               <button type="button" class="btn" (click)="closeDialog()">Cancel</button>
@@ -600,22 +723,29 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
               <input type="text" formControlName="title" placeholder="e.g. Zonal Coordinator" />
             </label>
 
-            <label>
-              <span>Phone (optional)</span>
-              <input
-                type="tel"
-                inputmode="tel"
-                maxlength="14"
-                formControlName="phone"
-                placeholder="0803 000 0000"
-              />
-              @if (officialForm.controls.phone.touched && officialForm.controls.phone.hasError('phoneIncomplete')) {
-                <em class="err">That phone number looks incomplete.</em>
-              }
-              @if (officialForm.controls.phone.touched && officialForm.controls.phone.hasError('phoneTooLong')) {
-                <em class="err">That phone number has too many digits.</em>
-              }
-            </label>
+            <div class="field-row">
+              <label>
+                <span>Phone (optional)</span>
+                <input
+                  type="tel"
+                  inputmode="tel"
+                  maxlength="14"
+                  formControlName="phone"
+                  placeholder="0803 000 0000"
+                />
+                @if (officialForm.controls.phone.touched && officialForm.controls.phone.hasError('phoneIncomplete')) {
+                  <em class="err">That phone number looks incomplete.</em>
+                }
+                @if (officialForm.controls.phone.touched && officialForm.controls.phone.hasError('phoneTooLong')) {
+                  <em class="err">That phone number has too many digits.</em>
+                }
+              </label>
+
+              <label>
+                <span>Address (optional)</span>
+                <input type="text" formControlName="address" placeholder="Street, city" />
+              </label>
+            </div>
 
             <label class="avatar-upload">
               <span class="avatar-upload__label">Photo (optional)</span>
@@ -638,6 +768,22 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
               </span>
               @if (officialPhotoError()) {
                 <em class="err">{{ officialPhotoError() }}</em>
+              }
+            </label>
+
+            <label class="upload">
+              <span>ID document (optional, PDF or image, max 5 MB)</span>
+              <input
+                type="file"
+                accept="application/pdf,image/png,image/jpeg"
+                (change)="selectOfficialId($event)"
+              />
+              @if (officialIdError()) {
+                <em class="err">{{ officialIdError() }}</em>
+              } @else if (officialIdFile()) {
+                <em class="hint">Attached: {{ officialIdFile()?.name }}</em>
+              } @else if (hasExistingIdDocument()) {
+                <em class="hint">An ID document is on file — pick a file only to replace it.</em>
               }
             </label>
 
@@ -690,6 +836,7 @@ export class ClubDashboardComponent implements OnInit {
   protected readonly club = signal<ClubResource | null>(null);
   protected readonly stats = signal<ClubStats | null>(null);
   protected readonly members = signal<ClubMemberResource[]>([]);
+  protected readonly selectedMember = signal<ClubMemberResource | null>(null);
   protected readonly loading = signal(true);
   protected readonly loadError = signal('');
   protected readonly saving = signal(false);
@@ -705,11 +852,19 @@ export class ClubDashboardComponent implements OnInit {
   // CR-8 — view-only until paid: unpaid registration or a lapsed renewal.
   protected readonly readOnly = computed(() => !(this.club()?.in_good_standing ?? true));
 
+  /**
+   * Covers every field UpdateMemberRequest accepts — the club is the only
+   * place a player's contact details are captured, so the roster edit is a
+   * full profile edit rather than a rename.
+   */
   protected readonly memberForm = new FormGroup({
     name: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
     email: new FormControl('', {nonNullable: true, validators: [Validators.email]}),
     phone: new FormControl('', {nonNullable: true, validators: [nigerianPhone()]}),
+    gender: new FormControl<Gender | ''>('', {nonNullable: true}),
+    date_of_birth: new FormControl('', {nonNullable: true}),
     category: new FormControl<MemberCategory>('active', {nonNullable: true}),
+    type: new FormControl<MembershipType>('primary', {nonNullable: true}),
   });
 
   protected readonly clubForm = new FormGroup({
@@ -730,6 +885,9 @@ export class ClubDashboardComponent implements OnInit {
   protected readonly officialPhotoFile = signal<File | null>(null);
   protected readonly officialPhotoPreviewUrl = signal<string | null>(null);
   protected readonly officialPhotoError = signal('');
+  protected readonly officialIdFile = signal<File | null>(null);
+  protected readonly officialIdError = signal('');
+  protected readonly hasExistingIdDocument = signal(false);
   protected readonly officialRoles = ADDABLE_OFFICIAL_ROLES;
 
   protected readonly officialForm = new FormGroup({
@@ -737,6 +895,7 @@ export class ClubDashboardComponent implements OnInit {
     role: new FormControl<OfficialRole>('secretary', {nonNullable: true}),
     title: new FormControl('', {nonNullable: true}),
     phone: new FormControl('', {nonNullable: true, validators: [nigerianPhone()]}),
+    address: new FormControl('', {nonNullable: true}),
     show_publicly: new FormControl(true, {nonNullable: true}),
   });
 
@@ -834,11 +993,17 @@ export class ClubDashboardComponent implements OnInit {
   }
 
   @HostListener('document:keydown.escape')
+  protected closeOnEscape(): void {
+    this.closeDialog();
+    this.closeClubDialog();
+    this.closeOfficialDialog();
+    this.closeMember();
+  }
+
   protected closeDialog(): void {
     this.dialogOpen.set(false);
     this.editingId.set(null);
-    this.memberForm.reset({name: '', category: 'active'});
-    this.clubDialogOpen.set(false);
+    this.resetMemberForm();
   }
 
   protected openAdd(): void {
@@ -846,22 +1011,47 @@ export class ClubDashboardComponent implements OnInit {
       return;
     }
 
+    this.selectedMember.set(null);
     this.editingId.set(null);
-    this.memberForm.reset({name: '', email: '', phone: '', category: 'active'});
+    this.resetMemberForm();
     this.dialogOpen.set(true);
     this.focusName();
   }
 
   protected openEdit(member: ClubMemberResource): void {
+    this.selectedMember.set(null);
     this.editingId.set(member.id);
-    this.memberForm.setValue({
+    this.memberForm.reset({
       name: member.player.name,
       email: member.player.email ?? '',
       phone: member.player.phone ?? '',
+      gender: member.player.gender ?? '',
+      date_of_birth: member.player.date_of_birth ?? '',
       category: member.player.category ?? 'active',
+      type: member.type,
     });
     this.dialogOpen.set(true);
     this.focusName();
+  }
+
+  protected openMember(member: ClubMemberResource): void {
+    this.selectedMember.set(member);
+  }
+
+  protected closeMember(): void {
+    this.selectedMember.set(null);
+  }
+
+  private resetMemberForm(): void {
+    this.memberForm.reset({
+      name: '',
+      email: '',
+      phone: '',
+      gender: '',
+      date_of_birth: '',
+      category: 'active',
+      type: 'primary',
+    });
   }
 
   private focusName(): void {
@@ -876,12 +1066,17 @@ export class ClubDashboardComponent implements OnInit {
       return;
     }
 
-    const {name, email, phone, category} = this.memberForm.getRawValue();
-    const dto = {
+    const {name, email, phone, gender, date_of_birth, category, type} = this.memberForm.getRawValue();
+
+    // Blank optional fields are sent as null so clearing a phone/email sticks.
+    const dto: SaveClubMemberDto = {
       name: name.trim(),
       email: email.trim() || null,
       phone: phone.trim() ? normalizeNigerianPhone(phone.trim()) : null,
+      gender: gender || null,
+      date_of_birth: date_of_birth || null,
       category,
+      type,
     };
     const editingId = this.editingId();
 
@@ -919,6 +1114,7 @@ export class ClubDashboardComponent implements OnInit {
     this.clubEndpoint.removeMember(club.id, member.id).subscribe({
       next: () => {
         this.members.update((members) => members.filter((item) => item.id !== member.id));
+        this.selectedMember.set(null);
         this.refreshStats();
         this.notify('success', 'Member removed.');
       },
@@ -1072,8 +1268,10 @@ export class ClubDashboardComponent implements OnInit {
     }
 
     this.editingOfficialId.set(null);
-    this.officialForm.reset({name: '', role: 'secretary', title: '', phone: '', show_publicly: true});
+    this.officialForm.reset({name: '', role: 'secretary', title: '', phone: '', address: '', show_publicly: true});
     this.resetOfficialPhotoPreview();
+    this.resetOfficialIdPreview();
+    this.hasExistingIdDocument.set(false);
     this.officialDialogOpen.set(true);
   }
 
@@ -1088,15 +1286,19 @@ export class ClubDashboardComponent implements OnInit {
       role: official.role,
       title: official.title ?? '',
       phone: official.phone ?? '',
+      address: official.address ?? '',
       show_publicly: official.show_publicly,
     });
     this.resetOfficialPhotoPreview();
+    this.resetOfficialIdPreview();
+    this.hasExistingIdDocument.set(official.has_id_document);
     this.officialDialogOpen.set(true);
   }
 
   protected closeOfficialDialog(): void {
     this.officialDialogOpen.set(false);
     this.resetOfficialPhotoPreview();
+    this.resetOfficialIdPreview();
   }
 
   private resetOfficialPhotoPreview(): void {
@@ -1108,6 +1310,11 @@ export class ClubDashboardComponent implements OnInit {
     this.officialPhotoFile.set(null);
     this.officialPhotoPreviewUrl.set(null);
     this.officialPhotoError.set('');
+  }
+
+  private resetOfficialIdPreview(): void {
+    this.officialIdFile.set(null);
+    this.officialIdError.set('');
   }
 
   protected selectOfficialPhoto(event: Event): void {
@@ -1131,22 +1338,38 @@ export class ClubDashboardComponent implements OnInit {
     this.officialPhotoPreviewUrl.set(file ? URL.createObjectURL(file) : null);
   }
 
+  protected selectOfficialId(event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
+
+    this.officialIdError.set(
+      file && file.size > OFFICIAL_ID_MAX_BYTES ? 'The ID document must be 5MB or smaller.' : '',
+    );
+    this.officialIdFile.set(file);
+  }
+
   protected saveOfficial(): void {
     const club = this.club();
-    if (this.officialForm.invalid || !club || this.officialPhotoError()) {
+    if (
+      this.officialForm.invalid ||
+      !club ||
+      this.officialPhotoError() ||
+      this.officialIdError()
+    ) {
       this.officialForm.markAllAsTouched();
 
       return;
     }
 
-    const {name, role, title, phone, show_publicly} = this.officialForm.getRawValue();
-    const dto = {
+    const {name, role, title, phone, address, show_publicly} = this.officialForm.getRawValue();
+    const dto: SaveOfficialDto = {
       name: name.trim(),
       role,
       title: title.trim() || null,
       phone: phone.trim() ? normalizeNigerianPhone(phone.trim()) : null,
+      address: address.trim() || null,
       show_publicly,
       photo: this.officialPhotoFile(),
+      id_document: this.officialIdFile(),
     };
     const editingId = this.editingOfficialId();
 
@@ -1191,6 +1414,33 @@ export class ClubDashboardComponent implements OnInit {
     });
   }
 
+  /** The ID document is private, so it is fetched as a data URL and saved. */
+  protected downloadOfficialId(official: ClubOfficialResource): void {
+    const club = this.club();
+    if (!club) {
+      return;
+    }
+
+    this.clubEndpoint.officialIdDocument(club.id, official.id).subscribe({
+      next: (dataUrl) => {
+        let extension = 'jpg';
+
+        if (dataUrl.startsWith('data:application/pdf')) {
+          extension = 'pdf';
+        } else if (dataUrl.startsWith('data:image/png')) {
+          extension = 'png';
+        }
+
+        const link = document.createElement('a');
+        link.href = dataUrl;
+        link.download = `${official.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-id.${extension}`;
+        link.click();
+      },
+      error: (err) =>
+        this.notify('error', err.error?.message ?? 'That ID document could not be opened.'),
+    });
+  }
+
   /** Redirects to Paystack's hosted checkout — no dialog, no bank transfer. */
   protected payFee(type: 'club_registration' | 'club_renewal'): void {
     this.feeBusy.set(true);
@@ -1227,6 +1477,19 @@ export class ClubDashboardComponent implements OnInit {
         this.notify('error', err.error?.message ?? 'Could not open the certificate.');
       },
     });
+  }
+
+  /** DOB arrives as YYYY-MM-DD; timestamps arrive as full ISO strings. */
+  protected formatDate(value: string | null): string {
+    if (!value) {
+      return '—';
+    }
+
+    const parsed = new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00` : value);
+
+    return Number.isNaN(parsed.getTime())
+      ? value
+      : parsed.toLocaleDateString('en-GB', {day: '2-digit', month: 'short', year: 'numeric'});
   }
 
   /** Totals and pending approvals move with every roster change. */

@@ -3,7 +3,7 @@ import {Injectable, inject} from '@angular/core';
 import {Observable, map} from 'rxjs';
 import {environment} from '../../../environments/environment';
 import {ApiEnvelope, PaginationMeta} from '../models/api-envelope.model';
-import {ClubMemberResource, ImportReport} from '../models/club.model';
+import {ClubMemberResource, ImportPreview, ImportReport} from '../models/club.model';
 import {
   ListPlayersParams,
   PlayerResource,
@@ -100,13 +100,37 @@ export class PlayerEndpoint {
       .pipe(map((res) => res.data!));
   }
 
-  /** POST /players/import — admin bulk-uploading any club's roster (uses the sheet's own club columns). */
-  import(file: File): Observable<ImportReport> {
+  /**
+   * POST /players/import — admin bulk-uploading any club's roster (uses the
+   * sheet's own club columns). mode='player' never creates a club (an
+   * unmatched name just skips that membership); mode='combined' (default)
+   * can create one, except any name in excludeClubs — from the preview
+   * step's "keep these new clubs?" confirmation.
+   */
+  import(file: File, options: {mode?: 'player' | 'combined'; excludeClubs?: string[]} = {}): Observable<ImportReport> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+
+    if (options.mode) {
+      form.append('mode', options.mode);
+    }
+
+    for (const name of options.excludeClubs ?? []) {
+      form.append('exclude_clubs[]', name);
+    }
+
+    return this.http
+      .post<ApiEnvelope<ImportReport>>(`${this.baseUrl}/import`, form)
+      .pipe(map((res) => res.data!));
+  }
+
+  /** POST /players/import/preview — dry run reporting which club names already match vs. would be new. */
+  previewImport(file: File): Observable<ImportPreview> {
     const form = new FormData();
     form.append('file', file, file.name);
 
     return this.http
-      .post<ApiEnvelope<ImportReport>>(`${this.baseUrl}/import`, form)
+      .post<ApiEnvelope<ImportPreview>>(`${this.baseUrl}/import/preview`, form)
       .pipe(map((res) => res.data!));
   }
 

@@ -96,6 +96,14 @@ export const ADMIN_ROUTES: Routes = [
           import('./settings/settings.component').then((m) => m.SettingsComponent),
         data: {title: 'Platform Settings'},
       },
+      {
+        path: 'users',
+        loadComponent: () =>
+          import('../shared/user-management/user-management.component').then(
+            (m) => m.UserManagementComponent,
+          ),
+        data: {title: 'Users & Access'},
+      },
     ],
   },
 ];

@@ -17,6 +17,7 @@ export const PUBLIC_ROUTES: Routes = [
       {
         path: 'news/:slug',
         loadComponent: () => import('./news/news-details.component').then((m) => m.NewsDetailsComponent),
+        data: {title: 'ABCIN — News story'},
       },
       {
         path: 'gallery',

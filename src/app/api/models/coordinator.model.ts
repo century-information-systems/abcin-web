@@ -17,7 +17,17 @@ export interface CoordinatorResource {
   email: string;
   phone: string;
   bio: string | null;
+  is_claimed?: boolean;
   created_at?: string;
+}
+
+/** Response of GET /coordinators/me/report. */
+export interface ZoneReport {
+  clubs_count: number;
+  players_by_category: {active: number; veteran: number};
+  memberships: {approved: number; pending: number};
+  revenue_by_month: {period: string; amount: number}[];
+  clubs: {id: number; name: string; state: string; status: string; in_good_standing: boolean}[];
 }
 
 export interface SaveCoordinatorDto {
@@ -47,11 +57,9 @@ export const COORDINATOR_ROLES = [
 ] as const;
 
 /**
- * ABCIN's zone grouping has not been confirmed by the client yet — the plan
- * asks for it before the backend seeds the list. These are Nigeria's six
- * geopolitical zones as the placeholder set.
- *
- * TODO(M6): replace with the confirmed ABCIN grouping.
+ * Nigeria's six geopolitical zones — mirrors App\Enums\Zone on the API
+ * exactly, which is what a Coordinator's own `zone` field is validated
+ * against and scoped by (see CoordinatorPolicy/Role::Coordinator).
  */
 export const ABCIN_ZONES = [
   'North Central',

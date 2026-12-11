@@ -8,6 +8,7 @@ import {
   CoordinatorResource,
   ListCoordinatorsParams,
   SaveCoordinatorDto,
+  ZoneReport,
 } from '../models/coordinator.model';
 
 /**
@@ -76,5 +77,22 @@ export class CoordinatorEndpoint {
     return this.http
       .post<ApiEnvelope<null>>(`${this.baseUrl}/${id}/message`, dto)
       .pipe(map((res) => ({queued: res.success})));
+  }
+
+  /** POST /coordinators/{id}/assign-login — turns a bio listing into a real, zone-scoped account. */
+  assignLogin(id: number): Observable<{coordinator: CoordinatorResource; temporary_password: string | null}> {
+    return this.http
+      .post<ApiEnvelope<{coordinator: CoordinatorResource; temporary_password: string | null}>>(
+        `${this.baseUrl}/${id}/assign-login`,
+        {},
+      )
+      .pipe(map((res) => res.data!));
+  }
+
+  /** GET /coordinators/me/report — the signed-in Coordinator's own zonal report. */
+  myReport(): Observable<ZoneReport> {
+    return this.http
+      .get<ApiEnvelope<ZoneReport>>(`${this.baseUrl}/me/report`)
+      .pipe(map((res) => res.data!));
   }
 }
