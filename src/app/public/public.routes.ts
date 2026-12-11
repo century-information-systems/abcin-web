@@ -43,11 +43,16 @@ export const PUBLIC_ROUTES: Routes = [
       },
       // M2 stubs — the header links to these; each is replaced by its real
       // page as it lands.
+      // Verified players directory and the public profile behind each card.
       {
         path: 'players',
-        loadComponent: () =>
-          import('../shared/placeholder-page/placeholder-page').then((m) => m.PlaceholderPage),
-        data: {title: 'Players'},
+        loadComponent: () => import('./players/players-page.component').then((m) => m.PlayersPageComponent),
+        data: {title: 'ABCIN — Players'},
+      },
+      {
+        path: 'players/:code',
+        loadComponent: () => import('./players/player-profile.component').then((m) => m.PlayerProfileComponent),
+        data: {title: 'ABCIN — Player profile'},
       },
       {
         path: 'ranking',

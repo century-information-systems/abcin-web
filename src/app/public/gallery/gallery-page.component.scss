@@ -56,21 +56,60 @@
   color: var(--abcin-white);
 }
 
-.gallery__grid {
+.gallery__count {
+  padding: 26px 5vw 0;
+  color: #6b7280;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Bento grid: fixed rows, mixed tile sizes (hero = 2x2, wide = 2x1). */
+.gallery__bento {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 22px;
-  padding: 28px 5vw 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 170px;
+  gap: 18px;
+  padding: 20px 5vw 0;
 }
 
 .shot {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
   margin: 0;
+}
+
+.shot--hero {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+
+.shot--wide {
+  grid-column: span 2;
+}
+
+.shot--skeleton {
+  border-radius: var(--abcin-radius-md);
+  background: linear-gradient(110deg, #eceff3 8%, #f6f7f9 18%, #eceff3 33%);
+  background-size: 220% 100%;
+  animation: bento-shimmer 1.4s linear infinite;
+}
+
+@keyframes bento-shimmer {
+  to {
+    background-position: -220% 0;
+  }
 }
 
 .shot__button {
   position: relative;
   display: block;
+  flex: 1;
   width: 100%;
+  min-height: 0;
   padding: 0;
   overflow: hidden;
   border: 0;
@@ -82,7 +121,7 @@
 .shot__button img {
   display: block;
   width: 100%;
-  aspect-ratio: 4 / 3;
+  height: 100%;
   object-fit: cover;
   transition: transform 0.35s ease;
 }
@@ -126,6 +165,17 @@
 .gallery__empty {
   padding: 44px 5vw 0;
   color: #6b7280;
+}
+
+.gallery__retry {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--abcin-brand);
+  font: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .lightbox {
@@ -243,14 +293,22 @@
 }
 
 @media (max-width: 900px) {
-  .gallery__grid {
+  .gallery__bento {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 190px;
   }
 }
 
 @media (max-width: 640px) {
-  .gallery__grid {
+  .gallery__bento {
     grid-template-columns: 1fr;
+    grid-auto-rows: 220px;
+  }
+
+  .shot--hero,
+  .shot--wide {
+    grid-column: span 1;
+    grid-row: span 1;
   }
 
   .lightbox__meta {
