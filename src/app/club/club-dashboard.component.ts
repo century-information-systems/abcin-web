@@ -4,6 +4,7 @@ import {Store} from '@ngrx/store';
 import {Observable, forkJoin, map, of, switchMap, take, throwError} from 'rxjs';
 import {AuthEndpoint} from '../api/endpoints/auth.endpoint';
 import {ClubEndpoint} from '../api/endpoints/club.endpoint';
+import {ClubContext} from './club-context.service';
 import {PaymentEndpoint} from '../api/endpoints/payment.endpoint';
 import {TransferWindowEndpoint} from '../api/endpoints/transfer-window.endpoint';
 import {
@@ -25,9 +26,7 @@ import {DATE_LONG} from '../shared/date-formats';
 import {downloadCsv} from '../shared/download-csv';
 import {FORM_IMPORTS, FORMAT_IMPORTS, NAV_IMPORTS} from '../shared/shared-imports';
 import {nigerianPhone, normalizeNigerianPhone} from '../shared/validators/nigerian-phone.validator';
-import {NotificationsBellComponent} from '../shared/notifications-bell/notifications-bell.component';
 import {NotificationActions} from '../store/notification/notification.actions';
-import {AuthActions} from '../store/auth/auth.actions';
 import {selectUser} from '../store/auth/auth.reducer';
 
 /** Mirrors App\Http\Requests\Concerns\UploadRules on the API. */
@@ -44,36 +43,10 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
 @Component({
   selector: 'app-club-dashboard',
   standalone: true,
-  imports: [...NAV_IMPORTS, ...FORM_IMPORTS, ...FORMAT_IMPORTS, NotificationsBellComponent],
+  imports: [...NAV_IMPORTS, ...FORM_IMPORTS, ...FORMAT_IMPORTS],
   template: `
-    <div class="floating-shell">
-      <aside class="floating-shell__sidebar">
-        <a class="floating-shell__brand" routerLink="/" aria-label="ABCIN home">
-          <img src="images/abcin-logo.png" alt="" width="32" height="32" />
-          <span>
-            <strong>ABCIN</strong>
-            <em>Club portal</em>
-          </span>
-        </a>
-
-        <nav class="floating-shell__nav" aria-label="Dashboard sections">
-          <a class="floating-shell__link" href="#overview" (click)="scrollToSection($event, 'overview')">Overview</a>
-          <a class="floating-shell__link" routerLink="/club/members" routerLinkActive="is-active">Members</a>
-          <a class="floating-shell__link" routerLink="/club/officials" routerLinkActive="is-active"
-            >Club Excos</a
-          >
-          <a class="floating-shell__link" routerLink="/club/payments" routerLinkActive="is-active">Payments</a>
-          <a class="floating-shell__link" routerLink="/club/reports" routerLinkActive="is-active">Reports</a>
-        </nav>
-
-        <div class="floating-shell__account">
-          <app-notifications-bell />
-          <span class="floating-shell__who">{{ club()?.name ?? 'Your club' }}</span>
-          <button type="button" class="floating-shell__signout" (click)="logout()">Log out</button>
-        </div>
-      </aside>
-
-      <section class="dash floating-shell__content" id="overview">
+    <!-- The sidebar is ClubShellComponent's; this page is its content slot. -->
+    <section class="dash" id="overview">
       @if (loadError()) {
         <section class="card card--error" role="alert">
           <h2>This dashboard could not load</h2>
@@ -417,8 +390,7 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
           </table>
         </div>
       </section>
-      </section>
-    </div>
+    </section>
 
     @if (selectedMember(); as member) {
       <div class="drawer">
@@ -811,6 +783,7 @@ export class ClubDashboardComponent implements OnInit {
   private readonly paymentEndpoint = inject(PaymentEndpoint);
   private readonly transferWindowEndpoint = inject(TransferWindowEndpoint);
   private readonly store = inject(Store);
+  private readonly context = inject(ClubContext);
   private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
 
   constructor() {
@@ -899,20 +872,6 @@ export class ClubDashboardComponent implements OnInit {
     show_publicly: new FormControl(true, {nonNullable: true}),
   });
 
-  protected logout(): void {
-    this.store.dispatch(AuthActions.logout());
-  }
-
-  /**
-   * A plain `href="#id"` resolves against `<base href="/">` (index.html),
-   * not the current route — clicking one would navigate to `/#id` and
-   * reload the whole app instead of scrolling. Intercept and scroll instead.
-   */
-  protected scrollToSection(event: Event, id: string): void {
-    event.preventDefault();
-    document.getElementById(id)?.scrollIntoView({behavior: 'smooth', block: 'start'});
-  }
-
   protected initialsOf(name: string): string {
     return name
       .split(/\s+/)
@@ -947,6 +906,7 @@ export class ClubDashboardComponent implements OnInit {
       .subscribe({
         next: ({club, stats, members, officials}) => {
           this.club.set(club);
+          this.context.set(club);
           this.stats.set(stats);
           this.members.set(members);
           this.officials.set(officials);
@@ -1238,6 +1198,7 @@ export class ClubDashboardComponent implements OnInit {
       .subscribe({
         next: (updated) => {
           this.club.set(updated);
+          this.context.set(updated);
           this.saving.set(false);
           this.closeClubDialog();
           this.notify('success', 'Club updated.');

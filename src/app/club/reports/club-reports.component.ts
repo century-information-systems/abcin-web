@@ -6,7 +6,6 @@ import {ClubEndpoint} from '../../api/endpoints/club.endpoint';
 import {ClubReport} from '../../api/models/club.model';
 import {formatNaira} from '../../api/models/payment.model';
 import {NAV_IMPORTS} from '../../shared/shared-imports';
-import {NotificationActions} from '../../store/notification/notification.actions';
 import {selectUser} from '../../store/auth/auth.reducer';
 
 interface RevenueBar {

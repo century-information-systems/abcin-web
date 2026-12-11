@@ -132,6 +132,13 @@ $floating-width: 232px;
   padding-left: 0;
 }
 
+// For a shell whose content slot is a router outlet (the club shell) rather
+// than one dashboard page: keep the sidebar offset, drop the page padding so
+// each routed child applies its own (.dash / .page already do).
+.floating-shell__content--flush {
+  padding: 0;
+}
+
 // Collapse to a conventional top bar below the breakpoint the
 // admin/secretary/finance/technical shell already uses, for the same
 // reason: a fixed floating sidebar has no room on a phone-width screen.
@@ -164,5 +171,9 @@ $floating-width: 232px;
   .floating-shell__content {
     margin-left: 0;
     padding: $floating-gap;
+  }
+
+  .floating-shell__content--flush {
+    padding: 0;
   }
 }
