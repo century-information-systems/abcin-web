@@ -9,7 +9,6 @@ import {ClubResource, ClubStatus} from '../../api/models/club.model';
 import {DATE_LONG} from '../date-formats';
 import {FORM_IMPORTS, FORMAT_IMPORTS} from '../shared-imports';
 import {nigerianPhone, normalizeNigerianPhone} from '../validators/nigerian-phone.validator';
-import {passwordsMatch} from '../validators/password-match.validator';
 import {RosterImportComponent} from '../roster-import/roster-import.component';
 import {NotificationActions} from '../../store/notification/notification.actions';
 import {selectRole} from '../../store/auth/auth.reducer';
@@ -301,49 +300,19 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
               </div>
 
               <p class="muted">
-                Filling this in creates {{ club.name }}'s own login — pass these credentials to the
-                club once it's done.
+                The chairman's phone number below becomes {{ club.name }}'s login — their password
+                starts out as that same number, and they'll be asked to set a real one the first time
+                they sign in.
               </p>
 
               <form [formGroup]="registerForm" (ngSubmit)="submitRegister()">
                 <label>
-                  <span>Club email</span>
+                  <span>Club email (optional)</span>
                   <input type="email" formControlName="email" placeholder="club@example.com" />
                   @if (registerForm.controls.email.touched && registerForm.controls.email.invalid) {
-                    <em class="err">A valid email address is required.</em>
+                    <em class="err">That doesn't look like a valid email address.</em>
                   }
                 </label>
-
-                <label>
-                  <span>Club phone</span>
-                  <input
-                    type="tel"
-                    inputmode="tel"
-                    maxlength="14"
-                    formControlName="phone"
-                    placeholder="0803 000 0000"
-                  />
-                  @if (registerForm.controls.phone.touched && registerForm.controls.phone.hasError('required')) {
-                    <em class="err">A phone number is required.</em>
-                  }
-                  @if (registerForm.controls.phone.touched && registerForm.controls.phone.hasError('phoneIncomplete')) {
-                    <em class="err">That phone number looks incomplete.</em>
-                  }
-                </label>
-
-                <div class="field-row">
-                  <label>
-                    <span>Password</span>
-                    <input type="password" formControlName="password" placeholder="At least 8 characters" />
-                  </label>
-                  <label>
-                    <span>Confirm password</span>
-                    <input type="password" formControlName="password_confirmation" />
-                  </label>
-                </div>
-                @if (registerForm.hasError('passwordMismatch') && registerForm.controls.password_confirmation.touched) {
-                  <em class="err">Passwords do not match.</em>
-                }
 
                 <label>
                   <span>Club address</span>
@@ -372,8 +341,20 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
                 </label>
 
                 <label>
-                  <span>Chairman phone (optional)</span>
-                  <input type="tel" formControlName="chairman_phone" placeholder="0803 000 0000" />
+                  <span>Chairman phone</span>
+                  <input
+                    type="tel"
+                    inputmode="tel"
+                    maxlength="14"
+                    formControlName="chairman_phone"
+                    placeholder="0803 000 0000"
+                  />
+                  @if (registerForm.controls.chairman_phone.touched && registerForm.controls.chairman_phone.hasError('required')) {
+                    <em class="err">A phone number is required — it becomes the club's login.</em>
+                  }
+                  @if (registerForm.controls.chairman_phone.touched && registerForm.controls.chairman_phone.hasError('phoneIncomplete')) {
+                    <em class="err">That phone number looks incomplete.</em>
+                  }
                 </label>
 
                 <label class="avatar-upload">
@@ -460,19 +441,14 @@ export class ClubsManagementComponent implements OnInit {
   protected readonly registerLogoTouched = signal(false);
   protected readonly states = signal<string[]>([]);
 
-  protected readonly registerForm = new FormGroup(
-    {
-      email: new FormControl('', {nonNullable: true, validators: [Validators.required, Validators.email]}),
-      phone: new FormControl('', {nonNullable: true, validators: [Validators.required, nigerianPhone()]}),
-      password: new FormControl('', {nonNullable: true, validators: [Validators.required, Validators.minLength(8)]}),
-      password_confirmation: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
-      club_address: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
-      club_state: new FormControl('', {nonNullable: true}),
-      chairman_name: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
-      chairman_phone: new FormControl('', {nonNullable: true, validators: [nigerianPhone()]}),
-    },
-    {validators: [passwordsMatch('password', 'password_confirmation')]},
-  );
+  protected readonly registerForm = new FormGroup({
+    email: new FormControl('', {nonNullable: true, validators: [Validators.email]}),
+    club_address: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
+    club_state: new FormControl('', {nonNullable: true}),
+    chairman_name: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
+    // Doubles as the club's login — password starts out as this same number.
+    chairman_phone: new FormControl('', {nonNullable: true, validators: [Validators.required, nigerianPhone()]}),
+  });
 
   private page = 1;
 
@@ -577,9 +553,6 @@ export class ClubsManagementComponent implements OnInit {
     this.registerError.set('');
     this.registerForm.reset({
       email: '',
-      phone: '',
-      password: '',
-      password_confirmation: '',
       club_address: '',
       club_state: '',
       chairman_name: '',
@@ -634,22 +607,18 @@ export class ClubsManagementComponent implements OnInit {
       return;
     }
 
-    const {email, phone, password, password_confirmation, club_address, club_state, chairman_name, chairman_phone} =
-      this.registerForm.getRawValue();
+    const {email, club_address, club_state, chairman_name, chairman_phone} = this.registerForm.getRawValue();
 
     this.registerSaving.set(true);
     this.registerError.set('');
 
     this.clubEndpoint
       .registerExisting(target.id, {
-        email: email.trim(),
-        phone: normalizeNigerianPhone(phone.trim()),
-        password,
-        password_confirmation,
+        email: email.trim() || undefined,
         club_address: club_address.trim(),
         club_state: club_state.trim() || undefined,
         chairman_name: chairman_name.trim(),
-        chairman_phone: chairman_phone.trim() ? normalizeNigerianPhone(chairman_phone.trim()) : undefined,
+        chairman_phone: normalizeNigerianPhone(chairman_phone.trim()),
         logo: this.registerLogoFile()!,
       })
       .subscribe({

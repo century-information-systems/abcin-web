@@ -255,15 +255,13 @@ export interface UpdateClubDto {
 
 /** Field names match RegisterExistingClubRequest — an admin registering an imported club on its behalf. */
 export interface RegisterExistingClubDto {
-  email: string;
-  phone: string;
-  password: string;
-  password_confirmation: string;
+  email?: string;
   club_address: string;
   club_state?: string;
   logo: File;
   cac_document?: File | null;
   chairman_name: string;
-  chairman_phone?: string;
+  // Doubles as the club's login — password starts out as this same number.
+  chairman_phone: string;
   chairman_address?: string;
 }
