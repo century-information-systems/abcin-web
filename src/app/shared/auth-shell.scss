@@ -71,6 +71,38 @@
   }
 }
 
+// A way back to the public site from the hero side, matching the dark
+// panel's own tone rather than .auth-back's (light-panel) styling.
+.auth-home {
+  position: absolute;
+  top: 1.5rem;
+  left: 1.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--abcin-white);
+  font-size: var(--abcin-font-size-sm);
+  font-weight: 600;
+  text-decoration: none;
+  opacity: 0.85;
+  transition: opacity 0.15s ease;
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  &:hover {
+    opacity: 1;
+  }
+
+  &:focus-visible {
+    border-radius: 4px;
+    outline: 2px solid var(--abcin-white);
+    outline-offset: 3px;
+  }
+}
+
 .auth-shell__panel {
   flex: 1 1 60%;
   display: flex;
