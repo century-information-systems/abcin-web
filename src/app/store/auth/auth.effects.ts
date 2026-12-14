@@ -6,6 +6,7 @@ import {catchError, exhaustMap, map, of, tap} from 'rxjs';
 import {AuthEndpoint} from '../../api/endpoints/auth.endpoint';
 import {ROLE_HOME} from '../../auth/role';
 import {tokenStorage} from '../../auth/token-storage';
+import {LoginLoaderService} from '../../shared/login-loader/login-loader.service';
 import {NotificationActions} from '../notification/notification.actions';
 import {AuthActions} from './auth.actions';
 
@@ -44,14 +45,24 @@ export const clearTokenOnLogout$ = createEffect(
 );
 
 export const loginSuccessRedirect$ = createEffect(
-  (actions$ = inject(Actions), router = inject(Router)) =>
+  (actions$ = inject(Actions), router = inject(Router), loginLoader = inject(LoginLoaderService)) =>
     actions$.pipe(
       ofType(AuthActions.setUser),
       tap(({user}) => {
         // An account created with a predictable initial password (e.g. an
         // imported player's own phone number) must pick a real one before
         // doing anything else — see PlayerImportService on the API.
-        router.navigateByUrl(user.must_change_password ? '/auth/change-password' : ROLE_HOME[user.role]);
+        const target = user.must_change_password ? '/auth/change-password' : ROLE_HOME[user.role];
+
+        // Hold the full-screen ABCIN logo loader briefly before opening the
+        // dashboard, then let it fade out once the destination is active.
+        loginLoader.show();
+        setTimeout(() => {
+          void router
+            .navigateByUrl(target)
+            .catch(() => false)
+            .finally(() => setTimeout(() => loginLoader.hide(), 450));
+        }, 1100);
       }),
     ),
   {functional: true, dispatch: false},

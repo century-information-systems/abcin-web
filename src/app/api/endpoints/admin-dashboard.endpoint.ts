@@ -8,7 +8,7 @@ export interface AdminDashboardData {
   generated_at: string;
   clubs: number;
   players: number;
-  confirmed_payments_this_month: number;
+  confirmed_payments_this_year: number;
   pending_memberships: number;
   pending_players: number;
   pending_payments: number;

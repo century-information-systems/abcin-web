@@ -41,11 +41,11 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
           </p>
         </div>
         <div class="card__head-actions">
-          <button type="button" class="btn" [disabled]="exporting()" (click)="exportCsv()">
+          <button [class.is-loading]="exporting()" type="button" class="btn" [disabled]="exporting()" (click)="exportCsv()">
             {{ exporting() ? 'Exporting…' : 'Export CSV' }}
           </button>
           @if (canImport()) {
-            <button type="button" class="link-btn" (click)="downloadSampleRoster()">Download sample</button>
+            <button type="button" class="btn" (click)="downloadSampleRoster()">Download sample</button>
             <app-roster-import (imported)="load()" />
           }
           <span class="count">{{ meta().total }} players</span>
@@ -337,7 +337,7 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
 
               <div class="modal__actions">
                 <button type="button" class="btn" (click)="closeAccount()">Cancel</button>
-                <button type="submit" class="btn btn--primary" [disabled]="accountSaving()">
+                <button [class.is-loading]="accountSaving()" type="submit" class="btn btn--primary" [disabled]="accountSaving()">
                   {{ accountSaving() ? 'Saving…' : 'Save account' }}
                 </button>
               </div>

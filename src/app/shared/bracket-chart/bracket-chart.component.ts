@@ -132,7 +132,7 @@ interface ChartSection {
             @if (editable()) {
               <div class="bar__actions">
                 @if (drawn.bracket.format === 'round_robin' && !drawn.bracket.knockout_seeded) {
-                  <button
+                  <button [class.is-loading]="busy()"
                     type="button"
                     class="ghost"
                     data-action="seed-knockout"
@@ -142,7 +142,7 @@ interface ChartSection {
                     Seed knockout
                   </button>
                 }
-                <button type="button" class="ghost" data-action="reseed" [disabled]="busy()" (click)="reseed()">
+                <button [class.is-loading]="busy()" type="button" class="ghost" data-action="reseed" [disabled]="busy()" (click)="reseed()">
                   Re-draw
                 </button>
               </div>
@@ -259,7 +259,7 @@ interface ChartSection {
                 </div>
 
                 <footer class="result__foot">
-                  <button
+                  <button [class.is-loading]="busy()"
                     type="button"
                     class="btn btn--primary"
                     data-action="correct-result"
@@ -299,11 +299,11 @@ interface ChartSection {
 
                 <footer class="result__foot">
                   @if (canWalkover(picked)) {
-                    <button type="button" class="ghost" data-action="walkover" [disabled]="busy()" (click)="walkover(picked)">
+                    <button [class.is-loading]="busy()" type="button" class="ghost" data-action="walkover" [disabled]="busy()" (click)="walkover(picked)">
                       Walkover
                     </button>
                   }
-                  <button
+                  <button [class.is-loading]="busy()"
                     type="button"
                     class="btn btn--primary"
                     data-action="save-result"
@@ -343,7 +343,7 @@ interface ChartSection {
               </label>
             </div>
 
-            <button type="button" class="btn btn--primary" data-action="generate-bracket" [disabled]="busy()" (click)="generate()">
+            <button [class.is-loading]="busy()" type="button" class="btn btn--primary" data-action="generate-bracket" [disabled]="busy()" (click)="generate()">
               {{ busy() ? 'Generating…' : 'Generate draw' }}
             </button>
           </section>

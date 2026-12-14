@@ -208,6 +208,23 @@ export class ClubEndpoint {
       );
   }
 
+  /** DELETE /clubs/{club} — Super Admin only; also removes the club's login. */
+  delete(id: number): Observable<void> {
+    return this.http
+      .delete<ApiEnvelope<null>>(`${this.baseUrl}/${id}`)
+      .pipe(
+        map(() => undefined),
+        tap(() => {
+          this.audit.record({
+            action: 'club.deleted',
+            subject_type: 'club',
+            subject_id: id,
+            subject_label: `Club #${id} deleted`,
+          });
+        }),
+      );
+  }
+
   /** POST /clubs/{club}/register-existing — an admin registers an imported club on its behalf. */
   registerExisting(id: number, dto: RegisterExistingClubDto): Observable<ClubResource> {
     const form = new FormData();

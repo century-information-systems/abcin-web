@@ -100,7 +100,7 @@ import {NotificationActions} from '../../store/notification/notification.actions
           </label>
         </div>
 
-        <button type="submit" class="btn btn--primary" data-action="record-result" [disabled]="saving()">
+        <button [class.is-loading]="saving()" type="submit" class="btn btn--primary" data-action="record-result" [disabled]="saving()">
           {{ saving() ? 'Saving…' : 'Save result' }}
         </button>
       </form>

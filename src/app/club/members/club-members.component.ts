@@ -53,7 +53,7 @@ import {selectUser} from '../../store/auth/auth.reducer';
 
         <div class="page__actions">
           <a class="btn" routerLink="/club">Back to dashboard</a>
-          <button type="button" class="link-btn" (click)="downloadSampleRoster()">Download sample</button>
+          <button type="button" class="btn" (click)="downloadSampleRoster()">Download sample</button>
           <label class="btn" [class.is-disabled]="!club() || importing()">
             {{ importing() ? 'Importing…' : 'Import roster' }}
             <input
@@ -394,7 +394,7 @@ import {selectUser} from '../../store/auth/auth.reducer';
 
             <div class="modal__actions">
               <button type="button" class="btn" (click)="closeDialog()">Cancel</button>
-              <button type="submit" class="btn btn--primary" [disabled]="saving()">
+              <button [class.is-loading]="saving()" type="submit" class="btn btn--primary" [disabled]="saving()">
                 {{ editingId() ? 'Save changes' : 'Add member' }}
               </button>
             </div>

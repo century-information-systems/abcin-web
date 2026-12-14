@@ -241,7 +241,7 @@ import {NotificationActions} from '../../store/notification/notification.actions
 
             <div class="modal__actions">
               <button type="button" class="btn" (click)="closeForm()">Cancel</button>
-              <button type="submit" class="btn btn--primary" [disabled]="saving()">
+              <button [class.is-loading]="saving()" type="submit" class="btn btn--primary" [disabled]="saving()">
                 {{ saving() ? 'Saving…' : 'Save coordinator' }}
               </button>
             </div>
@@ -293,7 +293,7 @@ import {NotificationActions} from '../../store/notification/notification.actions
 
             <div class="modal__actions">
               <button type="button" class="btn" (click)="closeContact()">Cancel</button>
-              <button type="submit" class="btn btn--primary" [disabled]="sending()">
+              <button [class.is-loading]="sending()" type="submit" class="btn btn--primary" [disabled]="sending()">
                 {{ sending() ? 'Sending…' : 'Send message' }}
               </button>
             </div>
@@ -325,7 +325,7 @@ import {NotificationActions} from '../../store/notification/notification.actions
 
             <div class="modal__actions">
               <button type="button" class="btn" (click)="closeDelete()">Cancel</button>
-              <button
+              <button [class.is-loading]="deleting()"
                 type="button"
                 class="btn btn--danger"
                 [disabled]="deleting()"

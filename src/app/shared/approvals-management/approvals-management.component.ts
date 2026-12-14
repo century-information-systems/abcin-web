@@ -227,7 +227,7 @@ function isMembership(row: ClubMemberResource | PlayerResource): row is ClubMemb
 
             <div class="modal__actions">
               <button type="button" class="btn" (click)="closeReject()">Cancel</button>
-              <button type="button" class="btn btn--primary" [disabled]="saving()" (click)="confirmReject()">
+              <button [class.is-loading]="saving()" type="button" class="btn btn--primary" [disabled]="saving()" (click)="confirmReject()">
                 Reject request
               </button>
             </div>

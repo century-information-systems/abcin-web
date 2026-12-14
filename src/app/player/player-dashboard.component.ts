@@ -35,7 +35,7 @@ import {selectUser} from '../store/auth/auth.reducer';
            the other dashboards use, so the content runs full width. -->
       <header class="topbar">
         <a class="topbar__brand" routerLink="/" aria-label="ABCIN home">
-          <img src="images/abcin-logo.png" alt="" width="32" height="32" />
+          <img src="images/abcin-logo.png" alt="" width="52" height="52" />
           <span class="topbar__marks">
             <strong>ABCIN</strong>
             <em>Player portal</em>
@@ -319,7 +319,7 @@ import {selectUser} from '../store/auth/auth.reducer';
                       {{ duesPeriodLabel(membership.club!.dues_cadence) }}
                     </span>
                   </div>
-                  <button
+                  <button [class.is-loading]="feeBusy()"
                     type="button"
                     class="btn btn--primary btn--sm"
                     [disabled]="feeBusy()"
@@ -407,7 +407,7 @@ import {selectUser} from '../store/auth/auth.reducer';
 
             <div class="modal__actions">
               <button type="button" class="btn" (click)="closeProfileDialog()">Cancel</button>
-              <button type="submit" class="btn btn--primary" [disabled]="saving()">Save changes</button>
+              <button [class.is-loading]="saving()" type="submit" class="btn btn--primary" [disabled]="saving()">Save changes</button>
             </div>
           </form>
         </div>

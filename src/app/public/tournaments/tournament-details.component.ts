@@ -88,7 +88,7 @@ import {NotificationActions} from '../../store/notification/notification.actions
                 }
               </select>
             </label>
-            <button type="button" class="action" [disabled]="entering()" (click)="enter(event)">
+            <button type="button" class="action" [class.is-loading]="entering()" [disabled]="entering()" (click)="enter(event)">
               {{ entering() ? 'Registering…' : 'Register' }}
             </button>
           } @else {

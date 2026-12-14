@@ -29,7 +29,7 @@ import {FORMAT_IMPORTS} from '../shared-imports';
             <h1>Payment received</h1>
             <p>{{ payment()!.amount / 100 | currency: 'NGN' : '₦' : '1.0-2' }} — thank you.</p>
             @if (payment()!.has_certificate) {
-              <button type="button" class="btn" [disabled]="certificateLoading()" (click)="openCertificate()">
+              <button [class.is-loading]="certificateLoading()" type="button" class="btn" [disabled]="certificateLoading()" (click)="openCertificate()">
                 {{ certificateLoading() ? 'Opening…' : 'View certificate' }}
               </button>
             }
@@ -44,7 +44,7 @@ import {FORMAT_IMPORTS} from '../shared-imports';
               <span class="callback__icon callback__icon--err" aria-hidden="true">✕</span>
               <h1>Something went wrong</h1>
               <p>{{ error() }}</p>
-              <button type="button" class="btn" [disabled]="verifying()" (click)="verify()">Verify payment</button>
+              <button [class.is-loading]="verifying()" type="button" class="btn" [disabled]="verifying()" (click)="verify()">Verify payment</button>
             } @else {
               <span class="callback__spinner" aria-hidden="true"></span>
               <h1>Confirming your payment…</h1>

@@ -163,7 +163,7 @@ import {NotificationActions} from '../../store/notification/notification.actions
 
               <footer class="modal__foot">
                 <button type="button" class="ghost" (click)="close()">Cancel</button>
-                <button type="submit" class="btn btn--primary" [disabled]="saving()">
+                <button [class.is-loading]="saving()" type="submit" class="btn btn--primary" [disabled]="saving()">
                   {{ saving() ? 'Saving…' : editing() ? 'Save changes' : 'Create tournament' }}
                 </button>
               </footer>

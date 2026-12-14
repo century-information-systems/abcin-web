@@ -39,7 +39,7 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
           </p>
         </div>
         <div class="card__head-actions">
-          <button type="button" class="btn" [disabled]="exporting()" (click)="exportCsv()">
+          <button [class.is-loading]="exporting()" type="button" class="btn" [disabled]="exporting()" (click)="exportCsv()">
             {{ exporting() ? 'Exporting…' : 'Export CSV' }}
           </button>
           @if (canRegisterOnBehalf()) {
@@ -172,6 +172,7 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
                         <button
                           type="button"
                           class="ghost ghost--danger"
+                          [class.is-loading]="actingId() === club.id"
                           [disabled]="actingId() === club.id"
                           (click)="suspend(club)"
                         >
@@ -181,12 +182,21 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
                         <button
                           type="button"
                           class="ghost"
+                          [class.is-loading]="actingId() === club.id"
                           [disabled]="actingId() === club.id"
                           (click)="approve(club)"
                         >
                           {{ club.status === 'suspended' ? 'Reinstate' : 'Approve' }}
                         </button>
                       }
+                      <button
+                        type="button"
+                        class="ghost ghost--danger"
+                        [disabled]="actingId() === club.id"
+                        (click)="askDelete(club)"
+                      >
+                        Delete
+                      </button>
                     }
                   </td>
                 </tr>
@@ -304,7 +314,7 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
               <h3 class="detail__title">CAC certificate</h3>
 
               @if (club.has_cac_document) {
-                <button type="button" class="btn btn--sm" [disabled]="cacLoading()" (click)="openCac(club)">
+                <button [class.is-loading]="cacLoading()" type="button" class="btn btn--sm" [disabled]="cacLoading()" (click)="openCac(club)">
                   {{ cacLoading() ? 'Opening…' : 'View CAC certificate' }}
                 </button>
 
@@ -442,7 +452,7 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
 
                 <div class="modal__actions">
                   <button type="button" class="btn" (click)="closeRegister()">Cancel</button>
-                  <button type="submit" class="btn btn--primary" [disabled]="registerSaving()">
+                  <button [class.is-loading]="registerSaving()" type="submit" class="btn btn--primary" [disabled]="registerSaving()">
                     {{ registerSaving() ? 'Registering…' : 'Register club' }}
                   </button>
                 </div>
@@ -450,6 +460,35 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
             </div>
           </div>
         }
+      }
+      @if (deleteTarget(); as club) {
+        <div class="modal">
+          <button
+            type="button"
+            class="modal__scrim"
+            aria-label="Close dialog"
+            (click)="closeDelete()"
+          ></button>
+
+          <div class="modal__panel" role="alertdialog" aria-modal="true" aria-labelledby="delete-club-title">
+            <div class="modal__head">
+              <h2 id="delete-club-title">Delete {{ club.name }}?</h2>
+              <button type="button" class="modal__close" aria-label="Close" (click)="closeDelete()">×</button>
+            </div>
+
+            <p class="muted">
+              This permanently removes {{ club.name }} ({{ club.club_code }}), its officials, roster memberships,
+              payment records, uploaded files and its login account. This cannot be undone.
+            </p>
+
+            <div class="modal__actions">
+              <button type="button" class="btn" [disabled]="deleteBusy()" (click)="closeDelete()">Cancel</button>
+              <button [class.is-loading]="deleteBusy()" type="button" class="btn btn--danger" [disabled]="deleteBusy()" (click)="confirmDelete(club)">
+                {{ deleteBusy() ? 'Deleting…' : 'Delete club' }}
+              </button>
+            </div>
+          </div>
+        </div>
       }
     </section>
   `,
@@ -474,6 +513,10 @@ export class ClubsManagementComponent implements OnInit {
   protected readonly summary = signal<ClubSummary>({total: 0, active: 0, pending: 0, suspended: 0, missing_state: 0});
   protected readonly summaryLoading = signal(true);
   protected readonly exporting = signal(false);
+
+  // Super Admin deletion — asks for confirmation before the irreversible delete.
+  protected readonly deleteTarget = signal<ClubResource | null>(null);
+  protected readonly deleteBusy = signal(false);
 
   // Read-only detail dialog (Super Admin and Secretary both get it).
   protected readonly detail = signal<ClubResource | null>(null);
@@ -559,6 +602,41 @@ export class ClubsManagementComponent implements OnInit {
 
   protected suspend(club: ClubResource): void {
     this.updateStatus(club, this.clubEndpoint.suspend(club.id), 'Club suspended.');
+  }
+
+  protected askDelete(club: ClubResource): void {
+    this.deleteTarget.set(club);
+  }
+
+  protected closeDelete(): void {
+    if (this.deleteBusy()) {
+      return;
+    }
+
+    this.deleteTarget.set(null);
+  }
+
+  protected confirmDelete(club: ClubResource): void {
+    this.deleteBusy.set(true);
+
+    this.clubEndpoint.delete(club.id).subscribe({
+      next: () => {
+        this.deleteBusy.set(false);
+        this.deleteTarget.set(null);
+
+        if (this.detail()?.id === club.id) {
+          this.closeDetail();
+        }
+
+        this.clubs.update((clubs) => clubs.filter((item) => item.id !== club.id));
+        this.notify('success', `${club.name} deleted.`);
+        this.load();
+      },
+      error: (err) => {
+        this.deleteBusy.set(false);
+        this.notify('error', err.error?.message ?? 'That club could not be deleted.');
+      },
+    });
   }
 
   /** Opens the club's read-only detail view; GET /clubs/{club} adds the officials. */
@@ -699,7 +777,9 @@ export class ClubsManagementComponent implements OnInit {
 
   @HostListener('document:keydown.escape')
   protected onEscape(): void {
-    if (this.detailOpen()) {
+    if (this.deleteTarget()) {
+      this.closeDelete();
+    } else if (this.detailOpen()) {
       this.closeDetail();
     }
   }

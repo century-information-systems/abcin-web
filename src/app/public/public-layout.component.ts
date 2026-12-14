@@ -295,6 +295,7 @@ export class PublicLayoutComponent {
       heading: 'Quick links',
       links: [
         {label: 'Home', path: '/'},
+        {label: 'About Us', path: '/about'},
         {label: 'News', path: '/news'},
         {label: 'Gallery', path: '/gallery'},
         {label: 'Tournaments', path: '/tournaments'},
@@ -322,6 +323,7 @@ export class PublicLayoutComponent {
 
   protected readonly primaryNav = [
     {label: 'Home', path: '/', exact: true},
+    {label: 'About Us', path: '/about'},
     {label: 'Gallery', path: '/gallery'},
     {label: 'Clubs', path: '/clubs'},
     {label: 'Players', path: '/players'},
@@ -331,6 +333,7 @@ export class PublicLayoutComponent {
   ];
 
   protected readonly moreLinks = [
+    {label: 'About Us', path: '/about'},
     {label: 'News', path: '/news'},
     {label: 'Gallery', path: '/gallery'},
     {label: 'Clubs', path: '/clubs'},

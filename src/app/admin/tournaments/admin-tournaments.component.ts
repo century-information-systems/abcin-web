@@ -8,6 +8,7 @@ import {TournamentV2Endpoint} from '../../api/endpoints/tournament-v2.endpoint';
 import {BracketMatchV2, BracketV2Endpoint, BracketViewV2} from '../../api/endpoints/bracket-v2.endpoint';
 import {EventDefinition, EventEntryV2, EventFormat, TournamentDraft, TournamentV2} from '../../api/models/tournament-v2.model';
 import {NotificationActions} from '../../store/notification/notification.actions';
+import {formatLongDateRange, formatLongDateTime} from '../../shared/date-formats';
 
 const blank = (): TournamentDraft => ({
   name: '', description: '', organiser: '', contact_email: '', contact_phone: '', venue: '', address: '', state: '',
@@ -40,7 +41,7 @@ const blank = (): TournamentDraft => ({
           @for (tournament of tournaments(); track tournament.id) {
             <article class="tournament">
               <div><span class="state">{{ tournament.status }}</span><h2>{{ tournament.name }}</h2>
-                <p>{{ tournament.venue }} · {{ tournament.start_date }} to {{ tournament.end_date }}</p>
+                <p>{{ tournament.venue }} · {{ formatRange(tournament.start_date, tournament.end_date) }}</p>
                 <small>{{ tournament.events.length }} events</small></div>
               <div class="actions"><button type="button" (click)="edit(tournament)">Manage</button>
                 <a [routerLink]="['/tournaments', tournament.slug]">Public page</a></div>
@@ -97,8 +98,8 @@ const blank = (): TournamentDraft => ({
         <div class="panel preview"><span class="state">Draft preview</span><h2>{{ draft.name || 'Tournament name' }}</h2>
           @if (selectedTournament()?.banner_url; as banner) { <img class="banner" [src]="banner" alt="Tournament banner" /> }
           <p>{{ draft.description }}</p><dl><div><dt>Where</dt><dd>{{ draft.venue }}, {{ draft.state }}</dd></div>
-            <div><dt>When</dt><dd>{{ draft.start_date }} to {{ draft.end_date }}</dd></div>
-            <div><dt>Registration closes</dt><dd>{{ draft.registration_closes_at ? (draft.registration_closes_at | date: 'medium') : 'Not set' }}</dd></div>
+            <div><dt>When</dt><dd>{{ formatRange(draft.start_date, draft.end_date) }}</dd></div>
+            <div><dt>Registration closes</dt><dd>{{ draft.registration_closes_at ? formatDateTime(draft.registration_closes_at) : 'Not set' }}</dd></div>
             <div><dt>Price</dt><dd>{{ draft.fee_model === 'free' ? 'Free' : draft.fee_model === 'per_tournament' ? 'Per tournament' : 'Per event' }}</dd></div></dl>
           <div class="preview-workspace">
             <section class="preview-block">
@@ -123,8 +124,8 @@ const blank = (): TournamentDraft => ({
               </section>
             }
           </div>
-          <footer><button type="button" (click)="step.set('events')">Back</button><button type="button" class="primary" [disabled]="busy()" (click)="save()">Save draft</button>
-            @if (selectedTournament()?.status === 'draft') { <button type="button" [disabled]="busy()" (click)="publish()">Publish tournament</button> }</footer>
+          <footer><button type="button" (click)="step.set('events')">Back</button><button [class.is-loading]="busy()" type="button" class="primary" [disabled]="busy()" (click)="save()">Save draft</button>
+            @if (selectedTournament()?.status === 'draft') { <button [class.is-loading]="busy()" type="button" [disabled]="busy()" (click)="publish()">Publish tournament</button> }</footer>
         </div>
       }
 
@@ -193,6 +194,8 @@ export class AdminTournamentsComponent implements OnInit {
   protected resultScore = '';
   protected resultOutcome: 'played' | 'walkover' | 'retirement' = 'played';
   protected readonly busy = signal(false);
+  protected readonly formatRange = formatLongDateRange;
+  protected readonly formatDateTime = formatLongDateTime;
   protected readonly rejecting = signal<EventEntryV2 | null>(null);
   protected rejectionReason = '';
   protected draft = blank();

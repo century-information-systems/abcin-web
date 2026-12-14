@@ -12,6 +12,7 @@ import {GalleryPhotoResource} from '../../api/models/gallery.model';
 import {LeaderEndpoint} from '../../api/endpoints/leader.endpoint';
 import {LeaderGroup, LeaderResource} from '../../api/models/leader.model';
 import {NAV_IMPORTS} from '../../shared/shared-imports';
+import {formatLongDateRange} from '../../shared/date-formats';
 import {
   FeaturedTournamentCard,
   FeaturedTournamentsComponent,
@@ -302,7 +303,7 @@ export class LandingPageComponent implements OnInit, OnDestroy {
   protected readonly featuredTournaments = (): FeaturedTournamentCard[] => this.liveTournaments().slice(0, 3).map((event) => ({
     id: String(event.id), poster: 'crest', imageUrl: event.banner_url, title: event.name,
     location: [event.venue, event.state].filter(Boolean).join(', '),
-    dates: `${event.start_date} to ${event.end_date}`, cta: 'View tournament',
+    dates: formatLongDateRange(event.start_date, event.end_date), cta: 'View tournament',
     link: `/tournaments/${event.slug}`,
   }));
 

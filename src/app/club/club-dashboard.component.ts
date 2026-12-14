@@ -64,7 +64,7 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
               Your club's annual renewal is overdue — pay it to regain full access. Until then you can view
               your data but not edit it.
             }
-            <button
+            <button [class.is-loading]="feeBusy()"
               type="button"
               class="stat__action"
               [disabled]="feeBusy()"
@@ -192,7 +192,11 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
               <svg viewBox="0 0 20 20" fill="none"><path d="M4.75 2.75h7l3.5 3.5v11h-10.5v-14.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" /><path d="M11.5 2.75v3.5h3.5M7.25 11h5.5M7.25 13.75h3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" /></svg>
             }
           </span>
-          @if (!club()?.registration_fee_paid) {
+          @if (club()?.fee_grace_active) {
+            <span class="stat__label">{{ club()?.registration_fee_paid ? 'Annual renewal' : 'Annual Registration Fee' }}</span>
+            <strong>Due {{ club()?.fee_grace_ends_at | date: DATE_LONG }}</strong>
+            <span class="stat__link">One-month grace period</span>
+          } @else if (!club()?.registration_fee_paid) {
             <span class="stat__label">Annual Registration Fee</span>
             <strong>{{ feesLoaded() ? (registrationFeeKobo() / 100 | currency: 'NGN' : '₦' : '1.0-0') : 'Loading fee…' }}</strong>
             <button type="button" class="stat__action" [disabled]="feeBusy() || !feesLoaded()" (click)="payFee('club_registration')">Pay now</button>
@@ -204,7 +208,7 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
             <span class="stat__label">Certificate</span>
             <strong>Up to date</strong>
             @if (club()?.certificate_payment_id) {
-              <button type="button" class="stat__action" [disabled]="certificateLoading()" (click)="openCertificate()">
+              <button [class.is-loading]="certificateLoading()" type="button" class="stat__action" [disabled]="certificateLoading()" (click)="openCertificate()">
                 {{ certificateLoading() ? 'Opening…' : 'View / download' }}
               </button>
             }
@@ -566,7 +570,7 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
 
             <div class="modal__actions">
               <button type="button" class="btn" (click)="closeDialog()">Cancel</button>
-              <button type="submit" class="btn btn--primary" [disabled]="saving()">
+              <button [class.is-loading]="saving()" type="submit" class="btn btn--primary" [disabled]="saving()">
                 Save changes
               </button>
             </div>
@@ -681,7 +685,7 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
               @if (!profileCompletionRequired()) {
                 <button type="button" class="btn" (click)="closeClubDialog()">Cancel</button>
               }
-              <button type="submit" class="btn btn--primary" [disabled]="saving()">Save changes</button>
+              <button [class.is-loading]="saving()" type="submit" class="btn btn--primary" [disabled]="saving()">Save changes</button>
             </div>
           </form>
         </div>
@@ -797,7 +801,7 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
 
             <div class="modal__actions">
               <button type="button" class="btn" (click)="closeOfficialDialog()">Cancel</button>
-              <button type="submit" class="btn btn--primary" [disabled]="savingOfficial()">
+              <button [class.is-loading]="savingOfficial()" type="submit" class="btn btn--primary" [disabled]="savingOfficial()">
                 Save changes
               </button>
             </div>
@@ -929,7 +933,8 @@ export class ClubDashboardComponent implements OnInit {
   }
 
   protected canAddMembers(): boolean {
-    return (this.club()?.registration_fee_paid ?? false) && !this.readOnly();
+    const club = this.club();
+    return (club?.registration_fee_paid || club?.fee_grace_active || false) && !this.readOnly();
   }
 
   protected isRenewalDue(): boolean {

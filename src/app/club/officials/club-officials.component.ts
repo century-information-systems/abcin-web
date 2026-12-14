@@ -239,7 +239,7 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
 
             <div class="modal__actions">
               <button type="button" class="btn" (click)="closeDialog()">Cancel</button>
-              <button type="submit" class="btn btn--primary" [disabled]="saving()">
+              <button [class.is-loading]="saving()" type="submit" class="btn btn--primary" [disabled]="saving()">
                 {{ editingId() ? 'Save changes' : 'Add official' }}
               </button>
             </div>

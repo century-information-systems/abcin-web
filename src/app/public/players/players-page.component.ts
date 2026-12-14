@@ -50,18 +50,32 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 24, total: 0, las
       @if (players().length) {
         <div class="players-grid">
           @for (player of players(); track player.player_code) {
-            <a class="player-card" [routerLink]="['/players', player.player_code]">
-              @if (player.photo_url) {
-                <img class="player-card__photo" [src]="player.photo_url" [alt]="player.name" loading="lazy" />
-              } @else {
-                <span class="player-card__photo player-card__photo--empty" aria-hidden="true">{{ initialsOf(player.name) }}</span>
-              }
+            <a class="player-pill" [routerLink]="['/players', player.player_code]">
+              <span class="player-pill__avatars">
+                @if (player.photo_url) {
+                  <img class="player-pill__avatar" [src]="player.photo_url" [alt]="player.name" loading="lazy" />
+                } @else {
+                  <span class="player-pill__avatar player-pill__avatar--empty" aria-hidden="true">{{ initialsOf(player.name) }}</span>
+                }
+                @if (player.club?.logo_url) {
+                  <img
+                    class="player-pill__club-logo"
+                    [src]="player.club!.logo_url!"
+                    [alt]="player.club!.name + ' logo'"
+                    loading="lazy"
+                  />
+                } @else if (player.club) {
+                  <span class="player-pill__club-logo player-pill__club-logo--empty" aria-hidden="true">
+                    {{ initialsOf(player.club!.name) }}
+                  </span>
+                }
+              </span>
 
-              <div class="player-card__body">
+              <span class="player-pill__body">
                 <strong>{{ player.name }}</strong>
-                <span class="player-card__meta">{{ player.club?.name ?? 'No club yet' }}</span>
-                <span class="player-card__meta">{{ player.player_code }} · {{ player.category }}</span>
-              </div>
+                <span class="player-pill__meta">{{ player.club?.name ?? 'No club yet' }}</span>
+                <span class="player-pill__meta">{{ player.player_code }} · {{ player.category }}</span>
+              </span>
             </a>
           }
         </div>
@@ -119,37 +133,76 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 24, total: 0, las
       cursor: pointer;
     }
 
-    .players-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
-    .player-card {
+    .players-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 14px;
+    }
+    .player-pill {
       display: flex;
-      flex-direction: column;
-      gap: 12px;
-      padding: 16px;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 16px;
       border: 1px solid #e5e7eb;
-      border-radius: 12px;
+      border-radius: 999px;
       background: white;
       color: inherit;
       text-decoration: none;
-      transition: box-shadow .15s ease, transform .15s ease;
+      transition: box-shadow .15s ease, border-color .15s ease, transform .15s ease;
     }
-    .player-card:hover { box-shadow: 0 10px 24px rgb(17 24 39 / 8%); transform: translateY(-2px); }
-    .player-card__photo {
-      width: 100%;
-      aspect-ratio: 4 / 5;
-      border-radius: 10px;
+    .player-pill:hover {
+      border-color: #bbf7d0;
+      box-shadow: 0 8px 20px rgb(17 24 39 / 8%);
+      transform: translateY(-1px);
+    }
+    .player-pill__avatars { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .player-pill__avatar {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
       object-fit: cover;
       background: #eef1f4;
+      flex-shrink: 0;
     }
-    .player-card__photo--empty {
+    .player-pill__avatar--empty {
       display: grid;
       place-items: center;
       color: var(--abcin-brand);
-      font-size: 2rem;
+      font-size: 1.05rem;
       font-weight: 900;
     }
-    .player-card__body { display: grid; gap: 2px; }
-    .player-card__body strong { font-size: 1rem; }
-    .player-card__meta { color: #6b7280; font-size: .8rem; }
+    .player-pill__club-logo {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      object-fit: contain;
+      background: white;
+      border: 1px solid #e5e7eb;
+      padding: 2px;
+      flex-shrink: 0;
+    }
+    .player-pill__club-logo--empty {
+      display: grid;
+      place-items: center;
+      color: #4b5563;
+      font-size: .55rem;
+      font-weight: 800;
+    }
+    .player-pill__body { display: grid; gap: 1px; min-width: 0; }
+    .player-pill__body strong {
+      font-size: .95rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .player-pill__meta {
+      color: #6b7280;
+      font-size: .76rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    @media (max-width: 560px) { .players-grid { grid-template-columns: 1fr; } }
 
     .empty { color: #6b7280; padding: 2rem 0; }
 
@@ -164,9 +217,6 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 24, total: 0, las
     }
     .pager button:disabled { opacity: .4; cursor: not-allowed; }
 
-    @media (max-width: 1000px) { .players-grid { grid-template-columns: repeat(3, 1fr); } }
-    @media (max-width: 760px) { .players-grid { grid-template-columns: repeat(2, 1fr); } }
-    @media (max-width: 480px) { .players-grid { grid-template-columns: 1fr; } }
   `,
 })
 export class PlayersPageComponent implements OnInit {

@@ -64,7 +64,7 @@ interface RevenueBar {
           </p>
         </div>
         <div class="head__actions">
-          <button type="button" class="btn" [disabled]="exporting()" (click)="exportCsv()">
+          <button [class.is-loading]="exporting()" type="button" class="btn" [disabled]="exporting()" (click)="exportCsv()">
             {{ exporting() ? 'Exporting…' : 'Export CSV' }}
           </button>
           <span class="count">{{ meta().total }} payments</span>
@@ -290,7 +290,7 @@ interface RevenueBar {
             </dl>
 
             @if (payment.has_certificate) {
-              <button type="button" class="btn" [disabled]="downloadingCertificate()" (click)="downloadCertificate(payment)">
+              <button [class.is-loading]="downloadingCertificate()" type="button" class="btn" [disabled]="downloadingCertificate()" (click)="downloadCertificate(payment)">
                 {{ downloadingCertificate() ? 'Opening…' : 'View certificate' }}
               </button>
             }

@@ -134,7 +134,7 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
 
             <div class="modal__actions">
               <button type="button" class="btn" (click)="closeCreate()">Cancel</button>
-              <button type="submit" class="btn btn--primary" [disabled]="saving()">Create window</button>
+              <button [class.is-loading]="saving()" type="submit" class="btn btn--primary" [disabled]="saving()">Create window</button>
             </div>
           </form>
         </div>

@@ -87,6 +87,9 @@ export interface ClubResource {
   dues_amount_kobo: number | null;
   dues_cadence: DuesCadence;
   registration_fee_paid: boolean;
+  registration_fee_due_at: string | null;
+  fee_grace_ends_at: string | null;
+  fee_grace_active: boolean;
   renewal_due_at: string | null;
   // The most recent completed registration/renewal payment — whichever
   // certificate the dashboard's fee card currently offers (null if none yet).

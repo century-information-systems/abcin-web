@@ -292,7 +292,7 @@
         </p>
 
         <div class="button-row">
-          <button type="button" class="btn-secondary" (click)="step.set('account')" [disabled]="submitting()">Previous</button>
+          <button [class.is-loading]="submitting()" type="button" class="btn-secondary" (click)="step.set('account')" [disabled]="submitting()">Previous</button>
           <button type="button" class="btn-primary" [class.is-loading]="submitting()" [disabled]="submitting()" (click)="finish()">
             Create Club Account
           </button>

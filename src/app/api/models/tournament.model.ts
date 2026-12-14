@@ -3,6 +3,8 @@
 // the same money rule as payments: integer kobo on the wire, ₦ only at render.
 // Dates are plain ISO days (YYYY-MM-DD) — the API never sends localised text.
 
+import {formatLongDateRange, formatLongDay} from '../../shared/date-formats';
+
 export type TournamentStatus = 'draft' | 'published' | 'completed';
 export type TournamentFormat = 'single_elim' | 'double_elim' | 'round_robin';
 export type RegistrantType = 'club' | 'player';
@@ -93,32 +95,31 @@ export function slugify(value: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+export {
+  formatLongDateRange,
+  formatLongDateTime,
+  formatLongDay,
+  ordinal,
+} from '../../shared/date-formats';
+
 /** "18" — the day tile in the public upcoming-tournaments band. */
 export function dayOf(iso: string): string {
   return iso.slice(8, 10);
 }
 
-/** "Jul" — the month under that day tile. */
+/** "July" — the month under that day tile. */
 export function monthOf(iso: string): string {
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
   return months[Number.parseInt(iso.slice(5, 7), 10) - 1] ?? '';
 }
 
-/** "18 Jul 2027". */
+/** "1st December 2027". */
 export function formatDay(iso: string): string {
-  return `${Number.parseInt(dayOf(iso), 10)} ${monthOf(iso)} ${iso.slice(0, 4)}`;
+  return formatLongDay(iso);
 }
 
-/** "18 – 24 Jul 2027", or a single day when both ends match. */
+/** "1st – 4th December 2027", or a single day when both ends match. */
 export function formatDateRange(start: string, end: string): string {
-  if (start === end) {
-    return formatDay(start);
-  }
-
-  if (start.slice(0, 4) === end.slice(0, 4) && start.slice(5, 7) === end.slice(5, 7)) {
-    return `${Number.parseInt(dayOf(start), 10)} – ${formatDay(end)}`;
-  }
-
-  return `${formatDay(start)} – ${formatDay(end)}`;
+  return formatLongDateRange(start, end);
 }

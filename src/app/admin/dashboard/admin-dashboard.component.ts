@@ -6,6 +6,7 @@ import {AdminDashboardData, AdminDashboardEndpoint} from '../../api/endpoints/ad
 import {AuditLogEndpoint} from '../../api/endpoints/audit-log.endpoint';
 import {AuditLogEntryResource, auditActionLabel} from '../../api/models/audit-log.model';
 import {formatNaira} from '../../api/models/payment.model';
+import {formatLongDay} from '../../shared/date-formats';
 import {selectUser} from '../../store/auth/auth.reducer';
 
 // The reporting API is not available yet. Keep its sample series in one place.
@@ -31,7 +32,7 @@ const PREVIEW_TREND = [28, 43, 37, 55, 49, 64];
         <section class="metrics" aria-label="Platform metrics">
           <a class="metric" routerLink="/admin/clubs"><span>Registered clubs</span><strong>{{ overview.clubs }}</strong><small>View clubs</small></a>
           <a class="metric" routerLink="/admin/players"><span>Registered players</span><strong>{{ overview.players }}</strong><small>View players</small></a>
-          <a class="metric" routerLink="/admin/payments"><span>Confirmed this month</span><strong>{{ formatNaira(overview.confirmed_payments_this_month) }}</strong><small>Completed payments</small></a>
+          <a class="metric" routerLink="/admin/payments"><span>Confirmed this year</span><strong>{{ formatNaira(overview.confirmed_payments_this_year) }}</strong><small>Completed payments</small></a>
           <a class="metric" routerLink="/admin/tournaments"><span>Upcoming tournaments</span><strong>{{ overview.upcoming_tournaments_count }}</strong><small>Published and not ended</small></a>
         </section>
 
@@ -58,7 +59,7 @@ const PREVIEW_TREND = [28, 43, 37, 55, 49, 64];
           <section class="panel" aria-labelledby="tournament-title">
             <div class="section-head"><div><h2 id="tournament-title">On the calendar</h2><p>Published tournaments still ahead</p></div><a routerLink="/admin/tournaments" class="text-link">All tournaments</a></div>
             @for (event of overview.upcoming_tournaments; track event.id) {
-              <a class="event" routerLink="/admin/tournaments"><span class="event-date">{{ event.start_date | date:'dd MMM' }}</span><span><strong>{{ event.name }}</strong><small>{{ event.venue }}</small></span></a>
+              <a class="event" routerLink="/admin/tournaments"><span class="event-date">{{ formatDate(event.start_date) }}</span><span><strong>{{ event.name }}</strong><small>{{ event.venue }}</small></span></a>
             } @empty { <p class="empty">No upcoming tournaments. View tournaments to prepare the next event.</p> }
           </section>
           <section class="panel" aria-labelledby="activity-title">
@@ -88,6 +89,7 @@ export class AdminDashboardComponent implements OnInit {
   protected readonly trend = PREVIEW_TREND;
   protected readonly trendLabels = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   protected readonly formatNaira = formatNaira;
+  protected readonly formatDate = formatLongDay;
   protected readonly auditActionLabel = auditActionLabel;
   protected firstName(): string { return this.user()?.name?.trim().split(/\s+/)[0] || 'Admin'; }
   ngOnInit(): void { this.load(); this.audit.recent(3).subscribe({next: entries => this.activity.set(entries.data)}); }

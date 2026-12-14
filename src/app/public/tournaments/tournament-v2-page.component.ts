@@ -6,6 +6,7 @@ import {Store} from '@ngrx/store';
 import {TournamentV2Endpoint} from '../../api/endpoints/tournament-v2.endpoint';
 import {EventEntryV2, TournamentEventV2, TournamentV2} from '../../api/models/tournament-v2.model';
 import {selectUser} from '../../store/auth/auth.reducer';
+import {formatLongDateRange, formatLongDateTime} from '../../shared/date-formats';
 import {NotificationActions} from '../../store/notification/notification.actions';
 
 @Component({
@@ -15,7 +16,7 @@ import {NotificationActions} from '../../store/notification/notification.actions
       <a class="back" routerLink="/tournaments">All tournaments</a>
       @if (tournament(); as item) {
         <header class="hero"><span>ABCIN tournament</span><h1>{{ item.name }}</h1><p>{{ item.description }}</p>
-          <div class="facts"><strong>{{ item.start_date }}–{{ item.end_date }}</strong><strong>{{ item.venue }}, {{ item.state }}</strong></div></header>
+          <div class="facts"><strong>{{ formatRange(item.start_date, item.end_date) }}</strong><strong>{{ item.venue }}, {{ item.state }}</strong></div></header>
         @if (item.banner_url) { <img class="banner" [src]="item.banner_url" alt="Tournament banner" /> }
         @if (item.rules_url) { <p class="rules-link"><a [href]="item.rules_url" target="_blank" rel="noopener">Read tournament rules (PDF) <span aria-hidden="true">↗</span></a></p> }
         @if (item.fee_model === 'per_tournament') { <div class="tournament-fee"><div><span class="fee-label">One payment for the tournament</span><strong>₦{{ (item.tournament_fee_kobo / 100).toLocaleString() }}</strong><p>Pay once per player, regardless of how many events you enter.</p></div></div> }
@@ -32,7 +33,7 @@ import {NotificationActions} from '../../store/notification/notification.actions
           }
           @if (!player()) { <p class="signin">Sign in with a player account to register. <a routerLink="/auth/login">Sign in</a></p> }
         </section>
-        <aside><h2>Before you enter</h2><p>Registration closes {{ item.registration_closes_at | date: 'medium' }}.</p>
+        <aside><h2>Before you enter</h2><p>Registration closes {{ formatDateTime(item.registration_closes_at) }}.</p>
           <p>{{ item.max_events_per_player === null ? 'No tournament-wide event limit.' : 'Maximum ' + item.max_events_per_player + ' events per player.' }}</p>
           <p>Every entry is reviewed by an admin. Paid entries are reviewed after payment is confirmed.</p>
           @if (myEntries().length) { <h3>Your entries</h3>
@@ -76,6 +77,8 @@ export class TournamentV2PageComponent implements OnInit {
   protected readonly user = this.store.selectSignal(selectUser);
   protected readonly player = computed(() => this.user()?.role === 'player');
   protected readonly playerId = computed(() => this.user()?.player?.id ?? null);
+  protected readonly formatRange = formatLongDateRange;
+  protected readonly formatDateTime = formatLongDateTime;
 
   ngOnInit(): void { this.api.publicDetails(this.route.snapshot.paramMap.get('slug') ?? '').subscribe({next: item => { this.tournament.set(item); this.reloadEntries(); }, error: () => this.tournament.set(null)}); }
   protected format(value: string): string { return value.replaceAll('_', ' '); }
