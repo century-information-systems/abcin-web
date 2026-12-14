@@ -8,6 +8,16 @@
   line-height: 1.4;
 }
 
+.hint--notice {
+  margin: 0 0 18px;
+  padding: 10px 14px;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  background: #f0fdf4;
+  color: #166534;
+  font-size: 0.78rem;
+}
+
 .hero__identity {
   display: flex;
   align-items: center;
@@ -32,12 +42,25 @@
   font-weight: 900;
 }
 
+// Sits at the bottom of the (white) club info card, below .info — a
+// transfer-window notice reads as part of the header card rather than a
+// separate banner stacked above it.
+.hero__announcement {
+  margin: 0;
+  padding: 14px 28px;
+  border-top: 1px solid #e5e7eb;
+  background: #f0fdf4;
+  color: #166534;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
 // A fee/certificate action button that fits in a stat tile's footer slot,
 // same place `.stat__link` sits, styled to look actionable rather than a link.
 .stat__action {
   align-self: flex-start;
-  margin-top: 2px;
-  padding: 0;
+  margin: -6px -4px 2px;
+  padding: 6px 4px;
   border: 0;
   background: none;
   color: var(--abcin-brand);

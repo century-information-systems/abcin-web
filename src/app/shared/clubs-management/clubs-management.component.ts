@@ -5,7 +5,7 @@ import {Observable, take} from 'rxjs';
 import {ClubEndpoint} from '../../api/endpoints/club.endpoint';
 import {StateEndpoint} from '../../api/endpoints/state.endpoint';
 import {PaginationMeta} from '../../api/models/api-envelope.model';
-import {ClubResource, ClubStatus} from '../../api/models/club.model';
+import {ClubResource, ClubStatus, ClubSummary, ListClubsParams} from '../../api/models/club.model';
 import {DATE_LONG} from '../date-formats';
 import {FORM_IMPORTS, FORMAT_IMPORTS} from '../shared-imports';
 import {nigerianPhone, normalizeNigerianPhone} from '../validators/nigerian-phone.validator';
@@ -39,12 +39,51 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
           </p>
         </div>
         <div class="card__head-actions">
+          <button type="button" class="btn" [disabled]="exporting()" (click)="exportCsv()">
+            {{ exporting() ? 'Exporting…' : 'Export CSV' }}
+          </button>
           @if (canRegisterOnBehalf()) {
             <app-roster-import (imported)="load()" />
           }
           <span class="count">{{ meta().total }} clubs</span>
         </div>
       </header>
+
+      <p class="sr-only" role="status">
+        {{ loading() ? 'Loading clubs…' : meta().total + ' clubs loaded.' }}
+      </p>
+
+      <div class="stats">
+        @if (summaryLoading()) {
+          @for (i of [1, 2, 3, 4, 5]; track i) {
+            <article class="stat stat--skeleton" aria-hidden="true">
+              <span class="skeleton skeleton--label"></span>
+              <span class="skeleton skeleton--value"></span>
+            </article>
+          }
+        } @else {
+          <article class="stat">
+            <span class="stat__label">Total clubs</span>
+            <strong>{{ summary().total }}</strong>
+          </article>
+          <article class="stat">
+            <span class="stat__label">Active</span>
+            <strong>{{ summary().active }}</strong>
+          </article>
+          <article class="stat">
+            <span class="stat__label">Pending</span>
+            <strong>{{ summary().pending }}</strong>
+          </article>
+          <article class="stat">
+            <span class="stat__label">Suspended</span>
+            <strong>{{ summary().suspended }}</strong>
+          </article>
+          <article class="stat">
+            <span class="stat__label">Missing state</span>
+            <strong>{{ summary().missing_state }}</strong>
+          </article>
+        }
+      </div>
 
       <div class="toolbar">
         <input
@@ -60,6 +99,12 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
           <option value="pending">Pending</option>
           <option value="active">Active</option>
           <option value="suspended">Suspended</option>
+        </select>
+        <select aria-label="Filter by state" [value]="stateFilter()" (change)="onStateChange($event)">
+          <option value="">All states</option>
+          @for (state of states(); track state) {
+            <option [value]="state">{{ state }}</option>
+          }
         </select>
         <select aria-label="Filter by existing club" [value]="isExisting()" (change)="onIsExistingChange($event)">
           <option value="">New &amp; existing clubs</option>
@@ -90,6 +135,18 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
               </tr>
             </thead>
             <tbody>
+              @if (loading()) {
+                @for (i of [1, 2, 3, 4, 5]; track i) {
+                  <tr class="row--skeleton" aria-hidden="true">
+                    <td><span class="skeleton skeleton--title"></span></td>
+                    <td><span class="skeleton skeleton--text"></span></td>
+                    <td><span class="skeleton skeleton--text" style="width: 2em"></span></td>
+                    <td><span class="skeleton skeleton--text"></span></td>
+                    <td><span class="skeleton skeleton--pill"></span></td>
+                    <td class="right"><span class="skeleton skeleton--text" style="width: 4em"></span></td>
+                  </tr>
+                }
+              } @else {
               @for (club of clubs(); track club.id) {
                 <tr>
                   <td>
@@ -135,14 +192,9 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="6" class="empty">
-                    @if (loading()) {
-                      Loading clubs…
-                    } @else {
-                      No clubs match this filter.
-                    }
-                  </td>
+                  <td colspan="6" class="empty">No clubs match this filter.</td>
                 </tr>
+              }
               }
             </tbody>
           </table>
@@ -415,9 +467,13 @@ export class ClubsManagementComponent implements OnInit {
   protected readonly error = signal('');
   protected readonly search = signal('');
   protected readonly status = signal<ClubStatus | ''>('');
+  protected readonly stateFilter = signal('');
   protected readonly isExisting = signal<'' | 'true' | 'false'>('');
   protected readonly actingId = signal<number | null>(null);
   protected readonly canChangeStatus = signal(false);
+  protected readonly summary = signal<ClubSummary>({total: 0, active: 0, pending: 0, suspended: 0, missing_state: 0});
+  protected readonly summaryLoading = signal(true);
+  protected readonly exporting = signal(false);
 
   // Read-only detail dialog (Super Admin and Secretary both get it).
   protected readonly detail = signal<ClubResource | null>(null);
@@ -482,6 +538,12 @@ export class ClubsManagementComponent implements OnInit {
 
   protected onIsExistingChange(event: Event): void {
     this.isExisting.set((event.target as HTMLSelectElement).value as '' | 'true' | 'false');
+    this.page = 1;
+    this.load();
+  }
+
+  protected onStateChange(event: Event): void {
+    this.stateFilter.set((event.target as HTMLSelectElement).value);
     this.page = 1;
     this.load();
   }
@@ -658,17 +720,21 @@ export class ClubsManagementComponent implements OnInit {
     });
   }
 
+  private currentFilters(): ListClubsParams {
+    return {
+      search: this.search().trim(),
+      status: this.status(),
+      state: this.stateFilter(),
+      is_existing: this.isExisting() === '' ? '' : this.isExisting() === 'true',
+    };
+  }
+
   protected load(): void {
     this.loading.set(true);
     this.error.set('');
 
     this.clubEndpoint
-      .list({
-        search: this.search().trim(),
-        status: this.status(),
-        is_existing: this.isExisting() === '' ? '' : this.isExisting() === 'true',
-        page: this.page,
-      })
+      .list({...this.currentFilters(), page: this.page})
       .subscribe({
         next: ({data, meta}) => {
           this.clubs.set(data);
@@ -680,6 +746,40 @@ export class ClubsManagementComponent implements OnInit {
           this.error.set(err.error?.message ?? 'Check your connection and reload the page.');
         },
       });
+
+    this.loadSummary();
+  }
+
+  private loadSummary(): void {
+    this.summaryLoading.set(true);
+
+    this.clubEndpoint.summary(this.currentFilters()).subscribe({
+      next: (summary) => {
+        this.summary.set(summary);
+        this.summaryLoading.set(false);
+      },
+      error: () => this.summaryLoading.set(false),
+    });
+  }
+
+  protected exportCsv(): void {
+    this.exporting.set(true);
+
+    this.clubEndpoint.export(this.currentFilters()).subscribe({
+      next: (blob) => {
+        this.exporting.set(false);
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `clubs-${new Date().toISOString().slice(0, 10)}.csv`;
+        link.click();
+        URL.revokeObjectURL(url);
+      },
+      error: (err) => {
+        this.exporting.set(false);
+        this.notify('error', err.error?.message ?? 'That export could not be built.');
+      },
+    });
   }
 
   private notify(level: 'success' | 'error' | 'info', message: string): void {

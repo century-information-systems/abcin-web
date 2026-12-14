@@ -188,10 +188,19 @@ export interface ClubReport {
 export interface ListClubsParams {
   search?: string;
   status?: ClubStatus | '';
+  state?: string;
   // CR-9 — filters the Clubs Management "existing club" badge/filter.
   is_existing?: boolean | '';
   page?: number;
   per_page?: number;
+}
+
+export interface ClubSummary {
+  total: number;
+  active: number;
+  pending: number;
+  suspended: number;
+  missing_state: number;
 }
 
 /** Field names match StoreMemberRequest / UpdateMemberRequest. */

@@ -32,8 +32,16 @@ export interface ListPlayersParams {
   status?: PlayerStatus | '';
   category?: MemberCategory | '';
   club_id?: number;
+  club_state?: string;
   page?: number;
   per_page?: number;
+}
+
+export interface PlayerSummary {
+  total: number;
+  active: number;
+  pending: number;
+  suspended: number;
 }
 
 /** Field names match UpdatePlayerRequest — never status, player_code, verified_at/by. */

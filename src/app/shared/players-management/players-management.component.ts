@@ -3,9 +3,10 @@ import {FormControl, FormGroup} from '@angular/forms';
 import {Store} from '@ngrx/store';
 import {Observable, take} from 'rxjs';
 import {PlayerEndpoint} from '../../api/endpoints/player.endpoint';
+import {StateEndpoint} from '../../api/endpoints/state.endpoint';
 import {PaginationMeta} from '../../api/models/api-envelope.model';
 import {MemberCategory} from '../../api/models/club.model';
-import {PlayerResource, PlayerStatus} from '../../api/models/player.model';
+import {ListPlayersParams, PlayerResource, PlayerStatus, PlayerSummary} from '../../api/models/player.model';
 import {DATE_LONG} from '../date-formats';
 import {downloadCsv} from '../download-csv';
 import {FORM_IMPORTS, FORMAT_IMPORTS} from '../shared-imports';
@@ -40,6 +41,9 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
           </p>
         </div>
         <div class="card__head-actions">
+          <button type="button" class="btn" [disabled]="exporting()" (click)="exportCsv()">
+            {{ exporting() ? 'Exporting…' : 'Export CSV' }}
+          </button>
           @if (canImport()) {
             <button type="button" class="link-btn" (click)="downloadSampleRoster()">Download sample</button>
             <app-roster-import (imported)="load()" />
@@ -47,6 +51,38 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
           <span class="count">{{ meta().total }} players</span>
         </div>
       </header>
+
+      <p class="sr-only" role="status">
+        {{ loading() ? 'Loading players…' : meta().total + ' players loaded.' }}
+      </p>
+
+      <div class="stats">
+        @if (summaryLoading()) {
+          @for (i of [1, 2, 3, 4]; track i) {
+            <article class="stat stat--skeleton" aria-hidden="true">
+              <span class="skeleton skeleton--label"></span>
+              <span class="skeleton skeleton--value"></span>
+            </article>
+          }
+        } @else {
+          <article class="stat">
+            <span class="stat__label">Total players</span>
+            <strong>{{ summary().total }}</strong>
+          </article>
+          <article class="stat">
+            <span class="stat__label">Active</span>
+            <strong>{{ summary().active }}</strong>
+          </article>
+          <article class="stat">
+            <span class="stat__label">Pending</span>
+            <strong>{{ summary().pending }}</strong>
+          </article>
+          <article class="stat">
+            <span class="stat__label">Suspended</span>
+            <strong>{{ summary().suspended }}</strong>
+          </article>
+        }
+      </div>
 
       <div class="toolbar">
         <input
@@ -67,6 +103,12 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
           <option value="">All categories</option>
           <option value="active">Active</option>
           <option value="veteran">Veteran</option>
+        </select>
+        <select aria-label="Filter by club state" [value]="clubState()" (change)="onClubStateChange($event)">
+          <option value="">All states</option>
+          @for (state of states(); track state) {
+            <option [value]="state">{{ state }}</option>
+          }
         </select>
         <button type="button" class="btn btn--primary" (click)="submitSearch()">Search</button>
       </div>
@@ -92,6 +134,18 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
               </tr>
             </thead>
             <tbody>
+              @if (loading()) {
+                @for (i of [1, 2, 3, 4, 5]; track i) {
+                  <tr class="row--skeleton" aria-hidden="true">
+                    <td><span class="skeleton skeleton--title"></span></td>
+                    <td><span class="skeleton skeleton--text" style="width: 4em"></span></td>
+                    <td><span class="skeleton skeleton--text" style="width: 3em"></span></td>
+                    <td><span class="skeleton skeleton--text"></span></td>
+                    <td><span class="skeleton skeleton--pill"></span></td>
+                    <td class="right"><span class="skeleton skeleton--text" style="width: 4em"></span></td>
+                  </tr>
+                }
+              } @else {
               @for (player of players(); track player.id) {
                 <tr>
                   <td>
@@ -130,14 +184,9 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="6" class="empty">
-                    @if (loading()) {
-                      Loading players…
-                    } @else {
-                      No players match this filter.
-                    }
-                  </td>
+                  <td colspan="6" class="empty">No players match this filter.</td>
                 </tr>
+              }
               }
             </tbody>
           </table>
@@ -302,6 +351,7 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
 })
 export class PlayersManagementComponent implements OnInit {
   private readonly playerEndpoint = inject(PlayerEndpoint);
+  private readonly stateEndpoint = inject(StateEndpoint);
   private readonly store = inject(Store);
 
   protected readonly DATE_LONG = DATE_LONG;
@@ -312,7 +362,12 @@ export class PlayersManagementComponent implements OnInit {
   protected readonly search = signal('');
   protected readonly status = signal<PlayerStatus | ''>('');
   protected readonly category = signal<MemberCategory | ''>('');
+  protected readonly clubState = signal('');
+  protected readonly states = signal<string[]>([]);
   protected readonly actingId = signal<number | null>(null);
+  protected readonly summary = signal<PlayerSummary>({total: 0, active: 0, pending: 0, suspended: 0});
+  protected readonly summaryLoading = signal(true);
+  protected readonly exporting = signal(false);
   // Only Super Admin can suspend/reinstate; verify is also open to Secretary/Technical.
   protected readonly canChangeStatus = signal(false);
   protected readonly canVerify = signal(false);
@@ -352,6 +407,7 @@ export class PlayersManagementComponent implements OnInit {
       });
 
     this.load();
+    this.stateEndpoint.list().subscribe((states) => this.states.set(states));
   }
 
   protected initialsOf(name: string): string {
@@ -380,6 +436,12 @@ export class PlayersManagementComponent implements OnInit {
 
   protected onCategoryChange(event: Event): void {
     this.category.set((event.target as HTMLSelectElement).value as MemberCategory | '');
+    this.page = 1;
+    this.load();
+  }
+
+  protected onClubStateChange(event: Event): void {
+    this.clubState.set((event.target as HTMLSelectElement).value);
     this.page = 1;
     this.load();
   }
@@ -488,12 +550,21 @@ export class PlayersManagementComponent implements OnInit {
     });
   }
 
+  private currentFilters(): ListPlayersParams {
+    return {
+      search: this.search().trim(),
+      status: this.status(),
+      category: this.category(),
+      club_state: this.clubState(),
+    };
+  }
+
   protected load(): void {
     this.loading.set(true);
     this.error.set('');
 
     this.playerEndpoint
-      .list({search: this.search().trim(), status: this.status(), category: this.category(), page: this.page})
+      .list({...this.currentFilters(), page: this.page})
       .subscribe({
         next: ({data, meta}) => {
           this.players.set(data);
@@ -505,6 +576,40 @@ export class PlayersManagementComponent implements OnInit {
           this.error.set(err.error?.message ?? 'Check your connection and reload the page.');
         },
       });
+
+    this.loadSummary();
+  }
+
+  private loadSummary(): void {
+    this.summaryLoading.set(true);
+
+    this.playerEndpoint.summary(this.currentFilters()).subscribe({
+      next: (summary) => {
+        this.summary.set(summary);
+        this.summaryLoading.set(false);
+      },
+      error: () => this.summaryLoading.set(false),
+    });
+  }
+
+  protected exportCsv(): void {
+    this.exporting.set(true);
+
+    this.playerEndpoint.export(this.currentFilters()).subscribe({
+      next: (blob) => {
+        this.exporting.set(false);
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `players-${new Date().toISOString().slice(0, 10)}.csv`;
+        link.click();
+        URL.revokeObjectURL(url);
+      },
+      error: (err) => {
+        this.exporting.set(false);
+        this.notify('error', err.error?.message ?? 'That export could not be built.');
+      },
+    });
   }
 
   private notify(level: 'success' | 'error' | 'info', message: string): void {

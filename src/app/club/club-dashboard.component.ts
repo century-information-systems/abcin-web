@@ -7,6 +7,7 @@ import {ClubEndpoint} from '../api/endpoints/club.endpoint';
 import {ClubContext} from './club-context.service';
 import {PaymentEndpoint} from '../api/endpoints/payment.endpoint';
 import {TransferWindowEndpoint} from '../api/endpoints/transfer-window.endpoint';
+import {StateEndpoint} from '../api/endpoints/state.endpoint';
 import {
   ADDABLE_OFFICIAL_ROLES,
   ClubMemberResource,
@@ -23,7 +24,6 @@ import {
 } from '../api/models/club.model';
 import {TransferWindowResource} from '../api/models/transfer-window.model';
 import {DATE_LONG} from '../shared/date-formats';
-import {downloadCsv} from '../shared/download-csv';
 import {FORM_IMPORTS, FORMAT_IMPORTS, NAV_IMPORTS} from '../shared/shared-imports';
 import {nigerianPhone, normalizeNigerianPhone} from '../shared/validators/nigerian-phone.validator';
 import {imageUploadError} from '../shared/validators/image-upload';
@@ -52,15 +52,6 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
         <section class="card card--error" role="alert">
           <h2>This dashboard could not load</h2>
           <p>{{ loadError() }}</p>
-        </section>
-      }
-
-      @if (openTransferWindow(); as window) {
-        <section class="card card--notice" role="status">
-          <p>
-            A club transfer window is open — <strong>{{ window.name }}</strong>, closing
-            {{ window.closes_at | date: DATE_LONG }}. Players may change clubs until then.
-          </p>
         </section>
       }
 
@@ -116,15 +107,6 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
             >
               Edit details
             </button>
-            <button
-              type="button"
-              class="btn btn--primary"
-              [disabled]="!canAddMembers()"
-              [title]="canAddMembers() ? '' : 'Pay your outstanding fee to add members'"
-              (click)="openAdd()"
-            >
-              Add member
-            </button>
           </div>
         </header>
 
@@ -154,6 +136,13 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
               <dd>{{ club.registration_date ? (club.registration_date | date: DATE_LONG) : '—' }}</dd>
             </div>
           </dl>
+        }
+
+        @if (openTransferWindow(); as window) {
+          <p class="hero__announcement" role="status">
+            A club transfer window is open — <strong>{{ window.name }}</strong>, closing
+            {{ window.closes_at | date: DATE_LONG }}. Players may change clubs until then.
+          </p>
         }
       </section>
 
@@ -237,30 +226,6 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
           </h2>
           <div class="card__head-actions">
             <a class="btn btn--sm" routerLink="/club/members">Manage members</a>
-            <button type="button" class="link-btn" (click)="downloadSampleRoster()">Download sample</button>
-            <label
-              class="btn btn--sm"
-              [class.is-disabled]="!canAddMembers() || importing()"
-              [title]="canAddMembers() ? 'Upload a CSV or Excel roster' : 'Pay your outstanding fee to add members'"
-            >
-              {{ importing() ? 'Importing…' : 'Import roster' }}
-              <input
-                type="file"
-                accept=".csv,.xlsx,.xls"
-                hidden
-                [disabled]="!canAddMembers() || importing()"
-                (change)="importRoster($event)"
-              />
-            </label>
-            <button
-              type="button"
-              class="btn btn--primary btn--sm"
-              [disabled]="!canAddMembers()"
-              [title]="canAddMembers() ? '' : 'Pay your outstanding fee to add members'"
-              (click)="openAdd()"
-            >
-              Add member
-            </button>
           </div>
         </div>
 
@@ -332,9 +297,6 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
           </h2>
           <div class="card__head-actions">
             <a class="btn btn--sm" routerLink="/club/officials">Manage officials</a>
-            <button type="button" class="btn btn--primary btn--sm" [disabled]="readOnly()" (click)="openAddOfficial()">
-              Add exco
-            </button>
           </div>
         </div>
 
@@ -491,7 +453,7 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
         <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="member-dialog-title">
           <div class="modal__head">
             <h2 id="member-dialog-title">
-              {{ editingId() ? 'Edit member' : 'Add member' }}
+              Edit member
             </h2>
             <button type="button" class="modal__close" aria-label="Close" (click)="closeDialog()">
               ×
@@ -605,7 +567,7 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
             <div class="modal__actions">
               <button type="button" class="btn" (click)="closeDialog()">Cancel</button>
               <button type="submit" class="btn btn--primary" [disabled]="saving()">
-                {{ editingId() ? 'Save changes' : 'Add member' }}
+                Save changes
               </button>
             </div>
           </form>
@@ -625,10 +587,19 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
         <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="club-dialog-title">
           <div class="modal__head">
             <h2 id="club-dialog-title">Edit club information</h2>
-            <button type="button" class="modal__close" aria-label="Close" (click)="closeClubDialog()">
-              ×
-            </button>
+            @if (!profileCompletionRequired()) {
+              <button type="button" class="modal__close" aria-label="Close" (click)="closeClubDialog()">
+                ×
+              </button>
+            }
           </div>
+
+          @if (profileCompletionRequired()) {
+            <p class="hint hint--notice" role="status">
+              Welcome back — before you continue, please confirm your club's state below. This only
+              takes a moment and we only need to ask once.
+            </p>
+          }
 
           <form [formGroup]="clubForm" (ngSubmit)="saveClub()">
             <label class="avatar-upload">
@@ -672,6 +643,19 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
             </label>
 
             <label>
+              <span>State</span>
+              <select formControlName="state">
+                <option value="">Select state</option>
+                @for (state of states(); track state) {
+                  <option [value]="state">{{ state }}</option>
+                }
+              </select>
+              @if (profileCompletionRequired() && clubForm.controls.state.touched && !clubForm.controls.state.value) {
+                <em class="err">Please select your club's state to continue.</em>
+              }
+            </label>
+
+            <label>
               <span>Chairman</span>
               <input type="text" formControlName="chairman_name" placeholder="e.g. Adeleke Okonkwo" />
             </label>
@@ -694,7 +678,9 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
             <small class="hint">What each of your players pays you, and how often. Leave the amount blank or 0 to turn dues off.</small>
 
             <div class="modal__actions">
-              <button type="button" class="btn" (click)="closeClubDialog()">Cancel</button>
+              @if (!profileCompletionRequired()) {
+                <button type="button" class="btn" (click)="closeClubDialog()">Cancel</button>
+              }
               <button type="submit" class="btn btn--primary" [disabled]="saving()">Save changes</button>
             </div>
           </form>
@@ -713,7 +699,7 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
 
         <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="official-dialog-title">
           <div class="modal__head">
-            <h2 id="official-dialog-title">{{ editingOfficialId() ? 'Edit exco' : 'Add exco' }}</h2>
+            <h2 id="official-dialog-title">Edit exco</h2>
             <button type="button" class="modal__close" aria-label="Close" (click)="closeOfficialDialog()">×</button>
           </div>
 
@@ -812,7 +798,7 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
             <div class="modal__actions">
               <button type="button" class="btn" (click)="closeOfficialDialog()">Cancel</button>
               <button type="submit" class="btn btn--primary" [disabled]="savingOfficial()">
-                {{ editingOfficialId() ? 'Save changes' : 'Add exco' }}
+                Save changes
               </button>
             </div>
           </form>
@@ -827,6 +813,7 @@ export class ClubDashboardComponent implements OnInit {
   private readonly authEndpoint = inject(AuthEndpoint);
   private readonly paymentEndpoint = inject(PaymentEndpoint);
   private readonly transferWindowEndpoint = inject(TransferWindowEndpoint);
+  private readonly stateEndpoint = inject(StateEndpoint);
   private readonly store = inject(Store);
   private readonly context = inject(ClubContext);
   private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
@@ -871,7 +858,6 @@ export class ClubDashboardComponent implements OnInit {
   protected readonly memberPhotoError = signal('');
   private memberPhotoObjectUrl: string | null = null;
   private savedMemberPhotoUrl: string | null = null;
-  protected readonly importing = signal(false);
   protected readonly openTransferWindow = signal<TransferWindowResource | null>(null);
 
   // CR-8 — view-only until paid: unpaid registration or a lapsed renewal.
@@ -895,11 +881,20 @@ export class ClubDashboardComponent implements OnInit {
   protected readonly clubForm = new FormGroup({
     name: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
     address: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
+    state: new FormControl('', {nonNullable: true}),
     chairman_name: new FormControl('', {nonNullable: true}),
     // Naira in the UI; converted to kobo on submit. Empty means "off".
     dues_amount: new FormControl<number | null>(null, {validators: [Validators.min(0)]}),
     dues_cadence: new FormControl<DuesCadence>('yearly', {nonNullable: true}),
   });
+
+  // An imported club (seeded from the paper registry, before self-service
+  // registration existed) often has no `state` on file. Rather than let that
+  // sit unnoticed forever, the first login with a missing state forces this
+  // same edit dialog open and removes every way to dismiss it without saving
+  // one — see openClubEdit()/closeClubDialog().
+  protected readonly profileCompletionRequired = signal(false);
+  protected readonly states = signal<string[]>([]);
 
   // CR-12 — club excos, beyond the chairman captured at registration.
   protected readonly officials = signal<ClubOfficialResource[]>([]);
@@ -972,6 +967,19 @@ export class ClubDashboardComponent implements OnInit {
           this.officials.set(officials);
           this.loading.set(false);
           this.officialsLoading.set(false);
+
+          // An imported club with no state on file is nudged to complete its
+          // profile the first time it signs in — the edit dialog opens on
+          // its own and (while this is true) can't be dismissed without one.
+          // Not gated on readOnly(): an imported club owes its renewal the
+          // moment it's created (PaymentService::renewalDueDate), so it's
+          // read-only on literally every first login — saveClub() below
+          // uses a dedicated endpoint for just this field so confirming the
+          // state doesn't require being in good standing.
+          if (club.is_existing && !club.state) {
+            this.profileCompletionRequired.set(true);
+            this.openClubEdit();
+          }
         },
         error: (err) => {
           this.loading.set(false);
@@ -986,6 +994,8 @@ export class ClubDashboardComponent implements OnInit {
       next: (status) => this.openTransferWindow.set(status.is_open ? status.current : null),
       error: () => this.openTransferWindow.set(null),
     });
+
+    this.stateEndpoint.list().subscribe((states) => this.states.set(states));
   }
 
   /**
@@ -1025,19 +1035,6 @@ export class ClubDashboardComponent implements OnInit {
     this.editingId.set(null);
     this.resetMemberForm();
     this.resetMemberPhoto(null);
-  }
-
-  protected openAdd(): void {
-    if (!this.canAddMembers()) {
-      return;
-    }
-
-    this.selectedMember.set(null);
-    this.editingId.set(null);
-    this.resetMemberForm();
-    this.resetMemberPhoto(null);
-    this.dialogOpen.set(true);
-    this.focusName();
   }
 
   protected openEdit(member: ClubMemberResource): void {
@@ -1184,45 +1181,6 @@ export class ClubDashboardComponent implements OnInit {
     });
   }
 
-  /** A club's own import ignores the sheet's club columns — the sample only needs name/phone/category. */
-  protected downloadSampleRoster(): void {
-    downloadCsv('roster-sample.csv', ['name', 'phone', 'category'], [
-      ['Ada Lovelace', '08011112222', 'active'],
-      ['Chidi Okafor', '08033334444', 'veteran'],
-    ]);
-  }
-
-  protected importRoster(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    const club = this.club();
-    input.value = '';
-
-    if (!file || !club || !this.canAddMembers()) {
-      return;
-    }
-
-    this.importing.set(true);
-
-    this.clubEndpoint.importMembers(club.id, file).subscribe({
-      next: (report) => {
-        this.importing.set(false);
-        this.clubEndpoint.members(club.id).subscribe((members) => this.members.set(members));
-        this.refreshStats();
-
-        const skipped = report.skipped.length ? `, ${report.skipped.length} skipped` : '';
-        this.notify(
-          'success',
-          `Import complete: ${report.created} added, ${report.matched} matched${skipped}.`,
-        );
-      },
-      error: (err) => {
-        this.importing.set(false);
-        this.notify('error', err.error?.message ?? 'That file could not be imported.');
-      },
-    });
-  }
-
   protected openClubEdit(): void {
     const club = this.club();
     if (!club) {
@@ -1233,6 +1191,7 @@ export class ClubDashboardComponent implements OnInit {
     this.clubForm.setValue({
       name: club.name,
       address: club.address,
+      state: club.state ?? '',
       chairman_name: club.chairman_name ?? '',
       dues_amount: club.dues_amount_kobo ? club.dues_amount_kobo / 100 : null,
       dues_cadence: club.dues_cadence,
@@ -1241,6 +1200,13 @@ export class ClubDashboardComponent implements OnInit {
   }
 
   protected closeClubDialog(): void {
+    // While a first-login profile completion is required, there is no way
+    // to dismiss this dialog short of actually saving a state — every
+    // dismissal path (scrim, ×, Escape, Cancel) funnels through here.
+    if (this.profileCompletionRequired()) {
+      return;
+    }
+
     this.clubDialogOpen.set(false);
     this.resetLogoPreview();
   }
@@ -1285,23 +1251,37 @@ export class ClubDashboardComponent implements OnInit {
       return;
     }
 
-    const {name, address, chairman_name, dues_amount, dues_cadence} = this.clubForm.getRawValue();
+    const {name, address, state, chairman_name, dues_amount, dues_cadence} = this.clubForm.getRawValue();
+
+    if (this.profileCompletionRequired() && !state) {
+      this.clubForm.controls.state.markAsTouched();
+
+      return;
+    }
+
     this.saving.set(true);
 
-    this.clubEndpoint
-      .update(club.id, {
-        name: name.trim(),
-        address: address.trim(),
-        chairman_name: chairman_name.trim(),
-        dues_amount_kobo: Math.round((dues_amount ?? 0) * 100),
-        dues_cadence,
-        logo: this.logoFile(),
-      })
-      .subscribe({
+    // While completing a first-login profile, this club may well still be
+    // read-only (see ngOnInit) — the dedicated state-only endpoint is
+    // allowed regardless, where the full update() below is not.
+    const request = this.profileCompletionRequired()
+      ? this.clubEndpoint.updateState(club.id, state)
+      : this.clubEndpoint.update(club.id, {
+          name: name.trim(),
+          address: address.trim(),
+          state: state.trim() || null,
+          chairman_name: chairman_name.trim(),
+          dues_amount_kobo: Math.round((dues_amount ?? 0) * 100),
+          dues_cadence,
+          logo: this.logoFile(),
+        });
+
+    request.subscribe({
         next: (updated) => {
           this.club.set(updated);
           this.context.set(updated);
           this.saving.set(false);
+          this.profileCompletionRequired.set(false);
           this.closeClubDialog();
           this.notify('success', 'Club updated.');
         },
@@ -1323,19 +1303,6 @@ export class ClubDashboardComponent implements OnInit {
     }
 
     return this.officials().find((official) => official.id === id)?.photo_url ?? null;
-  }
-
-  protected openAddOfficial(): void {
-    if (this.readOnly()) {
-      return;
-    }
-
-    this.editingOfficialId.set(null);
-    this.officialForm.reset({name: '', role: 'secretary', title: '', phone: '', address: '', show_publicly: true});
-    this.resetOfficialPhotoPreview();
-    this.resetOfficialIdPreview();
-    this.hasExistingIdDocument.set(false);
-    this.officialDialogOpen.set(true);
   }
 
   protected openEditOfficial(official: ClubOfficialResource): void {
