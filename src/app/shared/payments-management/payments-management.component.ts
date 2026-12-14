@@ -1,7 +1,9 @@
 import {Component, OnInit, computed, inject, signal} from '@angular/core';
 import {Store} from '@ngrx/store';
 import {ActivatedRoute} from '@angular/router';
+import {ClubEndpoint} from '../../api/endpoints/club.endpoint';
 import {PaymentEndpoint} from '../../api/endpoints/payment.endpoint';
+import {ClubResource} from '../../api/models/club.model';
 import {PaginationMeta} from '../../api/models/api-envelope.model';
 import {
   ListPaymentsParams,
@@ -12,6 +14,7 @@ import {
   periodLabel,
 } from '../../api/models/payment.model';
 import {DATE_LONG} from '../date-formats';
+import {PortalHeaderComponent, PortalHeaderDetail} from '../portal-header/portal-header.component';
 import {NotificationActions} from '../../store/notification/notification.actions';
 import {FORMAT_IMPORTS} from '../shared-imports';
 import {selectUser} from '../../store/auth/auth.reducer';
@@ -48,56 +51,28 @@ interface RevenueBar {
 @Component({
   selector: 'app-payments-management',
   standalone: true,
-  imports: [...FORMAT_IMPORTS],
+  imports: [...FORMAT_IMPORTS, PortalHeaderComponent],
   template: `
     <section class="page">
-      <header class="page__head">
-        <div>
-          <p class="eyebrow">{{ eyebrow() }}</p>
-          <h1>Payments &amp; Transactions</h1>
-          <p class="lede">
-            @if (isClub()) {
-              Your club's registration/renewal fees and player dues, via Paystack.
-            } @else {
-              Club registration/renewal fees and player dues, via Paystack.
-            }
-          </p>
-        </div>
-        <div class="head__actions">
-          <button [class.is-loading]="exporting()" type="button" class="btn" [disabled]="exporting()" (click)="exportCsv()">
-            {{ exporting() ? 'Exporting…' : 'Export CSV' }}
-          </button>
-          <span class="count">{{ meta().total }} payments</span>
-        </div>
-      </header>
-
-      <div class="stats">
-        <article class="stat">
-          <span class="stat__label">Total revenue</span>
-          <strong>{{ formatNaira(summary().total_revenue) }}</strong>
-        </article>
-        <article class="stat">
-          <span class="stat__label">Pending</span>
-          <strong>{{ formatNaira(summary().pending_amount) }}</strong>
-          <span class="stat__hint">{{ summary().pending_payments }} payment{{ summary().pending_payments === 1 ? '' : 's' }}</span>
-        </article>
-        <article class="stat">
-          <span class="stat__label">This month</span>
-          <strong>{{ formatNaira(summary().this_month) }}</strong>
-        </article>
-        <article class="stat">
-          <span class="stat__label">Registration fees</span>
-          <strong>{{ formatNaira(summary().revenue_by_type.club_registration) }}</strong>
-        </article>
-        <article class="stat">
-          <span class="stat__label">Renewal fees</span>
-          <strong>{{ formatNaira(summary().revenue_by_type.club_renewal) }}</strong>
-        </article>
-        <article class="stat">
-          <span class="stat__label">Player dues</span>
-          <strong>{{ formatNaira(summary().revenue_by_type.player_dues) }}</strong>
-        </article>
-      </div>
+      <app-portal-header
+        [logoUrl]="isClub() ? myClub()?.logo_url : null"
+        [eyebrow]="headerEyebrow()"
+        title="Payments & Transactions"
+        [count]="meta().total"
+        [lede]="isClub() ? 'Registration/renewal fees and player dues for your club, via Paystack.' : 'Club registration/renewal fees and player dues, via Paystack.'"
+        [details]="headerDetails()"
+      >
+        <button
+          heroActions
+          [class.is-loading]="exporting()"
+          type="button"
+          class="btn"
+          [disabled]="exporting()"
+          (click)="exportCsv()"
+        >
+          {{ exporting() ? 'Exporting…' : 'Export CSV' }}
+        </button>
+      </app-portal-header>
 
       <section class="card card--chart">
         <h2>Revenue by month</h2>
@@ -303,12 +278,34 @@ interface RevenueBar {
 })
 export class PaymentsManagementComponent implements OnInit {
   private readonly paymentEndpoint = inject(PaymentEndpoint);
+  private readonly clubEndpoint = inject(ClubEndpoint);
   private readonly store = inject(Store);
   private readonly route = inject(ActivatedRoute);
 
   private readonly user = this.store.selectSignal(selectUser);
   protected readonly isClub = computed(() => this.user()?.role === 'club');
   protected readonly eyebrow = computed(() => (this.isClub() ? 'Club' : 'Finance'));
+  protected readonly myClub = signal<ClubResource | null>(null);
+
+  protected readonly headerEyebrow = computed(() =>
+    this.isClub() ? (this.myClub()?.name ?? this.user()?.club?.name ?? 'Your club') : 'Finance',
+  );
+
+  protected readonly headerDetails = computed<PortalHeaderDetail[]>(() => {
+    const data = this.summary();
+    const pendingCount = data.pending_payments;
+    return [
+      {label: 'Total revenue', value: this.formatNaira(data.total_revenue)},
+      {
+        label: 'Pending',
+        value: `${this.formatNaira(data.pending_amount)}${pendingCount ? ` · ${pendingCount} payment${pendingCount === 1 ? '' : 's'}` : ''}`,
+      },
+      {label: 'This month', value: this.formatNaira(data.this_month)},
+      {label: 'Registration fees', value: this.formatNaira(data.revenue_by_type.club_registration)},
+      {label: 'Renewal fees', value: this.formatNaira(data.revenue_by_type.club_renewal)},
+      {label: 'Player dues', value: this.formatNaira(data.revenue_by_type.player_dues)},
+    ];
+  });
 
   protected readonly DATE_LONG = DATE_LONG;
   protected readonly formatNaira = (kobo: number) => `₦${(kobo / 100).toLocaleString('en-NG', {maximumFractionDigits: 0})}`;
@@ -351,6 +348,12 @@ export class PaymentsManagementComponent implements OnInit {
   ngOnInit(): void {
     const status = this.route.snapshot.queryParamMap.get('status');
     if (status === 'pending' || status === 'completed' || status === 'failed') this.status.set(status);
+    if (this.isClub() && this.user()?.club?.id) {
+      this.clubEndpoint.details(this.user()!.club!.id).subscribe({
+        next: (club) => this.myClub.set(club),
+        error: () => undefined,
+      });
+    }
     this.load();
   }
 

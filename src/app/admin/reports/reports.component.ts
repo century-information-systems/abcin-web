@@ -1,9 +1,10 @@
-import {DatePipe} from '@angular/common';
+import {DatePipe, formatDate} from '@angular/common';
 import {Component, OnInit, computed, inject, signal} from '@angular/core';
 import {Store} from '@ngrx/store';
 import {ReportEndpoint, ReportPeriod} from '../../api/endpoints/report.endpoint';
 import {ReportBreakdown, ReportTileResource, ReportsResource, shareOf} from '../../api/models/report.model';
 import {formatNaira} from '../../api/models/payment.model';
+import {PortalHeaderComponent, PortalHeaderDetail} from '../../shared/portal-header/portal-header.component';
 import {NAV_IMPORTS} from '../../shared/shared-imports';
 import {NotificationActions} from '../../store/notification/notification.actions';
 
@@ -19,15 +20,16 @@ const EXPORTS: {kind: ExportKind; label: string; description: string}[] = [
 @Component({
   selector: 'app-reports',
   standalone: true,
-  imports: [DatePipe, ...NAV_IMPORTS],
+  imports: [DatePipe, ...NAV_IMPORTS, PortalHeaderComponent],
   template: `
     <section class="page">
-      <header class="page-head">
-        <div>
-          <h1>Reports &amp; Analytics</h1>
-          <p>Membership, collections and tournament activity across ABCIN.</p>
-        </div>
-        <div class="periods" role="group" aria-label="Reporting window">
+      <app-portal-header
+        eyebrow="Administration"
+        title="Reports &amp; Analytics"
+        lede="Membership, collections and tournament activity across ABCIN."
+        [details]="headerDetails()"
+      >
+        <div class="periods" heroActions role="group" aria-label="Reporting window">
           @for (option of windows; track option) {
             <button type="button" class="period" [class.is-active]="selectedPreset() === option"
               [attr.aria-pressed]="selectedPreset() === option" [attr.data-period-months]="option" (click)="setMonths(option)">
@@ -37,7 +39,7 @@ const EXPORTS: {kind: ExportKind; label: string; description: string}[] = [
           <button type="button" class="period" [class.is-active]="customOpen() || selectedPreset() === null"
             [attr.aria-pressed]="selectedPreset() === null" (click)="openCustom()">Custom</button>
         </div>
-      </header>
+      </app-portal-header>
 
       @if (customOpen()) {
         <form class="custom-filter" (submit)="applyCustom($event)">
@@ -162,6 +164,15 @@ export class ReportsComponent implements OnInit {
   protected readonly exports = EXPORTS;
   protected readonly formatNaira = formatNaira;
 
+  protected readonly headerDetails = computed<PortalHeaderDetail[]>(() => {
+    const data = this.reports();
+    if (!data) return [];
+    return [
+      {label: 'Reporting period', value: data.period_label},
+      {label: 'Gross collections', value: formatNaira(data.revenue_by_period.total)},
+      {label: 'Last updated', value: formatDate(data.generated_at, 'd MMM y, HH:mm', 'en-US')},
+    ];
+  });
   protected readonly actionTiles = computed(() => this.reports()?.tiles.filter(tile => ['pending_clubs', 'pending_players', 'overdue_renewals', 'entries_review'].includes(tile.key)) ?? []);
   protected readonly membershipTiles = computed(() => this.reports()?.tiles.filter(tile => ['active_clubs', 'verified_players', 'new_players'].includes(tile.key)) ?? []);
   protected readonly breakdowns = computed(() => {

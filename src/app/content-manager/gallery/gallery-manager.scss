@@ -161,6 +161,71 @@
   border: 1px solid #e5e7eb;
 }
 
+.selected-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+
+  &--single {
+    grid-template-columns: minmax(0, 320px);
+  }
+}
+
+.selected-photo {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+  border-radius: var(--abcin-radius-sm);
+  background: var(--abcin-white);
+
+  .photo-form__preview {
+    display: block;
+    width: 100%;
+    height: 130px;
+    border: 0;
+    border-radius: 0;
+    object-fit: cover;
+  }
+
+  figcaption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    color: #4b5563;
+    font-size: 0.75rem;
+  }
+}
+
+.selected-photo__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.link-button {
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--abcin-status-danger);
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.optional {
+  color: #6b7280;
+  font-weight: 500;
+}
+
 .field {
   display: flex;
   flex-direction: column;

@@ -3,6 +3,7 @@ import {Component, OnInit, computed, inject, signal} from '@angular/core';
 import {LeaderEndpoint} from '../../api/endpoints/leader.endpoint';
 import {LeaderResource} from '../../api/models/leader.model';
 import {NAV_IMPORTS} from '../../shared/shared-imports';
+import {AFFILIATIONS} from '../../shared/affiliations';
 
 interface MandateCard {
   title: string;
@@ -134,6 +135,39 @@ interface FlagshipTournament {
             across veteran brackets.
           </p>
         </article>
+      </div>
+    </section>
+
+    <section class="section section--affiliations" aria-labelledby="about-affiliations-title">
+      <div class="section__head">
+        <p class="eyebrow eyebrow--brand">Affiliations &amp; governing bodies</p>
+        <h2 id="about-affiliations-title">Connected to the game worldwide</h2>
+        <p class="section__lede">
+          ABCIN works alongside the national, continental and world bodies that govern,
+          sanction and grow badminton.
+        </p>
+      </div>
+
+      <div class="affiliations-grid">
+        @for (affiliation of affiliations; track affiliation.short) {
+          <article class="affiliation-card">
+            <div class="affiliation-card__top">
+              <span class="affiliation-card__mark">{{ affiliation.short }}</span>
+              <span class="affiliation-card__role">{{ affiliation.role }}</span>
+            </div>
+            <h3>{{ affiliation.name }}</h3>
+            <p>{{ affiliation.description }}</p>
+            <a
+              class="affiliation-card__link"
+              [href]="affiliation.website"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Visit website
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7 5h8v8M15 5l-9 9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </article>
+        }
       </div>
     </section>
 
@@ -473,7 +507,61 @@ interface FlagshipTournament {
     .governance-card__icon svg { width: 26px; height: 26px; fill: var(--abcin-brand); }
     .governance-card h3 { margin: 0 0 .6rem; font-size: 1.15rem; }
     .governance-card p { margin: 0; color: #4b5563; line-height: 1.65; font-size: .93rem; }
-
+    
+    /* Affiliations -------------------------------------------------------- */
+    .section--affiliations { padding-top: 40px; }
+    .affiliations-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+    .affiliation-card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 26px;
+      border-radius: 18px;
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 12px 28px rgb(17 24 39 / 5%);
+    }
+    .affiliation-card__top { display: flex; align-items: center; gap: 12px; }
+    .affiliation-card__mark {
+      display: grid;
+      flex: 0 0 auto;
+      place-items: center;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: #f0fdf4;
+      border: 1.5px solid #bbf7d0;
+      color: var(--abcin-brand);
+      font-size: .72rem;
+      font-weight: 900;
+    }
+    .affiliation-card__role {
+      color: #6b7280;
+      font-size: .68rem;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .affiliation-card h3 { margin: 2px 0 0; font-size: 1.08rem; line-height: 1.3; letter-spacing: -.01em; }
+    .affiliation-card p { flex: 1; margin: 0; color: #4b5563; font-size: .9rem; line-height: 1.65; }
+    .affiliation-card__link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      align-self: flex-start;
+      color: var(--abcin-brand);
+      font-size: .84rem;
+      font-weight: 800;
+      text-decoration: none;
+    }
+    .affiliation-card__link svg { width: 15px; height: 15px; transition: transform .15s ease; }
+    .affiliation-card__link:hover { text-decoration: underline; }
+    .affiliation-card__link:hover svg { transform: translate(2px, -2px); }
+    
     /* Divisions ----------------------------------------------------------- */
     .division-grid {
       display: grid;
@@ -674,6 +762,7 @@ interface FlagshipTournament {
       .section { padding: 56px 20px; }
       .secretariat { padding: 28px 22px; }
       .leadership-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .affiliations-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 540px) {
       .flagship-grid { grid-template-columns: 1fr; }
@@ -688,6 +777,7 @@ export class AboutPageComponent implements OnInit {
 
   private readonly leaders = signal<LeaderResource[]>([]);
   protected readonly leadersLoading = signal(true);
+  protected readonly affiliations = AFFILIATIONS;
 
   protected readonly boardOfTrustees = computed(() =>
     this.leaders().filter((leader) => leader.group === 'bot'),

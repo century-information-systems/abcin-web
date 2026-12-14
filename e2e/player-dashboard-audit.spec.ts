@@ -69,7 +69,7 @@ test('player dashboard layout at 1440, 820 and 390', async ({page}) => {
 
     await expect(page.locator('.stats .stat')).toHaveCount(4);
     await expect(page.locator('.topbar__brand img')).toBeVisible();
-    await expect(page.locator('.topbar__quick a')).toHaveCount(4); // overview, clubs, dues, calendar
+    await expect(page.locator('.topbar__quick a')).toHaveCount(4); // overview, clubs, dues, tournaments
     await expect(page.locator('.stat__link[href*="/players/"]')).toBeVisible();
 
     // Both dialogs open and close cleanly — by the close button and by Escape.
@@ -154,27 +154,137 @@ test('player dashboard layout at 1440, 820 and 390', async ({page}) => {
   }
 });
 
-test('a player with no clubs can still open the request dialog', async ({page}) => {
+test('a player with no clubs picks them from the onboarding carousel before the dashboard', async ({page}) => {
   test.setTimeout(120_000);
   const problems = collect(page);
 
   try {
     await page.setViewportSize({width: 1440, height: 900});
     await signIn(page, NEW_PLAYER.email);
+
+    // A player with no live membership is held on the tree-of-clubs onboarding.
+    await expect(page).toHaveURL(/\/player\/select-club$/, {timeout: 30_000});
+    await expect(page.locator('.hero h1')).toHaveText('Choose your clubs', {timeout: 30_000});
+    await expect(page.locator('.onboarding__step')).toHaveText('Step 1 of 3');
+
+    const carousel = page.locator('.carousel');
+    await expect(carousel).toBeVisible({timeout: 30_000});
+    const center = page.locator('.club-card--center');
+    await expect(center).toBeVisible({timeout: 30_000});
+
+    const countText = (await page.locator('.carousel__count').innerText()).trim();
+    const total = Number(countText.split('/')[1]?.trim() ?? '0');
+    expect(total, 'onboarding needs at least two active clubs to carousel').toBeGreaterThan(1);
+    await expect(page.locator('.carousel__count')).toHaveText(`1 / ${total}`);
+
+    const firstId = await center.getAttribute('data-club-id');
+    expect(firstId, 'centre club card must expose its club id').toBeTruthy();
+    await page.screenshot({path: `${OUT}/pd-06-onboarding-carousel.png`, fullPage: true});
+
+    // Next/previous arrows rotate the focused logo in the centre slot.
+    await page.getByRole('button', {name: 'Next club'}).click();
+    await expect(page.locator('.carousel__count')).toHaveText(`2 / ${total}`);
+    await expect(center).not.toHaveAttribute('data-club-id', firstId!);
+    await page.getByRole('button', {name: 'Previous club'}).click();
+    await expect(page.locator('.carousel__count')).toHaveText(`1 / ${total}`);
+    await expect(center).toHaveAttribute('data-club-id', firstId!);
+
+    const primaryId = await center.getAttribute('data-club-id');
+    const primaryName = (await center.locator('.club-card__name').innerText()).trim();
+    await page.getByRole('button', {name: 'Select as primary club'}).click();
+
+    // Step 2 — optional secondary club; the primary club cannot be picked twice.
+    await expect(page.locator('.picker__head h2')).toHaveText('Select an optional secondary club');
+    await expect(page.locator('.onboarding__step')).toHaveText('Step 2 of 3');
+    const primaryCard = page.locator(`.club-card[data-club-id="${primaryId}"]`);
+    await expect(primaryCard.locator('.club-card__badge')).toHaveText('Your primary club');
+    await primaryCard.click();
+    await expect(center).toHaveAttribute('data-club-id', primaryId!);
+    await expect(page.getByRole('button', {name: 'Select as secondary club'})).toBeDisabled();
+    await page.getByRole('button', {name: 'Next club'}).click();
+    await expect(center).not.toHaveAttribute('data-club-id', primaryId!);
+
+    const secondaryId = await center.getAttribute('data-club-id');
+    const secondaryName = (await center.locator('.club-card__name').innerText()).trim();
+    await page.getByRole('button', {name: 'Select as secondary club'}).click();
+
+    // Step 3 — review shows both choices before anything is sent.
+    await expect(page.locator('.review')).toBeVisible();
+    await expect(page.locator('.onboarding__step')).toHaveText('Step 3 of 3');
+    const reviewed = page.locator('.review__card .review__club strong');
+    await expect(reviewed).toHaveCount(2);
+    await expect(reviewed.nth(0)).toHaveText(primaryName);
+    await expect(reviewed.nth(1)).toHaveText(secondaryName);
+    await page.screenshot({path: `${OUT}/pd-06-onboarding-review.png`, fullPage: true});
+
+    // Keep the shared demo player untouched: intercept the two membership POSTs
+    // and make the follow-up GET /players/834 report them as pending so the
+    // onboarding guard lets the dashboard open.
+    const posted: {club_id: number; type: string}[] = [];
+    const fakeMemberships = [
+      {
+        id: 99001,
+        type: 'primary',
+        status: 'pending',
+        approved_at: null,
+        rejection_reason: null,
+        joined_at: null,
+        dues_paid_current_period: false,
+        player: {id: 834, name: 'Ada Nwosu'},
+        club: {id: Number(primaryId), name: primaryName, club_code: 'CLUB-P', state: 'Lagos', dues_amount_kobo: 0, dues_cadence: 'monthly'},
+      },
+      {
+        id: 99002,
+        type: 'secondary',
+        status: 'pending',
+        approved_at: null,
+        rejection_reason: null,
+        joined_at: null,
+        dues_paid_current_period: false,
+        player: {id: 834, name: 'Ada Nwosu'},
+        club: {id: Number(secondaryId), name: secondaryName, club_code: 'CLUB-S', state: 'Lagos', dues_amount_kobo: 0, dues_cadence: 'monthly'},
+      },
+    ];
+
+    await page.route('**/api/v1/players/834/memberships', async (route) => {
+      if (route.request().method() !== 'POST') {
+        await route.continue();
+        return;
+      }
+      posted.push(route.request().postDataJSON());
+      await route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify({message: 'Membership request submitted.', data: {}}),
+      });
+    });
+    await page.route(/\/api\/v1\/players\/834(\?.*)?$/, async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      if (body?.data) {
+        body.data.memberships = fakeMemberships;
+      }
+      await route.fulfill({
+        status: response.status(),
+        contentType: 'application/json',
+        body: JSON.stringify(body),
+      });
+    });
+
+    await page.getByRole('button', {name: 'Continue to dashboard'}).click();
+    await expect(page).toHaveURL(/\/player$/, {timeout: 30_000});
     await expect(page.locator('.hero h1')).toHaveText('Ada Nwosu', {timeout: 30_000});
 
-    await expect(page.getByRole('button', {name: 'Request a club'}).first()).toBeEnabled();
-    await page.locator('.hero__actions').getByRole('button', {name: 'Request a club'}).click();
-    await expect(page.getByRole('dialog')).toBeVisible();
-
-    // Clubs load into both selects and the submit button is live.
-    const primary = page.locator('select[formcontrolname="primary_club_id"]');
-    await expect(primary.locator('option')).not.toHaveCount(1, {timeout: 30_000});
-    await expect(page.getByRole('button', {name: 'Send request'})).toBeEnabled();
-    await page.screenshot({path: `${OUT}/pd-06-request-club.png`});
-
-    await page.locator('.modal__close').click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    // Both requested clubs land on the dashboard roster table.
+    const rows = page.locator('.members tbody tr');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.filter({hasText: primaryName})).toContainText('primary');
+    await expect(rows.filter({hasText: secondaryName})).toContainText('secondary');
+    expect(posted).toEqual([
+      {club_id: Number(primaryId), type: 'primary'},
+      {club_id: Number(secondaryId), type: 'secondary'},
+    ]);
+    await page.screenshot({path: `${OUT}/pd-06-onboarding-dashboard.png`, fullPage: true});
   } finally {
     console.log('PROBLEMS(new player):', JSON.stringify(problems, null, 2));
   }
@@ -186,8 +296,8 @@ test('a failed load shows a retry that recovers', async ({page}) => {
 
   try {
     await page.setViewportSize({width: 1440, height: 900});
-    await signIn(page, NEW_PLAYER.email);
-    await expect(page.locator('.hero h1')).toHaveText('Ada Nwosu', {timeout: 30_000});
+    await signIn(page, DEMO.email);
+    await expect(page.locator('.hero h1')).toHaveText('Chidi Okafor', {timeout: 30_000});
 
     // Break only the player record call, then reload: the shell must not fall
     // back to a "Player Dashboard" / "Pending" / four-zeros page.
@@ -204,7 +314,7 @@ test('a failed load shows a retry that recovers', async ({page}) => {
     // The retry re-runs the request — once it succeeds the page fills in.
     await page.unroute('**/api/v1/players/**');
     await errorCard.getByRole('button', {name: 'Try again'}).click();
-    await expect(page.locator('.hero h1')).toHaveText('Ada Nwosu', {timeout: 30_000});
+    await expect(page.locator('.hero h1')).toHaveText('Chidi Okafor', {timeout: 30_000});
     await expect(errorCard).toHaveCount(0);
   } finally {
     // The aborted /players request is deliberate, so it isn't a problem.

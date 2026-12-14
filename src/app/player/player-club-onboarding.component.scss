@@ -1,0 +1,444 @@
+@use '../shared/dashboard-shell';
+
+// Post-registration club selection. The page reuses the player dashboard's
+// sticky top bar and the shared PortalHeader, then adds a FIFA-style logo
+// carousel (centre card + two side pairs) for picking a primary club and an
+// optional secondary club before the dashboard opens.
+
+:host {
+  display: block;
+}
+
+.onboarding {
+  min-height: 100vh;
+  background: var(--abcin-panel);
+}
+
+.onboarding .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.onboarding__body {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px 24px 80px;
+  box-sizing: border-box;
+}
+
+.onboarding__step {
+  padding: 5px 12px;
+  border: 1px solid rgb(255 255 255 / 22%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 10%);
+  color: #fff;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.onboarding__status {
+  padding: 28px;
+  border: 1px dashed #c4d5c9;
+  border-radius: 12px;
+  background: #fff;
+  color: #5b6979;
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+.card {
+  padding: 24px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.card--error {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+
+  p {
+    margin: 0 0 12px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+}
+
+.onboarding__error {
+  margin: 0;
+  color: #991b1b;
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.onboarding__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+/* ---------- Carousel ---------- */
+
+.picker {
+  padding: 26px 22px 28px;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  background: #fff;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.picker__head {
+  max-width: 620px;
+  margin: 0 auto 12px;
+  text-align: center;
+
+  h2 {
+    margin: 0 0 6px;
+    color: #111827;
+    font-size: clamp(1.1rem, 2vw, 1.35rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  p {
+    margin: 0;
+    color: #6b7280;
+    font-size: 0.84rem;
+    line-height: 1.5;
+  }
+}
+
+.carousel {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.carousel__stage {
+  position: relative;
+  width: 100%;
+  height: 360px;
+  perspective: 1200px;
+  overflow: hidden;
+}
+
+.carousel__arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #d1d5db;
+  border-radius: 50%;
+  background: #fff;
+  color: #111827;
+  font-size: 1.7rem;
+  line-height: 1;
+  cursor: pointer;
+  transform: translateY(-50%);
+  box-shadow: 0 8px 20px rgb(17 24 39 / 10%);
+  transition: border-color 160ms ease, background 160ms ease, color 160ms ease;
+
+  &:hover:not(:disabled) {
+    border-color: #16a34a;
+    background: #16a34a;
+    color: #fff;
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  &--prev {
+    left: 4px;
+  }
+
+  &--next {
+    right: 4px;
+  }
+}
+
+.club-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 240px;
+  height: 316px;
+  padding: 20px 18px;
+  border: 1px solid #e5e7eb;
+  border-radius: 18px;
+  background: #fff;
+  color: #111827;
+  text-align: center;
+  cursor: pointer;
+  box-sizing: border-box;
+  transform: translate(-50%, -50%) scale(1);
+  transition: transform 260ms ease, opacity 260ms ease, box-shadow 260ms ease, border-color 160ms ease;
+  will-change: transform, opacity;
+
+  &--center {
+    z-index: 5;
+    border-color: #16a34a;
+    opacity: 1;
+    box-shadow: 0 22px 48px rgb(17 24 39 / 16%);
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  &--left1 {
+    z-index: 4;
+    opacity: 0.72;
+    transform: translate(calc(-50% - 190px), -50%) scale(0.76) rotateY(18deg);
+  }
+
+  &--right1 {
+    z-index: 4;
+    opacity: 0.72;
+    transform: translate(calc(-50% + 190px), -50%) scale(0.76) rotateY(-18deg);
+  }
+
+  &--left2 {
+    z-index: 3;
+    opacity: 0.34;
+    transform: translate(calc(-50% - 320px), -50%) scale(0.56) rotateY(24deg);
+  }
+
+  &--right2 {
+    z-index: 3;
+    opacity: 0.34;
+    transform: translate(calc(-50% + 320px), -50%) scale(0.56) rotateY(-24deg);
+  }
+
+  &--disabled {
+    border-style: dashed;
+    border-color: #d1d5db;
+    background: #f9fafb;
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 3px solid #74c08a;
+    outline-offset: 2px;
+  }
+}
+
+.club-card__logo {
+  display: grid;
+  place-items: center;
+  width: 128px;
+  height: 128px;
+  flex: none;
+  border-radius: 50%;
+  background: #f3f4f6;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgb(17 24 39 / 6%);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+}
+
+.club-card__initials {
+  color: #166534;
+  font-size: 2rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.club-card__name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.98rem;
+  font-weight: 800;
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.club-card__meta {
+  color: #6b7280;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.club-card__badge {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.carousel__count {
+  margin: 10px 0 0;
+  color: #6b7280;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+
+/* ---------- Review ---------- */
+
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.review__card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.review__role {
+  flex: 0 0 100%;
+  color: #6b7280;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.review__club {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+
+  strong {
+    display: block;
+    color: #111827;
+    font-size: 0.98rem;
+    font-weight: 800;
+  }
+
+  em {
+    display: block;
+    margin-top: 2px;
+    color: #6b7280;
+    font-size: 0.74rem;
+    font-style: normal;
+    font-weight: 600;
+  }
+}
+
+.review__logo {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  flex: none;
+  border-radius: 50%;
+  background: #f3f4f6;
+  overflow: hidden;
+  color: #166534;
+  font-size: 0.9rem;
+  font-weight: 800;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+}
+
+.review__none {
+  color: #9ca3af;
+  font-size: 0.88rem;
+  font-style: italic;
+}
+
+@media (max-width: 720px) {
+  .onboarding__body {
+    padding: 20px 14px 64px;
+  }
+
+  .picker {
+    padding: 20px 14px 24px;
+  }
+
+  .carousel__stage {
+    height: 320px;
+  }
+
+  .club-card {
+    width: 208px;
+    height: 282px;
+    padding: 16px 12px;
+  }
+
+  .club-card__logo {
+    width: 104px;
+    height: 104px;
+  }
+
+  .club-card--left1 {
+    transform: translate(calc(-50% - 118px), -50%) scale(0.7) rotateY(16deg);
+  }
+
+  .club-card--right1 {
+    transform: translate(calc(-50% + 118px), -50%) scale(0.7) rotateY(-16deg);
+  }
+
+  .club-card--left2,
+  .club-card--right2 {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .carousel__arrow {
+    width: 38px;
+    height: 38px;
+    font-size: 1.4rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .club-card {
+    transition: none;
+  }
+}

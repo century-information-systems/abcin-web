@@ -12,11 +12,16 @@ import {
   SaveOfficialDto,
 } from '../../api/models/club.model';
 import {FORM_IMPORTS, NAV_IMPORTS} from '../../shared/shared-imports';
+import {PortalHeaderComponent} from '../../shared/portal-header/portal-header.component';
 import {NotificationActions} from '../../store/notification/notification.actions';
 import {selectUser} from '../../store/auth/auth.reducer';
 
 /** Mirrors UploadRules::DOCUMENT_MAX_KB on the API (office ID documents). */
 const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
+
+/** Mirrors UploadRules::IMAGE_MAX_KB on the API (official photo). */
+const OFFICIAL_PHOTO_MAX_BYTES = 2 * 1024 * 1024;
+const OFFICIAL_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 /**
  * M3 club officials (excos). The leadership team the dashboard only lists:
@@ -27,7 +32,7 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
 @Component({
   selector: 'app-club-officials',
   standalone: true,
-  imports: [...NAV_IMPORTS, ...FORM_IMPORTS],
+  imports: [...NAV_IMPORTS, ...FORM_IMPORTS, PortalHeaderComponent],
   template: `
     <main class="page">
       @if (loadError()) {
@@ -37,40 +42,24 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
         </section>
       }
 
-      <header class="page__head">
-        <div class="page__intro">
-          <p class="eyebrow">{{ club()?.name ?? 'Your club' }}</p>
-          <h1>
-            Officials
-            <span class="count">{{ officials().length }}</span>
-          </h1>
-          <p class="lede">
-            The executive committee — chairman, secretary, treasurer and the rest of
-            the club's officers, with the identity documents ABCIN holds for them.
-          </p>
-        </div>
-
-        <div class="page__actions">
-          <a class="btn" routerLink="/club">Back to dashboard</a>
-          <button
-            type="button"
-            class="btn btn--primary"
-            [disabled]="!club()"
-            (click)="openAdd()"
-          >
-            Add official
-          </button>
-        </div>
-      </header>
-
-      <div class="chips">
-        @for (chip of summary(); track chip.label) {
-          <article class="chip">
-            <span class="chip__label">{{ chip.label }}</span>
-            <strong class="chip__value">{{ chip.value }}</strong>
-          </article>
-        }
-      </div>
+      <app-portal-header
+        [logoUrl]="club()?.logo_url"
+        [eyebrow]="club()?.name ?? 'Your club'"
+        title="Officials"
+        [count]="officials().length"
+        lede="The executive committee — chairman, secretary, treasurer and the rest of the club's officers, with the identity documents ABCIN holds for them."
+        [details]="summary()"
+      >
+        <button
+          heroActions
+          type="button"
+          class="btn btn--primary"
+          [disabled]="!club()"
+          (click)="openAdd()"
+        >
+          Add official
+        </button>
+      </app-portal-header>
 
       <section class="card">
         <div class="toolbar">
@@ -104,7 +93,11 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
         <ul class="officials">
           @for (official of visible(); track official.id) {
             <li class="official">
-              <span class="avatar" aria-hidden="true">{{ initialsOf(official.name) }}</span>
+              @if (official.photo_url) {
+                <img class="avatar avatar--photo" [src]="official.photo_url" [alt]="official.name" />
+              } @else {
+                <span class="avatar" aria-hidden="true">{{ initialsOf(official.name) }}</span>
+              }
 
               <div class="official__body">
                 <p class="official__name">{{ official.name }}</p>
@@ -221,6 +214,36 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
               </label>
             </div>
 
+            <div class="photo-field">
+              <span class="photo-field__label">Photo (optional — JPG, PNG or WebP, max 2 MB)</span>
+              <div class="photo-field__row">
+                <span class="photo-preview" aria-hidden="true">
+                  @if (photoPreview()) {
+                    <img [src]="photoPreview()!" alt="" />
+                  } @else {
+                    {{ photoInitials() }}
+                  }
+                </span>
+                <div class="photo-field__controls">
+                  <label class="upload">
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      (change)="selectPhoto($event)"
+                    />
+                  </label>
+                  @if (photoFile()) {
+                    <button type="button" class="ghost" (click)="clearPhoto()">Remove photo</button>
+                  }
+                </div>
+              </div>
+              @if (photoError()) {
+                <em class="err">{{ photoError() }}</em>
+              } @else {
+                <em class="hint">Optional — shown on the club’s public profile when published.</em>
+              }
+            </div>
+
             <label class="upload">
               <span>ID document (PDF or image, max 5 MB)</span>
               <input
@@ -268,6 +291,11 @@ export class ClubOfficialsComponent implements OnInit {
   protected readonly idFile = signal<File | null>(null);
   protected readonly idError = signal('');
   protected readonly hasExistingIdDocument = signal(false);
+  protected readonly photoFile = signal<File | null>(null);
+  protected readonly photoError = signal('');
+  protected readonly photoPreview = signal<string | null>(null);
+  private readonly photoName = signal('');
+  private photoObjectUrl: string | null = null;
 
   /** Filters are plain signals: a club has a handful of officials. */
   protected readonly searchTerm = signal('');
@@ -345,6 +373,8 @@ export class ClubOfficialsComponent implements OnInit {
       .map((part) => part[0]?.toUpperCase() ?? '')
       .join('');
   }
+
+  protected readonly photoInitials = computed(() => this.initialsOf(this.photoName()) || '?');
 
   protected roleLabel(role: OfficialRole): string {
     return ADDABLE_OFFICIAL_ROLES.find((item) => item.value === role)?.label ?? role;
@@ -438,6 +468,8 @@ export class ClubOfficialsComponent implements OnInit {
     this.idFile.set(null);
     this.idError.set('');
     this.hasExistingIdDocument.set(false);
+    this.photoName.set('');
+    this.resetPhoto();
     this.dialogOpen.set(true);
     this.focusName();
   }
@@ -461,6 +493,9 @@ export class ClubOfficialsComponent implements OnInit {
     this.idFile.set(null);
     this.idError.set('');
     this.hasExistingIdDocument.set(official.has_id_document);
+    this.photoName.set(official.name);
+    this.resetPhoto();
+    this.photoPreview.set(official.photo_url);
     this.dialogOpen.set(true);
     this.focusName();
   }
@@ -471,6 +506,7 @@ export class ClubOfficialsComponent implements OnInit {
     this.officialForm.controls.role.enable();
     this.idFile.set(null);
     this.idError.set('');
+    this.resetPhoto();
   }
 
   private focusName(): void {
@@ -485,6 +521,59 @@ export class ClubOfficialsComponent implements OnInit {
       file && file.size > OFFICIAL_ID_MAX_BYTES ? 'The ID document must be 5MB or smaller.' : '',
     );
     this.idFile.set(file);
+  }
+
+  protected selectPhoto(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+
+    if (!file) {
+      return;
+    }
+
+    if (!OFFICIAL_PHOTO_TYPES.includes(file.type)) {
+      this.photoError.set('The photo must be a JPG, PNG or WebP image.');
+      this.photoFile.set(null);
+      input.value = '';
+
+      return;
+    }
+
+    if (file.size > OFFICIAL_PHOTO_MAX_BYTES) {
+      this.photoError.set('The photo must be 2MB or smaller.');
+      this.photoFile.set(null);
+      input.value = '';
+
+      return;
+    }
+
+    this.photoError.set('');
+    this.photoFile.set(file);
+    this.releasePhotoObjectUrl();
+    this.photoObjectUrl = URL.createObjectURL(file);
+    this.photoPreview.set(this.photoObjectUrl);
+  }
+
+  protected clearPhoto(): void {
+    const existing = this.editingId()
+      ? (this.officials().find((official) => official.id === this.editingId())?.photo_url ?? null)
+      : null;
+    this.resetPhoto();
+    this.photoPreview.set(existing);
+  }
+
+  private resetPhoto(): void {
+    this.releasePhotoObjectUrl();
+    this.photoFile.set(null);
+    this.photoError.set('');
+    this.photoPreview.set(null);
+  }
+
+  private releasePhotoObjectUrl(): void {
+    if (this.photoObjectUrl) {
+      URL.revokeObjectURL(this.photoObjectUrl);
+      this.photoObjectUrl = null;
+    }
   }
 
   protected save(): void {
@@ -502,6 +591,7 @@ export class ClubOfficialsComponent implements OnInit {
       role,
       phone: phone.trim() || null,
       address: address.trim() || null,
+      photo: this.photoFile(),
       id_document: this.idFile(),
     };
     const editingId = this.editingId();

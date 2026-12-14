@@ -15,6 +15,7 @@ import {
 } from '../../api/models/club.model';
 import {FORM_IMPORTS, NAV_IMPORTS} from '../../shared/shared-imports';
 import {downloadCsv} from '../../shared/download-csv';
+import {PortalHeaderComponent} from '../../shared/portal-header/portal-header.component';
 import {imageUploadError} from '../../shared/validators/image-upload';
 import {NotificationActions} from '../../store/notification/notification.actions';
 import {selectUser} from '../../store/auth/auth.reducer';
@@ -28,7 +29,7 @@ import {selectUser} from '../../store/auth/auth.reducer';
 @Component({
   selector: 'app-club-members',
   standalone: true,
-  imports: [...NAV_IMPORTS, ...FORM_IMPORTS],
+  imports: [...NAV_IMPORTS, ...FORM_IMPORTS, PortalHeaderComponent],
   template: `
     <main class="page">
       @if (loadError()) {
@@ -38,46 +39,29 @@ import {selectUser} from '../../store/auth/auth.reducer';
         </section>
       }
 
-      <header class="page__head">
-        <div class="page__intro">
-          <p class="eyebrow">{{ club()?.name ?? 'Your club' }}</p>
-          <h1>
-            Members
-            <span class="count">{{ members().length }}</span>
-          </h1>
-          <p class="lede">
-            Every player on the roster, with the contact details ABCIN holds for them.
-            Open a player to see their profile or correct their record.
-          </p>
-        </div>
-
-        <div class="page__actions">
-          <a class="btn" routerLink="/club">Back to dashboard</a>
-          <button type="button" class="btn" (click)="downloadSampleRoster()">Download sample</button>
-          <label class="btn" [class.is-disabled]="!club() || importing()">
-            {{ importing() ? 'Importing…' : 'Import roster' }}
-            <input
-              type="file"
-              accept=".csv,.xlsx,.xls"
-              hidden
-              [disabled]="!club() || importing()"
-              (change)="importRoster($event)"
-            />
-          </label>
-          <button type="button" class="btn btn--primary" [disabled]="!club()" (click)="openAdd()">
-            Add member
-          </button>
-        </div>
-      </header>
-
-      <div class="chips">
-        @for (chip of summary(); track chip.label) {
-          <article class="chip">
-            <span class="chip__label">{{ chip.label }}</span>
-            <strong class="chip__value">{{ chip.value }}</strong>
-          </article>
-        }
-      </div>
+      <app-portal-header
+        [logoUrl]="club()?.logo_url"
+        [eyebrow]="club()?.name ?? 'Your club'"
+        title="Members"
+        [count]="members().length"
+        lede="Every player on the roster, with the contact details ABCIN holds for them. Open a player to see their profile or correct their record."
+        [details]="summary()"
+      >
+        <button heroActions type="button" class="btn" (click)="downloadSampleRoster()">Download sample</button>
+        <label heroActions class="btn" [class.is-disabled]="!club() || importing()">
+          {{ importing() ? 'Importing…' : 'Import roster' }}
+          <input
+            type="file"
+            accept=".csv,.xlsx,.xls"
+            hidden
+            [disabled]="!club() || importing()"
+            (change)="importRoster($event)"
+          />
+        </label>
+        <button heroActions type="button" class="btn btn--primary" [disabled]="!club()" (click)="openAdd()">
+          Add member
+        </button>
+      </app-portal-header>
 
       <section class="card">
         <div class="toolbar">

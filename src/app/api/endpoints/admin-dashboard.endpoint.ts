@@ -4,11 +4,18 @@ import {map} from 'rxjs';
 import {environment} from '../../../environments/environment';
 import {ApiEnvelope} from '../models/api-envelope.model';
 
+export interface AdminPaymentTrendPoint {
+  period: string;
+  label: string;
+  total: number;
+}
+
 export interface AdminDashboardData {
   generated_at: string;
   clubs: number;
   players: number;
   confirmed_payments_this_year: number;
+  payment_trend: AdminPaymentTrendPoint[];
   pending_memberships: number;
   pending_players: number;
   pending_payments: number;

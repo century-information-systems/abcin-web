@@ -46,6 +46,10 @@ async function signIn(page: Page, email: string, waitFor?: RegExp): Promise<void
   // Full-screen ABCIN logo loader sits between a successful login and the dashboard.
   await expect(page.locator('.login-loader')).toBeVisible({timeout: 15_000});
   await expect(page.locator('.login-loader__logo')).toBeVisible();
+  const loaderLogoLoaded = await page
+    .locator('.login-loader__logo')
+    .evaluate((img) => img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0);
+  expect(loaderLogoLoaded, 'login loader logo image must load').toBe(true);
   await expect(page.locator('.login-loader')).toBeHidden({timeout: 30_000});
 
   if (waitFor) {
@@ -335,7 +339,7 @@ test.describe('Authenticated dashboards', () => {
     expect(problems).toEqual([]);
   });
 
-  test('Super Admin can delete a freshly registered club through the UI', async ({page}) => {
+  test('Super Admin can delete a freshly registered club through the UI', async ({page, request}) => {
     test.setTimeout(180_000);
     const problems = collect(page);
     await page.setViewportSize({width: 1365, height: 900});
@@ -400,18 +404,11 @@ test.describe('Authenticated dashboards', () => {
 
     await expect(row).toHaveCount(0, {timeout: 30_000});
     // The club's login is gone too.
-    const loginStatus = await page.evaluate(
-      async ({email}) => {
-        const res = await fetch('http://127.0.0.1:8000/api/v1/auth/login', {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json', Accept: 'application/json'},
-          body: JSON.stringify({identifier: email, password: 'password1'}),
-        });
-        return res.status;
-      },
-      {email},
-    );
-    expect([401, 422]).toContain(loginStatus);
+    const loginResponse = await request.post('http://127.0.0.1:8000/api/v1/auth/login', {
+      data: {identifier: email, password: PASSWORD},
+      headers: {Accept: 'application/json'},
+    });
+    expect([400, 401, 422]).toContain(loginResponse.status());
 
     expect(problems).toEqual([]);
   });

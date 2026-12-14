@@ -153,22 +153,36 @@ $floating-width: 232px;
     bottom: auto;
     width: auto;
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
+    gap: 0.75rem;
     margin: $floating-gap $floating-gap 0;
     overflow: visible;
   }
 
+  .floating-shell__brand {
+    order: 1;
+  }
+
   .floating-shell__nav {
+    order: 3;
+    flex: 1 1 100%;
+    min-width: 0;
     flex-direction: row;
     overflow-x: auto;
   }
 
   .floating-shell__account {
+    order: 2;
+    flex: 1 1 0;
+    min-width: 0;
     flex-direction: row;
     align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
     border-top: 0;
-    border-left: 1px solid rgb(255 255 255 / 10%);
-    padding: 0 0 0 0.75rem;
+    border-left: 0;
+    padding: 0;
   }
 
   .floating-shell__content {

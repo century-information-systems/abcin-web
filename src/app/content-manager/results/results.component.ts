@@ -18,6 +18,7 @@ import {
   TournamentResource,
   formatDay,
 } from '../../api/models/tournament.model';
+import {PortalHeaderComponent} from '../../shared/portal-header/portal-header.component';
 import {FORM_IMPORTS} from '../../shared/shared-imports';
 import {NotificationActions} from '../../store/notification/notification.actions';
 
@@ -34,19 +35,16 @@ import {NotificationActions} from '../../store/notification/notification.actions
 @Component({
   selector: 'app-cm-results',
   standalone: true,
-  imports: [...FORM_IMPORTS],
+  imports: [...FORM_IMPORTS, PortalHeaderComponent],
   template: `
     <section class="page">
-      <header class="page__head">
-        <div>
-          <p class="eyebrow">Content manager</p>
-          <h1>Results</h1>
-          <p class="lede">
-            Log a match played outside a tracked draw — a friendly, a league night, a cup final.
-            Bracket matches record themselves.
-          </p>
-        </div>
-      </header>
+      <app-portal-header
+        eyebrow="Content manager"
+        title="Results"
+        lede="Log a match played outside a tracked draw — a friendly, a league night, a cup final. Bracket matches record themselves."
+      >
+        <span heroMeta class="count">{{ results().length }} recent result{{ results().length === 1 ? '' : 's' }}</span>
+      </app-portal-header>
 
       <form class="entry" [formGroup]="form" (ngSubmit)="submit()">
         <h2>Quick entry</h2>

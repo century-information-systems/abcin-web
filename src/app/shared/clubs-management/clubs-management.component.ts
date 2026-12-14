@@ -7,6 +7,7 @@ import {StateEndpoint} from '../../api/endpoints/state.endpoint';
 import {PaginationMeta} from '../../api/models/api-envelope.model';
 import {ClubResource, ClubStatus, ClubSummary, ListClubsParams} from '../../api/models/club.model';
 import {DATE_LONG} from '../date-formats';
+import {PortalHeaderComponent, PortalHeaderDetail} from '../portal-header/portal-header.component';
 import {FORM_IMPORTS, FORMAT_IMPORTS} from '../shared-imports';
 import {nigerianPhone, normalizeNigerianPhone} from '../validators/nigerian-phone.validator';
 import {RosterImportComponent} from '../roster-import/roster-import.component';
@@ -26,64 +27,27 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
 @Component({
   selector: 'app-clubs-management',
   standalone: true,
-  imports: [...FORMAT_IMPORTS, ...FORM_IMPORTS, RosterImportComponent],
+  imports: [...FORMAT_IMPORTS, ...FORM_IMPORTS, RosterImportComponent, PortalHeaderComponent],
   template: `
     <section class="page">
-      <header class="page__head">
-        <div>
-          <p class="eyebrow">Administration</p>
-          <h1>Clubs Management</h1>
-          <p class="lede">
-            Every registered club, newest first. New registrations stay pending until they are
-            approved.
-          </p>
-        </div>
-        <div class="card__head-actions">
-          <button [class.is-loading]="exporting()" type="button" class="btn" [disabled]="exporting()" (click)="exportCsv()">
-            {{ exporting() ? 'Exporting…' : 'Export CSV' }}
-          </button>
-          @if (canRegisterOnBehalf()) {
-            <app-roster-import (imported)="load()" />
-          }
-          <span class="count">{{ meta().total }} clubs</span>
-        </div>
-      </header>
+      <app-portal-header
+        eyebrow="Administration"
+        title="Clubs Management"
+        lede="Every registered club, newest first. New registrations stay pending until they are approved."
+        [details]="headerDetails()"
+      >
+        <span heroMeta class="count">{{ meta().total }} clubs</span>
+        <button heroActions [class.is-loading]="exporting()" type="button" class="btn" [disabled]="exporting()" (click)="exportCsv()">
+          {{ exporting() ? 'Exporting…' : 'Export CSV' }}
+        </button>
+        @if (canRegisterOnBehalf()) {
+          <app-roster-import heroActions (imported)="load()" />
+        }
+      </app-portal-header>
 
       <p class="sr-only" role="status">
         {{ loading() ? 'Loading clubs…' : meta().total + ' clubs loaded.' }}
       </p>
-
-      <div class="stats">
-        @if (summaryLoading()) {
-          @for (i of [1, 2, 3, 4, 5]; track i) {
-            <article class="stat stat--skeleton" aria-hidden="true">
-              <span class="skeleton skeleton--label"></span>
-              <span class="skeleton skeleton--value"></span>
-            </article>
-          }
-        } @else {
-          <article class="stat">
-            <span class="stat__label">Total clubs</span>
-            <strong>{{ summary().total }}</strong>
-          </article>
-          <article class="stat">
-            <span class="stat__label">Active</span>
-            <strong>{{ summary().active }}</strong>
-          </article>
-          <article class="stat">
-            <span class="stat__label">Pending</span>
-            <strong>{{ summary().pending }}</strong>
-          </article>
-          <article class="stat">
-            <span class="stat__label">Suspended</span>
-            <strong>{{ summary().suspended }}</strong>
-          </article>
-          <article class="stat">
-            <span class="stat__label">Missing state</span>
-            <strong>{{ summary().missing_state }}</strong>
-          </article>
-        }
-      </div>
 
       <div class="toolbar">
         <input
@@ -550,6 +514,18 @@ export class ClubsManagementComponent implements OnInit {
   });
 
   private page = 1;
+
+  protected headerDetails(): PortalHeaderDetail[] {
+    const summary = this.summary();
+    const loading = this.summaryLoading();
+    return [
+      {label: 'Total clubs', value: loading ? '…' : summary.total},
+      {label: 'Active', value: loading ? '…' : summary.active},
+      {label: 'Pending', value: loading ? '…' : summary.pending},
+      {label: 'Suspended', value: loading ? '…' : summary.suspended},
+      {label: 'Missing state', value: loading ? '…' : summary.missing_state},
+    ];
+  }
 
   ngOnInit(): void {
     this.store

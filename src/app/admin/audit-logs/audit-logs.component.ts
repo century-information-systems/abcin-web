@@ -8,6 +8,7 @@ import {
   auditActionLabel,
 } from '../../api/models/audit-log.model';
 import {PaginationMeta} from '../../api/models/api-envelope.model';
+import {PortalHeaderComponent} from '../../shared/portal-header/portal-header.component';
 import {TABLE_IMPORTS} from '../../shared/shared-imports';
 import {NotificationActions} from '../../store/notification/notification.actions';
 
@@ -22,22 +23,16 @@ import {NotificationActions} from '../../store/notification/notification.actions
 @Component({
   selector: 'app-audit-logs',
   standalone: true,
-  imports: [...TABLE_IMPORTS],
+  imports: [...TABLE_IMPORTS, PortalHeaderComponent],
   template: `
     <section class="page">
-      <header class="page__head">
-        <div>
-          <p class="eyebrow">Administration</p>
-          <h1>Audit Logs</h1>
-          <p class="lede">
-            Every approval, payment confirmation, publish and result entry, in one append-only
-            trail. Entries can be filtered but never edited or deleted.
-          </p>
-        </div>
-        <div class="page__actions">
-          <span class="count">{{ meta().total }} entries</span>
-        </div>
-      </header>
+      <app-portal-header
+        eyebrow="Administration"
+        title="Audit Logs"
+        lede="Every approval, payment confirmation, publish and result entry, in one append-only trail. Entries can be filtered but never edited or deleted."
+      >
+        <span heroMeta class="count">{{ meta().total }} entries</span>
+      </app-portal-header>
 
       <form class="toolbar" (submit)="$event.preventDefault(); apply()">
         <input

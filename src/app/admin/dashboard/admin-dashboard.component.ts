@@ -1,5 +1,5 @@
 import {DatePipe} from '@angular/common';
-import {Component, OnInit, inject, signal} from '@angular/core';
+import {Component, OnInit, computed, inject, signal} from '@angular/core';
 import {RouterLink} from '@angular/router';
 import {Store} from '@ngrx/store';
 import {AdminDashboardData, AdminDashboardEndpoint} from '../../api/endpoints/admin-dashboard.endpoint';
@@ -7,25 +7,22 @@ import {AuditLogEndpoint} from '../../api/endpoints/audit-log.endpoint';
 import {AuditLogEntryResource, auditActionLabel} from '../../api/models/audit-log.model';
 import {formatNaira} from '../../api/models/payment.model';
 import {formatLongDay} from '../../shared/date-formats';
+import {PortalHeaderComponent} from '../../shared/portal-header/portal-header.component';
 import {selectUser} from '../../store/auth/auth.reducer';
-
-// The reporting API is not available yet. Keep its sample series in one place.
-const PREVIEW_TREND = [28, 43, 37, 55, 49, 64];
 
 @Component({
   selector: 'app-admin-dashboard',
   standalone: true,
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, PortalHeaderComponent],
   template: `
     <div class="dashboard">
-      <header class="heading">
-        <div>
-          <p class="context">ABCIN administration</p>
-          <h1>Good to see you, {{ firstName() }}</h1>
-          <p class="subtitle">Your platform at a glance, with the next decisions in view.</p>
-        </div>
-        <button class="refresh" type="button" (click)="load()" [disabled]="loading()">Refresh overview</button>
-      </header>
+      <app-portal-header
+        eyebrow="ABCIN administration"
+        [title]="'Good to see you, ' + firstName()"
+        lede="Your platform at a glance, with the next decisions in view."
+      >
+        <button heroActions class="btn" type="button" (click)="load()" [disabled]="loading()">Refresh overview</button>
+      </app-portal-header>
 
       @if (data(); as overview) {
         <p class="timestamp">Live figures updated {{ overview.generated_at | date:'d MMM y, HH:mm' }}</p>
@@ -47,11 +44,20 @@ const PREVIEW_TREND = [28, 43, 37, 55, 49, 64];
           </section>
 
           <section class="panel trend" aria-labelledby="trend-title">
-            <div class="section-head"><div><h2 id="trend-title">Payment trend</h2><p>Sample monthly view</p></div><span class="preview">Preview data</span></div>
-            <div class="chart" role="img" aria-label="Preview monthly payment trend, six sample bars">
-              @for (height of trend; track $index) { <div class="chart-column"><span [style.height.%]="height"></span><small>{{ trendLabels[$index] }}</small></div> }
+            <div class="section-head"><div><h2 id="trend-title">Payment trend</h2><p>Completed payments, last six months</p></div></div>
+            <div class="chart" role="img" [attr.aria-label]="'Completed payment totals over the last six months, total ' + formatNaira(trendTotal())">
+              @for (bar of trend(); track bar.period) {
+                <div class="chart-column" [attr.title]="bar.label + ': ' + formatNaira(bar.total)">
+                  <small class="chart-amount">{{ bar.total ? compactNaira(bar.total) : '—' }}</small>
+                  <div class="chart-bar-wrap"><span class="chart-bar" [style.height.%]="bar.height"></span></div>
+                  <small>{{ bar.label }}</small>
+                </div>
+              }
             </div>
-            <a routerLink="/admin/reports" class="text-link">Open reports</a>
+            <div class="chart-foot">
+              <span class="chart-total">Total: <strong>{{ formatNaira(trendTotal()) }}</strong></span>
+              <a routerLink="/admin/reports" class="text-link">Open reports</a>
+            </div>
           </section>
         </div>
 
@@ -86,11 +92,27 @@ export class AdminDashboardComponent implements OnInit {
   protected readonly data = signal<AdminDashboardData | null>(null);
   protected readonly activity = signal<AuditLogEntryResource[]>([]);
   protected readonly loading = signal(false);
-  protected readonly trend = PREVIEW_TREND;
-  protected readonly trendLabels = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  protected readonly trend = computed(() => {
+    const points = this.data()?.payment_trend ?? [];
+    const max = Math.max(0, ...points.map((point) => point.total));
+
+    return points.map((point) => ({
+      ...point,
+      height: point.total > 0 && max > 0 ? Math.max(6, Math.round((point.total / max) * 100)) : 0,
+    }));
+  });
+  protected readonly trendTotal = computed(() =>
+    (this.data()?.payment_trend ?? []).reduce((sum, point) => sum + point.total, 0),
+  );
   protected readonly formatNaira = formatNaira;
   protected readonly formatDate = formatLongDay;
   protected readonly auditActionLabel = auditActionLabel;
+  protected compactNaira(kobo: number): string {
+    const naira = kobo / 100;
+    if (naira >= 1_000_000) return `₦${(naira / 1_000_000).toFixed(1).replace(/\.0$/, '')}m`;
+    if (naira >= 1_000) return `₦${Math.round(naira / 1_000)}k`;
+    return `₦${naira.toLocaleString('en-NG')}`;
+  }
   protected firstName(): string { return this.user()?.name?.trim().split(/\s+/)[0] || 'Admin'; }
   ngOnInit(): void { this.load(); this.audit.recent(3).subscribe({next: entries => this.activity.set(entries.data)}); }
   protected load(): void {

@@ -3,6 +3,7 @@
 
 // Entry decisions are grouped by event; a tournament-wide fee appears once above them.
 .page { max-width: 1180px; padding: 32px 24px 88px; }
+.page--embedded { max-width: none; margin: 0; padding: 0; }
 .back { display: inline-flex; margin-bottom: 8px; color: #12633c; font-size: .85rem; text-decoration: none; }
 .hero { margin: 16px 0 18px; padding: clamp(28px, 4vw, 48px); border-radius: 14px; }
 .hero h1 { font-size: clamp(2.15rem, 4vw, 3.7rem); }

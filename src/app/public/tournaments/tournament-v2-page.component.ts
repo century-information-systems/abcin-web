@@ -1,5 +1,4 @@
-import {DatePipe} from '@angular/common';
-import {Component, OnInit, computed, inject, signal} from '@angular/core';
+import {Component, OnInit, computed, inject, input, signal} from '@angular/core';
 import {ActivatedRoute, RouterLink} from '@angular/router';
 import {FormsModule} from '@angular/forms';
 import {Store} from '@ngrx/store';
@@ -10,13 +9,15 @@ import {formatLongDateRange, formatLongDateTime} from '../../shared/date-formats
 import {NotificationActions} from '../../store/notification/notification.actions';
 
 @Component({
-  selector: 'app-tournament-v2-page', standalone: true, imports: [RouterLink, FormsModule, DatePipe],
+  selector: 'app-tournament-v2-page', standalone: true, imports: [RouterLink, FormsModule],
   template: `
-    <main class="page">
-      <a class="back" routerLink="/tournaments">All tournaments</a>
+    <main class="page" [class.page--embedded]="embedded()">
+      @if (!embedded()) { <a class="back" routerLink="/tournaments">All tournaments</a> }
       @if (tournament(); as item) {
-        <header class="hero"><span>ABCIN tournament</span><h1>{{ item.name }}</h1><p>{{ item.description }}</p>
-          <div class="facts"><strong>{{ formatRange(item.start_date, item.end_date) }}</strong><strong>{{ item.venue }}, {{ item.state }}</strong></div></header>
+        @if (!embedded()) {
+          <header class="hero"><span>ABCIN tournament</span><h1>{{ item.name }}</h1><p>{{ item.description }}</p>
+            <div class="facts"><strong>{{ formatRange(item.start_date, item.end_date) }}</strong><strong>{{ item.venue }}, {{ item.state }}</strong></div></header>
+        }
         @if (item.banner_url) { <img class="banner" [src]="item.banner_url" alt="Tournament banner" /> }
         @if (item.rules_url) { <p class="rules-link"><a [href]="item.rules_url" target="_blank" rel="noopener">Read tournament rules (PDF) <span aria-hidden="true">↗</span></a></p> }
         @if (item.fee_model === 'per_tournament') { <div class="tournament-fee"><div><span class="fee-label">One payment for the tournament</span><strong>₦{{ (item.tournament_fee_kobo / 100).toLocaleString() }}</strong><p>Pay once per player, regardless of how many events you enter.</p></div></div> }
@@ -64,6 +65,7 @@ import {NotificationActions} from '../../store/notification/notification.actions
   styleUrl: './tournament-v2-page.component.scss',
 })
 export class TournamentV2PageComponent implements OnInit {
+  readonly embedded = input(false);
   private readonly api = inject(TournamentV2Endpoint);
   private readonly route = inject(ActivatedRoute);
   private readonly store = inject(Store);

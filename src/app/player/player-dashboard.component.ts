@@ -1,3 +1,4 @@
+import {formatDate} from '@angular/common';
 import {Component, HostListener, OnInit, computed, inject, signal} from '@angular/core';
 import {FormControl, FormGroup, Validators} from '@angular/forms';
 import {Store} from '@ngrx/store';
@@ -11,6 +12,7 @@ import {ClubMemberResource, ClubResource, MembershipType, duesPeriodLabel} from 
 import {PlayerResource} from '../api/models/player.model';
 import {TransferWindowResource} from '../api/models/transfer-window.model';
 import {DATE_LONG} from '../shared/date-formats';
+import {PortalHeaderComponent, PortalHeaderDetail} from '../shared/portal-header/portal-header.component';
 import {FORM_IMPORTS, FORMAT_IMPORTS, NAV_IMPORTS} from '../shared/shared-imports';
 import {nigerianPhone, normalizeNigerianPhone} from '../shared/validators/nigerian-phone.validator';
 import {AuthActions} from '../store/auth/auth.actions';
@@ -28,7 +30,7 @@ import {selectUser} from '../store/auth/auth.reducer';
 @Component({
   selector: 'app-player-dashboard',
   standalone: true,
-  imports: [...NAV_IMPORTS, ...FORM_IMPORTS, ...FORMAT_IMPORTS],
+  imports: [...NAV_IMPORTS, ...FORM_IMPORTS, ...FORMAT_IMPORTS, PortalHeaderComponent],
   template: `
     <div class="player-dash">
       <!-- Player dashboard only: a top bar instead of the floating sidebar
@@ -48,7 +50,7 @@ import {selectUser} from '../store/auth/auth.reducer';
           @if (payableMemberships().length > 0) {
             <a href="#dues" (click)="scrollToSection($event, 'dues')">Dues</a>
           }
-          <a routerLink="/calendar">Calendar</a>
+          <a routerLink="/player/tournaments">Tournaments</a>
         </nav>
 
         <div class="topbar__account">
@@ -86,87 +88,42 @@ import {selectUser} from '../store/auth/auth.reducer';
           </section>
         }
 
-        <section class="club">
-          <header class="hero">
-            <div class="hero__identity">
-              @if (loading() && !player()) {
-                <span class="skeleton skeleton--circle" aria-hidden="true"></span>
-                <div class="hero__copy">
-                  <p class="eyebrow">Dashboard</p>
-                  <span class="skeleton skeleton--title" aria-hidden="true"></span>
-                  <span class="skeleton skeleton--pill" aria-hidden="true"></span>
-                </div>
-                <span class="sr-only" role="status">Loading your dashboard…</span>
+        <app-portal-header
+          [logoUrl]="player()?.photo_url"
+          eyebrow="Dashboard"
+          [title]="player()?.name ?? 'Player Dashboard'"
+          [details]="headerDetails()"
+        >
+          <ng-container heroMeta>
+            @if (player(); as player) {
+              @if (player.player_code) {
+                <span class="tag">{{ player.player_code }}</span>
               } @else {
-                @if (player()?.photo_url) {
-                  <img class="hero__logo" [src]="player()!.photo_url" alt="" />
-                } @else {
-                  <span class="hero__logo hero__logo--empty" aria-hidden="true">{{ initialsOf(player()?.name ?? 'Player') }}</span>
-                }
-
-                <div class="hero__copy">
-                  <p class="eyebrow">Dashboard</p>
-                  <h1>{{ player()?.name ?? 'Player Dashboard' }}</h1>
-                  @if (player(); as player) {
-                    <div class="hero__meta">
-                      @if (player.player_code) {
-                        <span class="tag">{{ player.player_code }}</span>
-                      } @else {
-                        <span class="hero__since">Player ID issues once ABCIN verifies your account</span>
-                      }
-                      <span class="pill" [attr.data-status]="player.status">{{ player.status }}</span>
-                    </div>
-                  }
-                </div>
+                <span class="hero__since">Player ID issues once ABCIN verifies your account</span>
               }
-            </div>
+              <span class="pill" [attr.data-status]="player.status">{{ player.status }}</span>
+            }
+          </ng-container>
 
-            <div class="hero__actions">
-              <button type="button" class="btn btn--onDark" [disabled]="!player()" (click)="openProfileEdit()">
-                Edit details
-              </button>
-              <button
-                type="button"
-                class="btn btn--primary"
-                [disabled]="!player() || !canRequest()"
-                [title]="canRequest() ? '' : requestBlockedReason()"
-                (click)="openRequest()"
-              >
-                Request a club
-              </button>
-            </div>
-          </header>
+          <button heroActions type="button" class="btn btn--onDark" [disabled]="!player()" (click)="openProfileEdit()">
+            Edit details
+          </button>
+          <button
+            heroActions
+            type="button"
+            class="btn btn--primary"
+            [disabled]="!player() || !canRequest()"
+            [title]="canRequest() ? '' : requestBlockedReason()"
+            (click)="openRequest()"
+          >
+            Request a club
+          </button>
+        </app-portal-header>
 
-          @if (player(); as player) {
-            <dl class="info">
-              <div>
-                <dt>Category</dt>
-                <dd class="cap">{{ player.category ?? '—' }}</dd>
-              </div>
-              <div>
-                <dt>Date of birth</dt>
-                <dd>{{ player.date_of_birth ? (player.date_of_birth | date: DATE_LONG) : '—' }}</dd>
-              </div>
-              <div>
-                <dt>Phone</dt>
-                <dd>{{ player.phone ?? '—' }}</dd>
-              </div>
-              <div>
-                <dt>NIN</dt>
-                <dd>{{ player.nin ?? 'Not on file' }}</dd>
-              </div>
-            </dl>
-          } @else if (loading()) {
-            <dl class="info" aria-hidden="true">
-              @for (field of [0, 1, 2, 3]; track field) {
-                <div>
-                  <dt><span class="skeleton skeleton--label"></span></dt>
-                  <dd><span class="skeleton skeleton--value"></span></dd>
-                </div>
-              }
-            </dl>
-          }
-        </section>
+        @if (loading() && !player()) {
+          <span class="sr-only" role="status">Loading your dashboard…</span>
+        }
+
 
         <div class="stats">
           @if (loading() && !player()) {
@@ -542,6 +499,18 @@ export class PlayerDashboardComponent implements OnInit {
     }
 
     return 'You already hold a primary and a secondary club.';
+  });
+  protected readonly headerDetails = computed<PortalHeaderDetail[]>(() => {
+    const p = this.player();
+    if (!p) {
+      return [];
+    }
+    return [
+      {label: 'Category', value: p.category ?? '—'},
+      {label: 'Date of birth', value: p.date_of_birth ? formatDate(p.date_of_birth, DATE_LONG, 'en-US') : '—'},
+      {label: 'Phone', value: p.phone ?? '—'},
+      {label: 'NIN', value: p.nin ?? 'Not on file'},
+    ];
   });
 
   protected readonly profileForm = new FormGroup({

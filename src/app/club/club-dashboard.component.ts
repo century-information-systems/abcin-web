@@ -1,3 +1,4 @@
+import {formatDate} from '@angular/common';
 import {Component, DestroyRef, ElementRef, HostListener, OnInit, computed, inject, signal, viewChild} from '@angular/core';
 import {FormControl, FormGroup, Validators} from '@angular/forms';
 import {Store} from '@ngrx/store';
@@ -24,6 +25,7 @@ import {
 } from '../api/models/club.model';
 import {TransferWindowResource} from '../api/models/transfer-window.model';
 import {DATE_LONG} from '../shared/date-formats';
+import {PortalHeaderComponent, PortalHeaderDetail} from '../shared/portal-header/portal-header.component';
 import {FORM_IMPORTS, FORMAT_IMPORTS, NAV_IMPORTS} from '../shared/shared-imports';
 import {nigerianPhone, normalizeNigerianPhone} from '../shared/validators/nigerian-phone.validator';
 import {imageUploadError} from '../shared/validators/image-upload';
@@ -44,7 +46,7 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
 @Component({
   selector: 'app-club-dashboard',
   standalone: true,
-  imports: [...NAV_IMPORTS, ...FORM_IMPORTS, ...FORMAT_IMPORTS],
+  imports: [...NAV_IMPORTS, ...FORM_IMPORTS, ...FORMAT_IMPORTS, PortalHeaderComponent],
   template: `
     <!-- The sidebar is ClubShellComponent's; this page is its content slot. -->
     <section class="dash" id="overview">
@@ -76,75 +78,37 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
         </section>
       }
 
-      <section class="club">
-        <header class="hero">
-          <div class="hero__identity">
-            @if (club()?.logo_url) {
-              <img class="hero__logo" [src]="club()!.logo_url" alt="" />
-            } @else {
-              <span class="hero__logo hero__logo--empty" aria-hidden="true">{{ initialsOf(club()?.name ?? 'Club') }}</span>
-            }
+      <app-portal-header
+        [logoUrl]="club()?.logo_url"
+        eyebrow="Dashboard"
+        [title]="club()?.name ?? 'Club Dashboard'"
+        [details]="headerDetails()"
+      >
+        <ng-container heroMeta>
+          @if (club(); as club) {
+            <span class="tag">{{ club.club_code }}</span>
+            <span class="pill" [attr.data-status]="club.status">{{ club.status }}</span>
+          }
+        </ng-container>
 
-            <div class="hero__copy">
-              <p class="eyebrow">Dashboard</p>
-              <h1>{{ club()?.name ?? 'Club Dashboard' }}</h1>
-              @if (club(); as club) {
-                <div class="hero__meta">
-                  <span class="tag">{{ club.club_code }}</span>
-                  <span class="pill" [attr.data-status]="club.status">{{ club.status }}</span>
-                </div>
-              }
-            </div>
-          </div>
-
-          <div class="hero__actions">
-            <button
-              type="button"
-              class="btn btn--onDark"
-              [disabled]="!club() || readOnly()"
-              [title]="readOnly() ? 'Pay your outstanding fee to edit your club' : ''"
-              (click)="openClubEdit()"
-            >
-              Edit details
-            </button>
-          </div>
-        </header>
-
-        @if (club(); as club) {
-          <dl class="info">
-            <div>
-              <dt>Chairman</dt>
-              <dd>{{ club.chairman_name ?? '—' }}</dd>
-            </div>
-            <div>
-              <dt>Address</dt>
-              <dd>{{ club.address }}</dd>
-            </div>
-            <div>
-              <dt>Dues</dt>
-              <dd>
-                @if (club.dues_amount_kobo) {
-                  {{ club.dues_amount_kobo / 100 | currency: 'NGN' : '₦' : '1.0-0' }}
-                  <span class="cap">/ {{ club.dues_cadence }}</span>
-                } @else {
-                  Off
-                }
-              </dd>
-            </div>
-            <div>
-              <dt>Registered</dt>
-              <dd>{{ club.registration_date ? (club.registration_date | date: DATE_LONG) : '—' }}</dd>
-            </div>
-          </dl>
-        }
+        <button
+          heroActions
+          type="button"
+          class="btn btn--onDark"
+          [disabled]="!club() || readOnly()"
+          [title]="readOnly() ? 'Pay your outstanding fee to edit your club' : ''"
+          (click)="openClubEdit()"
+        >
+          Edit details
+        </button>
 
         @if (openTransferWindow(); as window) {
-          <p class="hero__announcement" role="status">
+          <p heroFooter class="hero__announcement" role="status">
             A club transfer window is open — <strong>{{ window.name }}</strong>, closing
             {{ window.closes_at | date: DATE_LONG }}. Players may change clubs until then.
           </p>
         }
-      </section>
+      </app-portal-header>
 
       <div class="stats">
         <article class="stat">
@@ -199,11 +163,11 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
           } @else if (!club()?.registration_fee_paid) {
             <span class="stat__label">Annual Registration Fee</span>
             <strong>{{ feesLoaded() ? (registrationFeeKobo() / 100 | currency: 'NGN' : '₦' : '1.0-0') : 'Loading fee…' }}</strong>
-            <button type="button" class="stat__action" [disabled]="feeBusy() || !feesLoaded()" (click)="payFee('club_registration')">Pay now</button>
+            <button [class.is-loading]="feeBusy()" type="button" class="stat__action" [disabled]="feeBusy() || !feesLoaded()" (click)="payFee('club_registration')">Pay now</button>
           } @else if (isRenewalDue()) {
             <span class="stat__label">Annual renewal</span>
             <strong>{{ feesLoaded() ? (renewalFeeKobo() / 100 | currency: 'NGN' : '₦' : '1.0-0') : 'Loading fee…' }}</strong>
-            <button type="button" class="stat__action" [disabled]="feeBusy() || !feesLoaded()" (click)="payFee('club_renewal')">Pay now</button>
+            <button [class.is-loading]="feeBusy()" type="button" class="stat__action" [disabled]="feeBusy() || !feesLoaded()" (click)="payFee('club_renewal')">Pay now</button>
           } @else {
             <span class="stat__label">Certificate</span>
             <strong>Up to date</strong>
@@ -866,6 +830,22 @@ export class ClubDashboardComponent implements OnInit {
 
   // CR-8 — view-only until paid: unpaid registration or a lapsed renewal.
   protected readonly readOnly = computed(() => !(this.club()?.in_good_standing ?? true));
+
+  protected readonly headerDetails = computed<PortalHeaderDetail[]>(() => {
+    const club = this.club();
+    const dues = club?.dues_amount_kobo
+      ? `₦${(club.dues_amount_kobo / 100).toLocaleString('en-NG', {maximumFractionDigits: 0})} / ${club.dues_cadence}`
+      : 'Off';
+    const registered = club?.registration_date
+      ? formatDate(club.registration_date, DATE_LONG, 'en-US')
+      : '—';
+    return [
+      {label: 'Chairman', value: club?.chairman_name || '—'},
+      {label: 'Address', value: club?.address || '—'},
+      {label: 'Dues', value: dues},
+      {label: 'Registered', value: registered},
+    ];
+  });
 
   /**
    * Covers every field UpdateMemberRequest accepts — the club is the only

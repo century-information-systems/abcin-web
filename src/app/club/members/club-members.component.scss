@@ -114,7 +114,10 @@
   gap: 20px;
   padding: 28px 5vw 96px;
   background: var(--abcin-panel);
+  min-width: 0;
+  max-width: 100%;
   min-height: calc(100vh - 61px);
+  overflow-x: clip;
 }
 
 .page__head {
@@ -213,6 +216,10 @@
   border: 1px solid #e5e7eb;
   border-radius: 12px;
   background: #fff;
+  // The roster table reflows based on the card's own width, not the
+  // viewport's — the floating sidebar eats width on mid-size screens.
+  container-type: inline-size;
+  min-width: 0;
 }
 
 .card--error {
@@ -301,10 +308,12 @@
 }
 
 /* ---------- Roster table ---------- */
-/* No minimum width: on a narrow screen the table reflows into stacked rows
-   (see the 900px query) rather than scrolling sideways. */
+/* No minimum width: on a narrower card the table reflows into stacked
+   rows (see the container query below) rather than scrolling sideways. */
 .table-wrap {
   margin: 0 -24px -24px;
+  max-width: calc(100% + 48px);
+  overflow-x: auto;
 }
 
 .members {
@@ -313,7 +322,7 @@
 }
 
 .members th {
-  padding: 11px 24px;
+  padding: 11px 14px;
   border-bottom: 1px solid #e5e7eb;
   background: #fafafa;
   color: #6b7280;
@@ -326,11 +335,21 @@
 }
 
 .members td {
-  padding: 14px 24px;
+  padding: 14px 14px;
   border-bottom: 1px solid #f3f4f6;
   color: #111827;
   font-size: 0.86rem;
   vertical-align: middle;
+}
+
+.members th:first-child,
+.members td:first-child {
+  padding-left: 24px;
+}
+
+.members th:last-child,
+.members td:last-child {
+  padding-right: 24px;
 }
 
 .members tbody tr:last-child td {
@@ -378,6 +397,7 @@
 .who {
   display: inline-flex;
   flex-direction: column;
+  min-width: 0;
   font-weight: 600;
   line-height: 1.35;
   vertical-align: middle;
@@ -388,6 +408,7 @@
   font-size: 0.72rem;
   font-style: normal;
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 .mono {
@@ -430,6 +451,7 @@
 .member {
   display: inline-flex;
   align-items: center;
+  max-width: 100%;
   padding: 0;
   border: 0;
   background: transparent;
@@ -887,14 +909,16 @@ form select:focus {
   }
 }
 
-/* ---------- Narrow screens: rows instead of a scrolling table ---------- */
-/* Seven columns cannot be read on a phone, and swiping a table sideways to
-   reach the actions was the worst part of it. Below 900px each row becomes
-   a two-column block: name and status on top, then the facts, then the
-   actions — nothing scrolls horizontally. */
-@media (max-width: 900px) {
+/* ---------- Narrow cards: rows instead of a scrolling table ---------- */
+/* Seven columns cannot be read when the card is narrow, and swiping a table
+   sideways to reach the actions was the worst part of it. When the card drops
+   below 960px each row becomes a two-column block: name and status on top,
+   then the facts, then the actions — nothing scrolls horizontally. */
+@container (max-width: 960px) {
   .table-wrap {
     margin: 0;
+    max-width: none;
+    overflow-x: visible;
   }
 
   .members {
@@ -921,7 +945,9 @@ form select:focus {
     border-bottom: 0;
   }
 
-  .members td {
+  .members td,
+  .members td:first-child,
+  .members td:last-child {
     display: block;
     padding: 0;
     border: 0;

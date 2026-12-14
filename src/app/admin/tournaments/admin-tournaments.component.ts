@@ -1,4 +1,3 @@
-import {DatePipe} from '@angular/common';
 import {Component, OnInit, inject, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {RouterLink} from '@angular/router';
@@ -8,6 +7,7 @@ import {TournamentV2Endpoint} from '../../api/endpoints/tournament-v2.endpoint';
 import {BracketMatchV2, BracketV2Endpoint, BracketViewV2} from '../../api/endpoints/bracket-v2.endpoint';
 import {EventDefinition, EventEntryV2, EventFormat, TournamentDraft, TournamentV2} from '../../api/models/tournament-v2.model';
 import {NotificationActions} from '../../store/notification/notification.actions';
+import {PortalHeaderComponent} from '../../shared/portal-header/portal-header.component';
 import {formatLongDateRange, formatLongDateTime} from '../../shared/date-formats';
 
 const blank = (): TournamentDraft => ({
@@ -19,13 +19,17 @@ const blank = (): TournamentDraft => ({
 @Component({
   selector: 'app-admin-tournaments',
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe],
+  imports: [FormsModule, RouterLink, PortalHeaderComponent],
   template: `
     <section class="workspace">
-      <header class="heading">
-        <div><h1>Tournaments</h1><p>Create the event, check entries, and publish the draw.</p></div>
-        <button type="button" class="primary" (click)="newTournament()">New tournament</button>
-      </header>
+      <app-portal-header
+        eyebrow="Administration"
+        title="Tournaments"
+        lede="Create the event, check entries, and publish the draw."
+      >
+        <span heroMeta class="count">{{ tournaments().length }} event{{ tournaments().length === 1 ? '' : 's' }}</span>
+        <button heroActions type="button" class="btn btn--primary" (click)="newTournament()">New tournament</button>
+      </app-portal-header>
 
       <nav class="steps" aria-label="Tournament workflow">
         <button type="button" [class.current]="step() === 'details'" [attr.aria-current]="step() === 'details' ? 'step' : null" (click)="step.set('details')">Details</button>

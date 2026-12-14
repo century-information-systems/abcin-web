@@ -1,16 +1,18 @@
 <div class="news-manager">
   @if (view() === 'list') {
-    <header class="page-header">
-      <div>
-        <p class="page-header__eyebrow">Content Studio</p>
-        <h1>News</h1>
-        <p class="page-header__subtitle">Drafts and published stories for the public site.</p>
-      </div>
-      <button type="button" class="btn-primary" (click)="startCreate()">
-        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    <app-portal-header
+      eyebrow="Content manager"
+      title="News"
+      [count]="stats().published + stats().draft"
+      lede="Drafts and published stories for the public site."
+      [details]="headerDetails()"
+    >
+      <span heroMeta class="tag">Newsroom</span>
+      <button heroActions type="button" class="btn btn--primary" (click)="startCreate()">
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         New Article
       </button>
-    </header>
+    </app-portal-header>
 
     <div class="stat-row">
       <div class="stat-tile">

@@ -8,6 +8,7 @@ import {
   CoordinatorResource,
   NIGERIAN_STATES,
 } from '../../api/models/coordinator.model';
+import {PortalHeaderComponent} from '../../shared/portal-header/portal-header.component';
 import {FORM_IMPORTS} from '../../shared/shared-imports';
 import {nigerianPhone, normalizeNigerianPhone} from '../../shared/validators/nigerian-phone.validator';
 import {NotificationActions} from '../../store/notification/notification.actions';
@@ -21,25 +22,19 @@ import {NotificationActions} from '../../store/notification/notification.actions
 @Component({
   selector: 'app-coordinators',
   standalone: true,
-  imports: [...FORM_IMPORTS],
+  imports: [...FORM_IMPORTS, PortalHeaderComponent],
   template: `
     <section class="page">
-      <header class="page__head">
-        <div>
-          <p class="eyebrow">Administration</p>
-          <h1>Coordinators &amp; Zonal Reps</h1>
-          <p class="lede">
-            The coordinators and zonal reps who represent ABCIN across the country. Keep their
-            details current, or message one directly from here.
-          </p>
-        </div>
-        <div class="page__actions">
-          <span class="count">{{ coordinators().length }} listed</span>
-          <button type="button" class="btn btn--primary" (click)="openCreate()">
-            Add coordinator
-          </button>
-        </div>
-      </header>
+      <app-portal-header
+        eyebrow="Administration"
+        title="Coordinators &amp; Zonal Reps"
+        lede="The coordinators and zonal reps who represent ABCIN across the country. Keep their details current, or message one directly from here."
+      >
+        <span heroMeta class="count">{{ coordinators().length }} listed</span>
+        <button heroActions type="button" class="btn btn--primary" (click)="openCreate()">
+          Add coordinator
+        </button>
+      </app-portal-header>
 
       <div class="toolbar">
         <input

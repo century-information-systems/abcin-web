@@ -9,6 +9,7 @@ import {MatchOutcome, MatchResultResource} from '../../api/models/match-result.m
 import {PlayerResource} from '../../api/models/player.model';
 import {RankingCategory} from '../../api/models/ranking.model';
 import {DATE_LONG} from '../../shared/date-formats';
+import {PortalHeaderComponent, PortalHeaderDetail} from '../../shared/portal-header/portal-header.component';
 import {FORM_IMPORTS, FORMAT_IMPORTS} from '../../shared/shared-imports';
 import {NotificationActions} from '../../store/notification/notification.actions';
 
@@ -24,20 +25,17 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
 @Component({
   selector: 'app-match-results-management',
   standalone: true,
-  imports: [...FORM_IMPORTS, ...FORMAT_IMPORTS],
+  imports: [...FORM_IMPORTS, ...FORMAT_IMPORTS, PortalHeaderComponent],
   template: `
     <section class="page">
-      <header class="page__head">
-        <div>
-          <p class="eyebrow">Rankings</p>
-          <h1>Ranking Points</h1>
-          <p class="lede">
-            Rankings on the public site are totalled from these results — recording a win against
-            a registered player automatically logs their loss too.
-          </p>
-        </div>
-        <button type="button" class="btn btn--primary" (click)="openRecord()">Record result</button>
-      </header>
+      <app-portal-header
+        eyebrow="Rankings"
+        title="Ranking Points"
+        lede="Rankings on the public site are totalled from these results — recording a win against a registered player automatically logs their loss too."
+        [details]="headerDetails()"
+      >
+        <button heroActions type="button" class="btn btn--primary" (click)="openRecord()">Record result</button>
+      </app-portal-header>
 
       <div class="toolbar">
         <select aria-label="Filter by category" [value]="categoryFilter()" (change)="onCategoryFilterChange($event)">
@@ -251,6 +249,15 @@ export class MatchResultsManagementComponent implements OnInit {
   protected readonly opponentMode = signal<'registered' | 'free_text'>('free_text');
 
   protected readonly playerSearch = new FormControl('', {nonNullable: true});
+
+  protected headerDetails(): PortalHeaderDetail[] {
+    return [
+      {label: 'Results recorded', value: this.meta().total},
+      {label: 'Page', value: `${this.meta().current_page} of ${this.meta().last_page}`},
+      {label: 'Category filter', value: this.categoryFilter() === 'active' ? 'Active' : this.categoryFilter() === 'veteran' ? 'Veteran' : 'All categories'},
+      {label: 'Scope', value: 'Ranking points'},
+    ];
+  }
   protected readonly opponentSearch = new FormControl('', {nonNullable: true});
   protected readonly playerResults = signal<PlayerResource[]>([]);
   protected readonly opponentResults = signal<PlayerResource[]>([]);

@@ -1,8 +1,9 @@
-import {Component, OnInit, inject, signal} from '@angular/core';
+import {Component, OnInit, computed, inject, signal} from '@angular/core';
 import {FormBuilder, Validators} from '@angular/forms';
 import {Store} from '@ngrx/store';
 import {NewsEndpoint} from '../../api/endpoints/news.endpoint';
 import {NewsArticleAdminResource, NewsArticleStatus} from '../../api/models/news.model';
+import {PortalHeaderComponent, PortalHeaderDetail} from '../../shared/portal-header/portal-header.component';
 import {FORM_IMPORTS, TABLE_IMPORTS} from '../../shared/shared-imports';
 import {NotificationActions} from '../../store/notification/notification.actions';
 
@@ -12,7 +13,7 @@ import {NotificationActions} from '../../store/notification/notification.actions
 @Component({
   selector: 'app-news-manager',
   standalone: true,
-  imports: [...FORM_IMPORTS, ...TABLE_IMPORTS],
+  imports: [...FORM_IMPORTS, ...TABLE_IMPORTS, PortalHeaderComponent],
   templateUrl: './news-manager.html',
   styleUrl: './news-manager.scss',
 })
@@ -31,6 +32,12 @@ export class NewsManager implements OnInit {
   // status filter, so it never implies "0 published" just because the
   // Draft tab happens to be selected.
   protected readonly stats = signal({published: 0, draft: 0});
+  protected readonly headerDetails = computed<PortalHeaderDetail[]>(() => [
+    {label: 'Published', value: this.stats().published},
+    {label: 'Drafts', value: this.stats().draft},
+    {label: 'Total articles', value: this.stats().published + this.stats().draft},
+    {label: 'Status filter', value: this.statusFilter() || 'All'},
+  ]);
   protected coverImageFile: File | null = null;
 
   protected readonly form = this.fb.nonNullable.group({

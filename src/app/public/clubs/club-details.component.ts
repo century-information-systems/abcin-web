@@ -1,14 +1,16 @@
 import {Component, OnInit, inject, signal} from '@angular/core';
+import {DatePipe} from '@angular/common';
 import {ActivatedRoute} from '@angular/router';
 import {PublicClubResource} from '../../api/models/club.model';
 import {PublicClubEndpoint} from '../../api/endpoints/public-club.endpoint';
 import {NAV_IMPORTS} from '../../shared/shared-imports';
+import {DATE_LONG} from '../../shared/date-formats';
 
 /** CR-11/CR-12 — a club's public profile, including its publicly-shown excos. */
 @Component({
   standalone: true,
   selector: 'app-club-details',
-  imports: [...NAV_IMPORTS],
+  imports: [...NAV_IMPORTS, DatePipe],
   template: `
     @if (club(); as club) {
       <article class="detail">
@@ -33,7 +35,7 @@ import {NAV_IMPORTS} from '../../shared/shared-imports';
           </div>
           <div>
             <dt>Registered</dt>
-            <dd>{{ club.registration_date ?? '—' }}</dd>
+            <dd>{{ club.registration_date ? (club.registration_date | date: DATE_LONG) : '—' }}</dd>
           </div>
           @if (club.members_count !== undefined) {
             <div>
@@ -110,6 +112,8 @@ import {NAV_IMPORTS} from '../../shared/shared-imports';
 export class ClubDetailsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly publicClubEndpoint = inject(PublicClubEndpoint);
+
+  protected readonly DATE_LONG = DATE_LONG;
 
   // undefined = still loading, null = confirmed not found, else the club.
   protected readonly club = signal<PublicClubResource | null | undefined>(undefined);

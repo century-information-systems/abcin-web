@@ -1,10 +1,11 @@
 import {Component, OnInit, computed, inject, signal} from '@angular/core';
 import {Store} from '@ngrx/store';
-import {Observable, map, of, switchMap, take, throwError} from 'rxjs';
+import {Observable, forkJoin, map, of, switchMap, take, throwError} from 'rxjs';
 import {AuthEndpoint} from '../../api/endpoints/auth.endpoint';
 import {ClubEndpoint} from '../../api/endpoints/club.endpoint';
-import {ClubReport} from '../../api/models/club.model';
+import {ClubReport, ClubResource} from '../../api/models/club.model';
 import {formatNaira} from '../../api/models/payment.model';
+import {PortalHeaderComponent, PortalHeaderDetail} from '../../shared/portal-header/portal-header.component';
 import {NAV_IMPORTS} from '../../shared/shared-imports';
 import {selectUser} from '../../store/auth/auth.reducer';
 
@@ -24,14 +25,18 @@ interface RevenueBar {
 @Component({
   selector: 'app-club-reports',
   standalone: true,
-  imports: [...NAV_IMPORTS],
+  imports: [...NAV_IMPORTS, PortalHeaderComponent],
   template: `
     <section class="page">
-      <header class="page__head">
-        <p class="eyebrow">Club</p>
-        <h1>Reports</h1>
-        <p class="lede">Your own roster, membership pipeline, standing and revenue — nobody else's.</p>
-      </header>
+      <app-portal-header
+        [logoUrl]="club()?.logo_url"
+        [eyebrow]="club()?.name ?? 'Your club'"
+        title="Reports"
+        lede="Your own roster, membership pipeline, standing and revenue — nobody else's."
+        [details]="headerDetails()"
+      >
+        <a heroActions class="btn" routerLink="/club/payments">View payments</a>
+      </app-portal-header>
 
       @if (loading()) {
         <p class="muted">Building your report…</p>
@@ -40,32 +45,6 @@ interface RevenueBar {
           <p>{{ loadError() }}</p>
         </section>
       } @else if (report(); as data) {
-        <div class="tiles">
-          <article class="tile">
-            <p class="tile__label">Active players</p>
-            <strong class="tile__value">{{ data.players_by_category.active }}</strong>
-          </article>
-          <article class="tile">
-            <p class="tile__label">Veteran players</p>
-            <strong class="tile__value">{{ data.players_by_category.veteran }}</strong>
-          </article>
-          <article class="tile">
-            <p class="tile__label">Approved members</p>
-            <strong class="tile__value">{{ data.memberships.approved }}</strong>
-          </article>
-          <article class="tile">
-            <p class="tile__label">Pending approvals</p>
-            <strong class="tile__value">{{ data.memberships.pending }}</strong>
-          </article>
-          <article class="tile" [attr.data-tone]="data.standing.in_good_standing ? 'good' : 'warn'">
-            <p class="tile__label">Standing</p>
-            <strong class="tile__value">{{ data.standing.in_good_standing ? 'Good standing' : 'Action needed' }}</strong>
-            @if (data.standing.standing_reason) {
-              <p class="tile__hint">{{ standingLabel(data.standing.standing_reason) }}</p>
-            }
-          </article>
-        </div>
-
         <section class="card card--wide">
           <h2>Revenue by month</h2>
           <p class="card__total">{{ formatNaira(totalRevenue()) }} over the last 12 months</p>
@@ -91,7 +70,19 @@ export class ClubReportsComponent implements OnInit {
   protected readonly loading = signal(true);
   protected readonly loadError = signal('');
   protected readonly report = signal<ClubReport | null>(null);
+  protected readonly club = signal<ClubResource | null>(null);
   protected readonly formatNaira = formatNaira;
+
+  protected readonly headerDetails = computed<PortalHeaderDetail[]>(() => {
+    const data = this.report();
+    return [
+      {label: 'Active players', value: data?.players_by_category.active ?? '—'},
+      {label: 'Veteran players', value: data?.players_by_category.veteran ?? '—'},
+      {label: 'Approved members', value: data?.memberships.approved ?? '—'},
+      {label: 'Pending approvals', value: data?.memberships.pending ?? '—'},
+      {label: 'Standing', value: data ? (data.standing.in_good_standing ? 'Good standing' : 'Action needed') : '—'},
+    ];
+  });
 
   protected readonly totalRevenue = computed(
     () => this.report()?.revenue_by_month.reduce((sum, point) => sum + point.amount, 0) ?? 0,
@@ -112,10 +103,18 @@ export class ClubReportsComponent implements OnInit {
     this.loading.set(true);
 
     this.clubId$()
-      .pipe(switchMap((clubId) => this.clubEndpoint.report(clubId)))
+      .pipe(
+        switchMap((clubId) =>
+          forkJoin({
+            report: this.clubEndpoint.report(clubId),
+            club: this.clubEndpoint.details(clubId),
+          }),
+        ),
+      )
       .subscribe({
-        next: (report) => {
+        next: ({report, club}) => {
           this.report.set(report);
+          this.club.set(club);
           this.loading.set(false);
         },
         error: (err) => {

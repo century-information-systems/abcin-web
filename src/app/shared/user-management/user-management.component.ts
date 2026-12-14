@@ -4,6 +4,7 @@ import {ROLE_LABELS, Role} from '../../auth/role';
 import {UserEndpoint} from '../../api/endpoints/user.endpoint';
 import {PaginationMeta} from '../../api/models/api-envelope.model';
 import {UserAccountResource, UserStatus} from '../../api/models/user.model';
+import {PortalHeaderComponent} from '../portal-header/portal-header.component';
 import {NotificationActions} from '../../store/notification/notification.actions';
 import {selectUser} from '../../store/auth/auth.reducer';
 
@@ -37,17 +38,16 @@ const ACCESS_MATRIX: AccessRow[] = [
 @Component({
   selector: 'app-user-management',
   standalone: true,
-  imports: [],
+  imports: [PortalHeaderComponent],
   template: `
     <section class="page">
-      <header class="page__head">
-        <div>
-          <p class="eyebrow">Administration</p>
-          <h1>Users & Access</h1>
-          <p class="lede">Every login account in the system, and what each role can reach.</p>
-        </div>
-        <span class="count">{{ meta().total }} accounts</span>
-      </header>
+      <app-portal-header
+        eyebrow="Administration"
+        title="Users & Access"
+        lede="Every login account in the system, and what each role can reach."
+      >
+        <span heroMeta class="count">{{ meta().total }} accounts</span>
+      </app-portal-header>
 
       <div class="tabs">
         <button type="button" class="tab" [class.tab--active]="view() === 'accounts'" (click)="view.set('accounts')">

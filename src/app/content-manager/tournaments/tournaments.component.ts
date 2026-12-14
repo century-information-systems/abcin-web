@@ -14,6 +14,7 @@ import {
   formatLabel,
 } from '../../api/models/tournament.model';
 import {formatNaira} from '../../api/models/payment.model';
+import {PortalHeaderComponent} from '../../shared/portal-header/portal-header.component';
 import {FORM_IMPORTS, NAV_IMPORTS} from '../../shared/shared-imports';
 import {NotificationActions} from '../../store/notification/notification.actions';
 
@@ -26,22 +27,19 @@ import {NotificationActions} from '../../store/notification/notification.actions
 @Component({
   selector: 'app-cm-tournaments',
   standalone: true,
-  imports: [...FORM_IMPORTS, ...NAV_IMPORTS],
+  imports: [...FORM_IMPORTS, ...NAV_IMPORTS, PortalHeaderComponent],
   template: `
     <section class="page">
-      <header class="page__head">
-        <div>
-          <p class="eyebrow">Content manager</p>
-          <h1>Tournaments</h1>
-          <p class="lede">
-            Create the event, set its categories, then publish it. A draft never reaches the
-            public calendar.
-          </p>
-        </div>
-        <button type="button" class="btn btn--primary" data-action="new-tournament" (click)="openCreate()">
+      <app-portal-header
+        eyebrow="Content manager"
+        title="Tournaments"
+        lede="Create the event, set its categories, then publish it. A draft never reaches the public calendar."
+      >
+        <span heroMeta class="count">{{ tournaments().length }} event{{ tournaments().length === 1 ? '' : 's' }}</span>
+        <button heroActions type="button" class="btn btn--primary" data-action="new-tournament" (click)="openCreate()">
           New tournament
         </button>
-      </header>
+      </app-portal-header>
 
       @if (loading()) {
         <p class="muted">Loading the events…</p>

@@ -1,4 +1,4 @@
-import {Component, OnInit, computed, inject, signal} from '@angular/core';
+import {Component, OnInit, computed, inject, input, signal} from '@angular/core';
 import {RouterLink} from '@angular/router';
 import {TournamentV2Endpoint} from '../../api/endpoints/tournament-v2.endpoint';
 import {TournamentV2} from '../../api/models/tournament-v2.model';
@@ -14,11 +14,13 @@ const MONTH_FORMAT = new Intl.DateTimeFormat('en-NG', {month: 'long', year: 'num
   standalone: true,
   imports: [RouterLink],
   template: `
-    <main class="calendar-page">
-      <header class="page-head">
-        <div><p class="eyebrow">ABCIN calendar</p><h1>What's coming up</h1><p>Explore published tournaments over the next three months.</p></div>
-        <a routerLink="/tournaments" class="all-link">Browse all tournaments</a>
-      </header>
+    <main class="calendar-page" [class.calendar-page--embedded]="embedded()">
+      @if (!embedded()) {
+        <header class="page-head">
+          <div><p class="eyebrow">ABCIN calendar</p><h1>What's coming up</h1><p>Explore published tournaments over the next three months.</p></div>
+          <a routerLink="/tournaments" class="all-link">Browse all tournaments</a>
+        </header>
+      }
 
       @if (loading()) { <p class="message" role="status">Loading the calendar…</p> }
       @else if (error()) { <div class="message" role="alert">The calendar could not be loaded. <button type="button" (click)="load()">Try again</button></div> }
@@ -58,6 +60,9 @@ const MONTH_FORMAT = new Intl.DateTimeFormat('en-NG', {month: 'long', year: 'num
   styleUrl: './tournament-calendar.component.scss',
 })
 export class TournamentCalendarComponent implements OnInit {
+  // Rendered inside another shell (the player portal drops its own header
+  // and page padding), so the calendar hides its public page head.
+  readonly embedded = input(false);
   private readonly api = inject(TournamentV2Endpoint);
   protected readonly tournaments = signal<TournamentV2[]>([]);
   protected readonly loading = signal(true);

@@ -8,7 +8,9 @@ import {PaginationMeta} from '../../api/models/api-envelope.model';
 import {ApprovalKind} from '../../api/models/approval.model';
 import {ClubMemberResource, ClubResource} from '../../api/models/club.model';
 import {PlayerResource} from '../../api/models/player.model';
+import {Role} from '../../auth/role';
 import {DATE_LONG} from '../date-formats';
+import {PortalHeaderComponent, PortalHeaderDetail} from '../portal-header/portal-header.component';
 import {FORMAT_IMPORTS} from '../../shared/shared-imports';
 import {NotificationActions} from '../../store/notification/notification.actions';
 import {selectRole, selectUser} from '../../store/auth/auth.reducer';
@@ -31,28 +33,24 @@ function isMembership(row: ClubMemberResource | PlayerResource): row is ClubMemb
 @Component({
   selector: 'app-approvals-management',
   standalone: true,
-  imports: [...FORMAT_IMPORTS],
+  imports: [...FORMAT_IMPORTS, PortalHeaderComponent],
   template: `
     <section class="page">
-      <header class="page__head">
-        <div>
-          <p class="eyebrow">Administration</p>
-          <h1>Approvals</h1>
-          <p class="lede">
-            Membership requests and new player registrations, waiting on an ABCIN decision.
-          </p>
-        </div>
-        <span class="count">{{ meta().total }} waiting</span>
-      </header>
-
-      <div class="toolbar">
-        <select aria-label="Queue" [value]="kind()" (change)="onKindChange($event)">
+      <app-portal-header
+        [logoUrl]="role() === 'club' ? myClub()?.logo_url : null"
+        [eyebrow]="headerEyebrow()"
+        title="Approvals"
+        [count]="meta().total"
+        lede="Membership requests and new player registrations, waiting on an ABCIN decision."
+        [details]="headerDetails()"
+      >
+        <select heroActions class="hero-select" aria-label="Queue" [value]="kind()" (change)="onKindChange($event)">
           <option value="membership">Membership requests</option>
           @if (canSeePlayerQueue()) {
             <option value="player">Player registrations</option>
           }
         </select>
-      </div>
+      </app-portal-header>
 
       @if (error()) {
         <section class="card card--error" role="alert">
@@ -245,6 +243,7 @@ export class ApprovalsManagementComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
 
   protected readonly kind = signal<ApprovalKind>('membership');
+  protected readonly role = signal<Role | null>(null);
   protected readonly DATE_LONG = DATE_LONG;
   protected readonly rows = signal<(ClubMemberResource | PlayerResource)[]>([]);
   protected readonly meta = signal<PaginationMeta>(EMPTY_META);
@@ -265,6 +264,32 @@ export class ApprovalsManagementComponent implements OnInit {
   protected readonly myClub = signal<ClubResource | null>(null);
   protected readonly readOnly = computed(() => !(this.myClub()?.in_good_standing ?? true));
 
+  protected readonly headerEyebrow = computed(() =>
+    this.role() === 'club' ? (this.myClub()?.name ?? 'Your club') : 'Administration',
+  );
+
+  protected readonly headerDetails = computed<PortalHeaderDetail[]>(() => [
+    {
+      label: 'Queue',
+      value: this.kind() === 'membership' ? 'Membership requests' : 'Player registrations',
+    },
+    {label: 'Waiting', value: this.meta().total},
+    {label: 'Page', value: `${this.meta().current_page} of ${this.meta().last_page}`},
+    {
+      label: this.role() === 'club' ? 'Standing' : 'Scope',
+      value:
+        this.role() === 'club'
+          ? this.myClub()
+            ? this.myClub()!.in_good_standing
+              ? 'Good standing'
+              : 'Action needed'
+            : '—'
+          : this.canSeePlayerQueue()
+            ? 'All queues'
+            : 'Club queue',
+    },
+  ]);
+
   private page = 1;
 
   protected membershipRows(): ClubMemberResource[] {
@@ -280,7 +305,10 @@ export class ApprovalsManagementComponent implements OnInit {
     this.store
       .select(selectRole)
       .pipe(take(1))
-      .subscribe((role) => this.canSeePlayerQueue.set(role !== 'club'));
+      .subscribe((role) => {
+        this.role.set(role);
+        this.canSeePlayerQueue.set(role !== 'club');
+      });
 
     this.store
       .select(selectUser)

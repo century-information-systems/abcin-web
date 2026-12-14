@@ -1,10 +1,17 @@
-import {Component, OnInit, inject, signal} from '@angular/core';
+import {Component, OnInit, computed, inject, signal} from '@angular/core';
 import {FormBuilder, Validators} from '@angular/forms';
 import {Store} from '@ngrx/store';
+import {catchError, concatMap, from, map, of, toArray} from 'rxjs';
 import {GalleryEndpoint} from '../../api/endpoints/gallery.endpoint';
 import {GALLERY_COLLECTIONS, GalleryCollection, GalleryPhotoResource} from '../../api/models/gallery.model';
+import {PortalHeaderComponent, PortalHeaderDetail} from '../../shared/portal-header/portal-header.component';
 import {FORM_IMPORTS, TABLE_IMPORTS} from '../../shared/shared-imports';
 import {NotificationActions} from '../../store/notification/notification.actions';
+
+interface SelectedPhoto {
+  file: File;
+  preview: string;
+}
 
 /**
  * Content Manager CRUD for the photo gallery — the page behind the public
@@ -14,7 +21,7 @@ import {NotificationActions} from '../../store/notification/notification.actions
 @Component({
   selector: 'app-gallery-manager',
   standalone: true,
-  imports: [...FORM_IMPORTS, ...TABLE_IMPORTS],
+  imports: [...FORM_IMPORTS, ...TABLE_IMPORTS, PortalHeaderComponent],
   templateUrl: './gallery-manager.html',
   styleUrl: './gallery-manager.scss',
 })
@@ -32,12 +39,41 @@ export class GalleryManager implements OnInit {
   protected readonly editingId = signal<number | null>(null);
   protected readonly collectionFilter = signal<GalleryCollection | ''>('');
   protected readonly confirmingDeleteId = signal<number | null>(null);
-  /** Object URL of the picked file, and the file itself (kept out of the form). */
-  protected readonly imagePreview = signal<string | null>(null);
-  private imageFile: File | null = null;
+  protected readonly headerDetails = computed<PortalHeaderDetail[]>(() => {
+    const list = this.photos();
+    const published = list.filter((photo) => photo.is_published).length;
+    const filter = this.collectionFilter();
+
+    return [
+      {label: 'Photos listed', value: list.length},
+      {label: 'Published', value: published},
+      {label: 'Drafts', value: list.length - published},
+      {label: 'Collection', value: filter ? this.collectionLabel(filter) : 'All collections'},
+    ];
+  });
+  /** Picked files with their object URLs (kept out of the reactive form). */
+  protected readonly selectedPhotos = signal<SelectedPhoto[]>([]);
+  protected readonly isMultipleSelection = computed(
+    () => this.editingId() === null && this.selectedPhotos().length > 1,
+  );
+  protected readonly altRequired = computed(
+    () => this.editingId() !== null || this.selectedPhotos().length <= 1,
+  );
+  protected readonly submitLabel = computed(() => {
+    if (this.saving()) {
+      return 'Saving…';
+    }
+
+    if (this.editingId()) {
+      return 'Save changes';
+    }
+
+    const count = this.selectedPhotos().length;
+    return count > 1 ? `Upload ${count} photos` : 'Upload photo';
+  });
 
   protected readonly form = this.fb.nonNullable.group({
-    alt: ['', [Validators.required]],
+    alt: [''],
     caption: [''],
     event: [''],
     year: [new Date().getFullYear(), [Validators.min(1990), Validators.max(2100)]],
@@ -70,9 +106,8 @@ export class GalleryManager implements OnInit {
   }
 
   protected startCreate(): void {
-    this.releasePreview();
+    this.releasePreviews();
     this.editingId.set(null);
-    this.imageFile = null;
     this.form.reset({
       alt: '',
       caption: '',
@@ -84,9 +119,8 @@ export class GalleryManager implements OnInit {
   }
 
   protected startEdit(photo: GalleryPhotoResource): void {
-    this.releasePreview();
+    this.releasePreviews();
     this.editingId.set(Number(photo.id));
-    this.imageFile = null;
     this.form.reset({
       alt: photo.alt,
       caption: photo.caption ?? '',
@@ -98,17 +132,53 @@ export class GalleryManager implements OnInit {
   }
 
   protected cancelEdit(): void {
-    this.releasePreview();
-    this.imageFile = null;
+    this.releasePreviews();
     this.view.set('list');
   }
 
-  protected onImageSelected(event: Event): void {
-    const file = (event.target as HTMLInputElement).files?.item(0) ?? null;
+  protected onPhotosSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files ?? []);
 
-    this.releasePreview();
-    this.imageFile = file;
-    this.imagePreview.set(file ? URL.createObjectURL(file) : null);
+    if (!files.length) {
+      return;
+    }
+
+    if (this.editingId()) {
+      this.releasePreviews();
+      this.selectedPhotos.set([this.toSelectedPhoto(files[0])]);
+    } else {
+      const next = [...this.selectedPhotos()];
+
+      for (const file of files) {
+        const duplicate = next.some(
+          (item) =>
+            item.file.name === file.name &&
+            item.file.size === file.size &&
+            item.file.lastModified === file.lastModified,
+        );
+
+        if (!duplicate) {
+          next.push(this.toSelectedPhoto(file));
+        }
+      }
+
+      this.selectedPhotos.set(next);
+    }
+
+    // Reset so the same file can be picked again after removal.
+    input.value = '';
+  }
+
+  protected removeSelected(index: number): void {
+    const next = [...this.selectedPhotos()];
+    const [removed] = next.splice(index, 1);
+
+    if (removed) {
+      URL.revokeObjectURL(removed.preview);
+    }
+
+    this.selectedPhotos.set(next);
   }
 
   protected submit(): void {
@@ -119,45 +189,102 @@ export class GalleryManager implements OnInit {
     }
 
     const id = this.editingId();
+    const selected = this.selectedPhotos();
+    const {alt, caption, event, year, collection} = this.form.getRawValue();
+    const altText = alt.trim();
 
-    if (!id && !this.imageFile) {
-      this.store.dispatch(NotificationActions.show({level: 'error', message: 'Choose a photo to upload.'}));
+    if (!id && selected.length === 0) {
+      this.store.dispatch(NotificationActions.show({level: 'error', message: 'Choose at least one photo to upload.'}));
 
       return;
     }
 
-    const {alt, caption, event, year, collection} = this.form.getRawValue();
-    const payload = {
-      alt,
+    if ((id || selected.length === 1) && !altText) {
+      this.form.controls.alt.setErrors({required: true});
+      this.form.controls.alt.markAsTouched();
+
+      return;
+    }
+
+    this.saving.set(true);
+
+    if (id) {
+      const payload = {
+        alt: altText,
+        caption: caption || null,
+        event: event || null,
+        year: Number(year) || null,
+        collection,
+        image: selected[0]?.file ?? null,
+      };
+
+      this.galleryEndpoint.update(id, payload).subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.releasePreviews();
+          this.store.dispatch(NotificationActions.show({level: 'success', message: 'Photo updated.'}));
+          this.view.set('list');
+          this.refresh();
+        },
+        error: (err) => {
+          this.saving.set(false);
+          this.store.dispatch(
+            NotificationActions.show({level: 'error', message: err.error?.message ?? 'Could not save this photo.'}),
+          );
+        },
+      });
+
+      return;
+    }
+
+    const payloads = selected.map((photo, index) => ({
+      alt: altText
+        ? selected.length > 1
+          ? `${altText} (${index + 1})`
+          : altText
+        : this.altFromFilename(photo.file.name),
       caption: caption || null,
       event: event || null,
       year: Number(year) || null,
       collection,
-      image: this.imageFile,
-    };
+      image: photo.file,
+    }));
 
-    this.saving.set(true);
+    from(payloads)
+      .pipe(
+        concatMap((payload) =>
+          this.galleryEndpoint.create(payload).pipe(
+            map(() => true),
+            catchError((err) => {
+              this.store.dispatch(
+                NotificationActions.show({level: 'error', message: err.error?.message ?? 'Could not upload a photo.'}),
+              );
 
-    const request$ = id ? this.galleryEndpoint.update(id, payload) : this.galleryEndpoint.create(payload);
-
-    request$.subscribe({
-      next: () => {
+              return of(false);
+            }),
+          ),
+        ),
+        toArray(),
+      )
+      .subscribe((results) => {
         this.saving.set(false);
-        this.releasePreview();
-        this.imageFile = null;
-        this.store.dispatch(
-          NotificationActions.show({level: 'success', message: id ? 'Photo updated.' : 'Photo uploaded.'}),
-        );
+        const uploaded = results.filter(Boolean).length;
+
+        if (uploaded === 0) {
+          return;
+        }
+
+        this.releasePreviews();
+        const message =
+          uploaded === payloads.length
+            ? uploaded === 1
+              ? 'Photo uploaded.'
+              : `${uploaded} photos uploaded.`
+            : `${uploaded} of ${payloads.length} photos uploaded.`;
+        this.store.dispatch(NotificationActions.show({level: 'success', message}));
         this.view.set('list');
         this.refresh();
-      },
-      error: (err) => {
-        this.saving.set(false);
-        this.store.dispatch(
-          NotificationActions.show({level: 'error', message: err.error?.message ?? 'Could not save this photo.'}),
-        );
-      },
-    });
+      });
   }
 
   protected togglePublish(photo: GalleryPhotoResource): void {
@@ -222,12 +349,25 @@ export class GalleryManager implements OnInit {
     });
   }
 
-  private releasePreview(): void {
-    const url = this.imagePreview();
+  private toSelectedPhoto(file: File): SelectedPhoto {
+    return {file, preview: URL.createObjectURL(file)};
+  }
 
-    if (url) {
-      URL.revokeObjectURL(url);
-      this.imagePreview.set(null);
+  private altFromFilename(name: string): string {
+    const base = name
+      .replace(/\.[^.]+$/, '')
+      .replace(/[-_]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    return base ? base.charAt(0).toUpperCase() + base.slice(1) : 'ABCIN gallery photo';
+  }
+
+  private releasePreviews(): void {
+    for (const photo of this.selectedPhotos()) {
+      URL.revokeObjectURL(photo.preview);
     }
+
+    this.selectedPhotos.set([]);
   }
 }
