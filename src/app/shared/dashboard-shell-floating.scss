@@ -26,6 +26,10 @@ $floating-width: 232px;
   padding: 1.25rem 1rem;
   border-radius: var(--abcin-radius-md);
   background: var(--abcin-bg);
+  // Nothing between <body> (dark text) and here sets a foreground color, so
+  // a currentColor-based child — the notifications bell — inherits the same
+  // dark tone as this dark background and disappears.
+  color: var(--abcin-white);
   box-shadow: var(--abcin-shadow-float);
   overflow-y: auto;
   z-index: 10;
@@ -83,8 +87,7 @@ $floating-width: 232px;
   &.is-active {
     background: rgb(22 163 74 / 18%);
     color: var(--abcin-white);
-    border-left: 3px solid var(--abcin-brand);
-    padding-left: calc(0.75rem - 3px);
+    border: 1px solid var(--abcin-brand);
   }
 }
 

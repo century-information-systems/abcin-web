@@ -12,9 +12,7 @@ import {
   SaveOfficialDto,
 } from '../../api/models/club.model';
 import {FORM_IMPORTS, NAV_IMPORTS} from '../../shared/shared-imports';
-import {NotificationsBellComponent} from '../../shared/notifications-bell/notifications-bell.component';
 import {NotificationActions} from '../../store/notification/notification.actions';
-import {AuthActions} from '../../store/auth/auth.actions';
 import {selectUser} from '../../store/auth/auth.reducer';
 
 /** Mirrors UploadRules::DOCUMENT_MAX_KB on the API (office ID documents). */
@@ -29,36 +27,8 @@ const OFFICIAL_ID_MAX_BYTES = 5 * 1024 * 1024;
 @Component({
   selector: 'app-club-officials',
   standalone: true,
-  imports: [...NAV_IMPORTS, ...FORM_IMPORTS, NotificationsBellComponent],
+  imports: [...NAV_IMPORTS, ...FORM_IMPORTS],
   template: `
-    <header class="topbar">
-      <a class="topbar__brand" routerLink="/" aria-label="ABCIN home">
-        <img src="images/abcin-logo.png" alt="" width="36" height="36" />
-        <span class="topbar__marks">
-          <strong>ABCIN</strong>
-          <em>Club portal</em>
-        </span>
-      </a>
-
-      <nav class="topbar__nav" aria-label="Club portal">
-        <a
-          routerLink="/club"
-          routerLinkActive="is-active"
-          [routerLinkActiveOptions]="{exact: true}"
-          >Dashboard</a
-        >
-        <a routerLink="/club/members" routerLinkActive="is-active">Members</a>
-        <a routerLink="/club/officials" routerLinkActive="is-active">Officials</a>
-        <a routerLink="/club/dues" routerLinkActive="is-active">Dues</a>
-      </nav>
-
-      <div class="topbar__account">
-        <app-notifications-bell />
-        <span class="topbar__who">{{ club()?.name ?? 'Your club' }}</span>
-        <button type="button" class="topbar__signout" (click)="logout()">Log out</button>
-      </div>
-    </header>
-
     <main class="page">
       @if (loadError()) {
         <section class="card card--error" role="alert">
@@ -366,10 +336,6 @@ export class ClubOfficialsComponent implements OnInit {
     phone: new FormControl('', {nonNullable: true, validators: [Validators.maxLength(20)]}),
     address: new FormControl('', {nonNullable: true, validators: [Validators.maxLength(500)]}),
   });
-
-  protected logout(): void {
-    this.store.dispatch(AuthActions.logout());
-  }
 
   protected initialsOf(name: string): string {
     return name
