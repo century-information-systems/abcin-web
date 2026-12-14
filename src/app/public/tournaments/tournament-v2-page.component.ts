@@ -1,3 +1,4 @@
+import {DatePipe} from '@angular/common';
 import {Component, OnInit, computed, inject, signal} from '@angular/core';
 import {ActivatedRoute, RouterLink} from '@angular/router';
 import {FormsModule} from '@angular/forms';
@@ -8,7 +9,7 @@ import {selectUser} from '../../store/auth/auth.reducer';
 import {NotificationActions} from '../../store/notification/notification.actions';
 
 @Component({
-  selector: 'app-tournament-v2-page', standalone: true, imports: [RouterLink, FormsModule],
+  selector: 'app-tournament-v2-page', standalone: true, imports: [RouterLink, FormsModule, DatePipe],
   template: `
     <main class="page">
       <a class="back" routerLink="/tournaments">All tournaments</a>
@@ -31,7 +32,7 @@ import {NotificationActions} from '../../store/notification/notification.actions
           }
           @if (!player()) { <p class="signin">Sign in with a player account to register. <a routerLink="/auth/login">Sign in</a></p> }
         </section>
-        <aside><h2>Before you enter</h2><p>Registration closes {{ item.registration_closes_at }}.</p>
+        <aside><h2>Before you enter</h2><p>Registration closes {{ item.registration_closes_at | date: 'medium' }}.</p>
           <p>{{ item.max_events_per_player === null ? 'No tournament-wide event limit.' : 'Maximum ' + item.max_events_per_player + ' events per player.' }}</p>
           <p>Every entry is reviewed by an admin. Paid entries are reviewed after payment is confirmed.</p>
           @if (myEntries().length) { <h3>Your entries</h3>

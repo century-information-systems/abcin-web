@@ -10,7 +10,7 @@ import {RankingCategory, RankingResource} from '../../api/models/ranking.model';
   standalone: true,
   template: `
     <section class="rankings-board">
-      <h2 class="band-title band-title--dark">ABCIN World Rankings</h2>
+      <h2 class="band-title band-title--dark">ABCIN Rankings</h2>
 
       <div class="chip-row" role="group" aria-label="Category">
         @for (option of categories; track option.id) {

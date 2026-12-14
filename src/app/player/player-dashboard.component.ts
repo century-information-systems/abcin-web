@@ -489,15 +489,29 @@ export class PlayerDashboardComponent implements OnInit {
   private readonly transferWindowEndpoint = inject(TransferWindowEndpoint);
   private readonly store = inject(Store);
 
+  protected readonly DATE_LONG = DATE_LONG;
+  protected readonly duesPeriodLabel = duesPeriodLabel;
+
+  // Signals first, computed values after. Class fields initialise top-down, so
+  // a computed declared above the signal it reads is a forward reference: TS
+  // reports it as "used before its initialization" (TS2729) and only the fact
+  // that computed() defers the read keeps it from throwing at runtime.
+  protected readonly player = signal<PlayerResource | null>(null);
+  protected readonly memberships = signal<ClubMemberResource[]>([]);
+  protected readonly loading = signal(true);
+  protected readonly loadError = signal('');
+  protected readonly saving = signal(false);
+  protected readonly openTransferWindow = signal<TransferWindowResource | null>(null);
+  protected readonly clubs = signal<ClubResource[]>([]);
+  protected readonly clubsLoading = signal(false);
+  protected readonly photoFile = signal<File | null>(null);
+  protected readonly photoPreviewUrl = signal<string | null>(null);
+  protected readonly profileDialogOpen = signal(false);
+  protected readonly requestDialogOpen = signal(false);
   // One card per approved membership whose club has dues on; a club with
   // dues off (null/0 dues_amount_kobo) is simply never shown here.
   protected readonly feeBusy = signal(false);
   protected readonly feeError = signal('');
-
-  protected readonly DATE_LONG = DATE_LONG;
-  protected readonly duesPeriodLabel = duesPeriodLabel;
-  protected readonly player = signal<PlayerResource | null>(null);
-  protected readonly memberships = signal<ClubMemberResource[]>([]);
   protected readonly hasPrimary = computed(() =>
     this.memberships().some((m) => m.type === 'primary' && m.status !== 'rejected'),
   );
@@ -529,17 +543,6 @@ export class PlayerDashboardComponent implements OnInit {
 
     return 'You already hold a primary and a secondary club.';
   });
-  protected readonly loading = signal(true);
-  protected readonly loadError = signal('');
-  protected readonly saving = signal(false);
-
-  protected readonly profileDialogOpen = signal(false);
-  protected readonly requestDialogOpen = signal(false);
-  protected readonly clubs = signal<ClubResource[]>([]);
-  protected readonly clubsLoading = signal(false);
-  protected readonly photoFile = signal<File | null>(null);
-  protected readonly photoPreviewUrl = signal<string | null>(null);
-  protected readonly openTransferWindow = signal<TransferWindowResource | null>(null);
 
   protected readonly profileForm = new FormGroup({
     name: new FormControl('', {nonNullable: true, validators: [Validators.required]}),

@@ -1,3 +1,4 @@
+import {DatePipe} from '@angular/common';
 import {Component, OnInit, inject, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {RouterLink} from '@angular/router';
@@ -17,7 +18,7 @@ const blank = (): TournamentDraft => ({
 @Component({
   selector: 'app-admin-tournaments',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, DatePipe],
   template: `
     <section class="workspace">
       <header class="heading">
@@ -97,7 +98,7 @@ const blank = (): TournamentDraft => ({
           @if (selectedTournament()?.banner_url; as banner) { <img class="banner" [src]="banner" alt="Tournament banner" /> }
           <p>{{ draft.description }}</p><dl><div><dt>Where</dt><dd>{{ draft.venue }}, {{ draft.state }}</dd></div>
             <div><dt>When</dt><dd>{{ draft.start_date }} to {{ draft.end_date }}</dd></div>
-            <div><dt>Registration closes</dt><dd>{{ draft.registration_closes_at }}</dd></div>
+            <div><dt>Registration closes</dt><dd>{{ draft.registration_closes_at ? (draft.registration_closes_at | date: 'medium') : 'Not set' }}</dd></div>
             <div><dt>Price</dt><dd>{{ draft.fee_model === 'free' ? 'Free' : draft.fee_model === 'per_tournament' ? 'Per tournament' : 'Per event' }}</dd></div></dl>
           <div class="preview-workspace">
             <section class="preview-block">
