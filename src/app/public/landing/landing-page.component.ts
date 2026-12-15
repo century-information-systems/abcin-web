@@ -93,7 +93,9 @@ import {TournamentsGridComponent} from './tournaments-grid.component';
         @for (affiliation of affiliations; track affiliation.short) {
           <li class="affiliations__item">
             <div class="affiliations__top">
-              <span class="affiliations__mark">{{ affiliation.short }}</span>
+              <span class="affiliations__logo">
+                <img [src]="affiliation.logo" [alt]="affiliation.name + ' logo'" loading="lazy" />
+              </span>
               <span class="affiliations__role">{{ affiliation.role }}</span>
             </div>
             <h3 class="affiliations__name">{{ affiliation.name }}</h3>

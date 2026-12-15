@@ -1,7 +1,6 @@
 import {Component, OnInit, computed, inject, signal} from '@angular/core';
 import {FormBuilder, Validators} from '@angular/forms';
 import {Store} from '@ngrx/store';
-import {catchError, concatMap, from, map, of, toArray} from 'rxjs';
 import {GalleryEndpoint} from '../../api/endpoints/gallery.endpoint';
 import {GALLERY_COLLECTIONS, GalleryCollection, GalleryPhotoResource} from '../../api/models/gallery.model';
 import {PortalHeaderComponent, PortalHeaderDetail} from '../../shared/portal-header/portal-header.component';
@@ -237,53 +236,63 @@ export class GalleryManager implements OnInit {
       return;
     }
 
-    const payloads = selected.map((photo, index) => ({
-      alt: altText
-        ? selected.length > 1
-          ? `${altText} (${index + 1})`
-          : altText
-        : this.altFromFilename(photo.file.name),
-      caption: caption || null,
-      event: event || null,
-      year: Number(year) || null,
-      collection,
-      image: photo.file,
-    }));
+    if (selected.length === 1) {
+      this.galleryEndpoint
+        .create({
+          alt: altText,
+          caption: caption || null,
+          event: event || null,
+          year: Number(year) || null,
+          collection,
+          image: selected[0].file,
+        })
+        .subscribe({
+          next: () => {
+            this.saving.set(false);
+            this.releasePreviews();
+            this.store.dispatch(NotificationActions.show({level: 'success', message: 'Photo uploaded.'}));
+            this.view.set('list');
+            this.refresh();
+          },
+          error: (err) => {
+            this.saving.set(false);
+            this.store.dispatch(
+              NotificationActions.show({level: 'error', message: err.error?.message ?? 'Could not upload a photo.'}),
+            );
+          },
+        });
 
-    from(payloads)
-      .pipe(
-        concatMap((payload) =>
-          this.galleryEndpoint.create(payload).pipe(
-            map(() => true),
-            catchError((err) => {
-              this.store.dispatch(
-                NotificationActions.show({level: 'error', message: err.error?.message ?? 'Could not upload a photo.'}),
-              );
+      return;
+    }
 
-              return of(false);
+    this.galleryEndpoint
+      .createMany({
+        images: selected.map((photo) => photo.file),
+        alt: altText,
+        caption: caption || null,
+        event: event || null,
+        year: Number(year) || null,
+        collection,
+      })
+      .subscribe({
+        next: (created) => {
+          this.saving.set(false);
+          this.releasePreviews();
+          this.store.dispatch(
+            NotificationActions.show({
+              level: 'success',
+              message: created.length === 1 ? 'Photo uploaded.' : `${created.length} photos uploaded.`,
             }),
-          ),
-        ),
-        toArray(),
-      )
-      .subscribe((results) => {
-        this.saving.set(false);
-        const uploaded = results.filter(Boolean).length;
-
-        if (uploaded === 0) {
-          return;
-        }
-
-        this.releasePreviews();
-        const message =
-          uploaded === payloads.length
-            ? uploaded === 1
-              ? 'Photo uploaded.'
-              : `${uploaded} photos uploaded.`
-            : `${uploaded} of ${payloads.length} photos uploaded.`;
-        this.store.dispatch(NotificationActions.show({level: 'success', message}));
-        this.view.set('list');
-        this.refresh();
+          );
+          this.view.set('list');
+          this.refresh();
+        },
+        error: (err) => {
+          this.saving.set(false);
+          this.store.dispatch(
+            NotificationActions.show({level: 'error', message: err.error?.message ?? 'Could not upload the photos.'}),
+          );
+        },
       });
   }
 
@@ -351,16 +360,6 @@ export class GalleryManager implements OnInit {
 
   private toSelectedPhoto(file: File): SelectedPhoto {
     return {file, preview: URL.createObjectURL(file)};
-  }
-
-  private altFromFilename(name: string): string {
-    const base = name
-      .replace(/\.[^.]+$/, '')
-      .replace(/[-_]+/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-
-    return base ? base.charAt(0).toUpperCase() + base.slice(1) : 'ABCIN gallery photo';
   }
 
   private releasePreviews(): void {

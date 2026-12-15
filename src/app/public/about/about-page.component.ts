@@ -152,7 +152,9 @@ interface FlagshipTournament {
         @for (affiliation of affiliations; track affiliation.short) {
           <article class="affiliation-card">
             <div class="affiliation-card__top">
-              <span class="affiliation-card__mark">{{ affiliation.short }}</span>
+              <span class="affiliation-card__logo">
+                <img [src]="affiliation.logo" [alt]="affiliation.name + ' logo'" loading="lazy" />
+              </span>
               <span class="affiliation-card__role">{{ affiliation.role }}</span>
             </div>
             <h3>{{ affiliation.name }}</h3>
@@ -526,18 +528,24 @@ interface FlagshipTournament {
       box-shadow: 0 12px 28px rgb(17 24 39 / 5%);
     }
     .affiliation-card__top { display: flex; align-items: center; gap: 12px; }
-    .affiliation-card__mark {
-      display: grid;
+    .affiliation-card__logo {
+      display: flex;
+      align-items: center;
+      justify-content: center;
       flex: 0 0 auto;
-      place-items: center;
-      width: 46px;
-      height: 46px;
-      border-radius: 50%;
-      background: #f0fdf4;
-      border: 1.5px solid #bbf7d0;
-      color: var(--abcin-brand);
-      font-size: .72rem;
-      font-weight: 900;
+      width: 92px;
+      height: 56px;
+      padding: 7px 10px;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      background: #fff;
+      box-shadow: 0 1px 2px rgb(17 24 39 / 4%);
+    }
+    .affiliation-card__logo img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
     }
     .affiliation-card__role {
       color: #6b7280;

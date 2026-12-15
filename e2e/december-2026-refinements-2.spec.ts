@@ -13,9 +13,9 @@ const PASSWORD = 'password1';
 const CONTENT_MANAGER = 'contentmanager@abcin.test';
 
 const AFFILIATIONS = [
-  {short: 'BFN', host: 'badmintonnigeria.org', name: 'Badminton Federation of Nigeria'},
-  {short: 'BWF', host: 'bwfbadminton.com', name: 'Badminton World Federation'},
-  {short: 'BCA', host: 'badmintonafrica.com', name: 'Badminton Confederation of Africa'},
+  {short: 'BFN', host: 'badmintonnigeria.org', name: 'Badminton Federation of Nigeria', logo: 'bfn.jpg'},
+  {short: 'BWF', host: 'bwfbadminton.com', name: 'Badminton World Federation', logo: 'bwf.svg'},
+  {short: 'BCA', host: 'badmintonafrica.com', name: 'Badminton Confederation of Africa', logo: 'bca.svg'},
 ];
 
 const PNG = Buffer.from(
@@ -101,7 +101,14 @@ test('landing affiliations describe BFN, BWF and BCA with outbound links', async
 
   for (const [index, affiliation] of AFFILIATIONS.entries()) {
     const item = items.nth(index);
-    await expect(item.locator('.affiliations__mark')).toHaveText(affiliation.short);
+    await expect(item.locator('.affiliations__mark')).toHaveCount(0);
+    const logo = item.locator('.affiliations__logo img');
+    await expect(logo).toBeVisible();
+    await expect(logo).toHaveAttribute('src', `/images/affiliations/${affiliation.logo}`);
+    await expect(logo).toHaveAttribute('alt', `${affiliation.name} logo`);
+    await expect
+      .poll(() => logo.evaluate((el) => (el as HTMLImageElement).naturalWidth), {timeout: 10_000})
+      .toBeGreaterThan(0);
     await expect(item.locator('.affiliations__role')).not.toBeEmpty();
     await expect(item.locator('.affiliations__name')).toHaveText(affiliation.name);
     const detail = (await item.locator('.affiliations__detail').innerText()).trim();
@@ -132,7 +139,14 @@ test('About Us affiliation cards link to each governing body website', async ({p
 
   for (const [index, affiliation] of AFFILIATIONS.entries()) {
     const card = cards.nth(index);
-    await expect(card.locator('.affiliation-card__mark')).toHaveText(affiliation.short);
+    await expect(card.locator('.affiliation-card__mark')).toHaveCount(0);
+    const logo = card.locator('.affiliation-card__logo img');
+    await expect(logo).toBeVisible();
+    await expect(logo).toHaveAttribute('src', `/images/affiliations/${affiliation.logo}`);
+    await expect(logo).toHaveAttribute('alt', `${affiliation.name} logo`);
+    await expect
+      .poll(() => logo.evaluate((el) => (el as HTMLImageElement).naturalWidth), {timeout: 10_000})
+      .toBeGreaterThan(0);
     await expect(card.locator('h3')).toHaveText(affiliation.name);
     const detail = (await card.locator('p').first().innerText()).trim();
     expect(detail.length, `${affiliation.short} description`).toBeGreaterThan(80);
@@ -176,12 +190,25 @@ test('content manager gallery uploads several photos in one batch', async ({page
   const problems = collect(page);
   await page.setViewportSize({width: 1440, height: 900});
 
-  const uploads: {alt: string; caption: string | null}[] = [];
+  const batches: {alt: string; caption: string | null}[][] = [];
+  let singleUploads = 0;
+  page.on('request', (req) => {
+    if (req.url().endsWith('/api/v1/admin/gallery') && req.method() === 'POST') {
+      singleUploads++;
+    }
+  });
   page.on('response', (res) => {
-    if (res.url().endsWith('/api/v1/admin/gallery') && res.request().method() === 'POST') {
+    if (res.url().endsWith('/api/v1/admin/gallery/batch') && res.request().method() === 'POST') {
       res
         .json()
-        .then((body) => uploads.push({alt: body?.data?.alt, caption: body?.data?.caption}))
+        .then((body) =>
+          batches.push(
+            (body?.data ?? []).map((item: {alt: string; caption: string | null}) => ({
+              alt: item.alt,
+              caption: item.caption,
+            })),
+          ),
+        )
         .catch(() => undefined);
     }
   });
@@ -233,10 +260,11 @@ test('content manager gallery uploads several photos in one batch', async ({page
   await expect(rows).toHaveCount(2, {timeout: 30_000});
   await expect(page.locator('form.photo-form')).toHaveCount(0);
 
-  // Each file was posted individually, with alt derived from the filename.
-  await expect.poll(() => uploads.length, {timeout: 15_000}).toBe(2);
-  expect(uploads.map((upload) => upload.alt)).toEqual(['Alpha shot', 'Beta shot']);
-  for (const upload of uploads) {
+  // All files travelled in one batch request; alt text fell back to file names.
+  await expect.poll(() => batches.length, {timeout: 15_000}).toBe(1);
+  expect(singleUploads).toBe(0);
+  expect(batches[0].map((upload) => upload.alt)).toEqual(['Alpha shot', 'Beta shot']);
+  for (const upload of batches[0]) {
     expect(upload.caption).toBe(caption);
   }
 

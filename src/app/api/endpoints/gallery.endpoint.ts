@@ -3,7 +3,7 @@ import {Injectable, inject} from '@angular/core';
 import {Observable, map} from 'rxjs';
 import {environment} from '../../../environments/environment';
 import {ApiEnvelope, PaginationMeta} from '../models/api-envelope.model';
-import {GalleryCollection, GalleryPhotoResource, SaveGalleryPhotoDto} from '../models/gallery.model';
+import {GalleryCollection, GalleryPhotoResource, SaveGalleryPhotoDto, SaveGalleryPhotosBatchDto} from '../models/gallery.model';
 
 /**
  * Bundled photos shipped with the app. They are only shown while the
@@ -98,6 +98,31 @@ export class GalleryEndpoint {
     return this.http
       .post<ApiEnvelope<GalleryPhotoResource>>(`${this.baseUrl}/admin/gallery`, this.photoForm(dto))
       .pipe(map((res) => res.data!));
+  }
+
+  /** POST /admin/gallery/batch (multipart) — several photos in one request. */
+  createMany(dto: SaveGalleryPhotosBatchDto): Observable<GalleryPhotoResource[]> {
+    const form = new FormData();
+
+    for (const file of dto.images) {
+      form.append('images[]', file, file.name);
+    }
+
+    for (const [key, value] of Object.entries({
+      alt: dto.alt,
+      caption: dto.caption,
+      event: dto.event,
+      year: dto.year,
+      collection: dto.collection,
+    })) {
+      if (value !== undefined && value !== null && value !== '') {
+        form.append(key, String(value));
+      }
+    }
+
+    return this.http
+      .post<ApiEnvelope<GalleryPhotoResource[]>>(`${this.baseUrl}/admin/gallery/batch`, form)
+      .pipe(map((res) => res.data ?? []));
   }
 
   /**

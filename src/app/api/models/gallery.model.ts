@@ -36,3 +36,13 @@ export interface SaveGalleryPhotoDto {
   collection: GalleryCollection;
   sort_order?: number;
 }
+
+/** POST /admin/gallery/batch — several files share one metadata set. */
+export interface SaveGalleryPhotosBatchDto {
+  images: File[];
+  alt?: string;
+  caption?: string | null;
+  event?: string | null;
+  year?: number | null;
+  collection: GalleryCollection;
+}
