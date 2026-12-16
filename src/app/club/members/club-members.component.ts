@@ -17,6 +17,7 @@ import {FORM_IMPORTS, NAV_IMPORTS} from '../../shared/shared-imports';
 import {downloadCsv} from '../../shared/download-csv';
 import {PortalHeaderComponent} from '../../shared/portal-header/portal-header.component';
 import {imageUploadError} from '../../shared/validators/image-upload';
+import {nigerianPhone, normalizeNigerianPhone} from '../../shared/validators/nigerian-phone.validator';
 import {NotificationActions} from '../../store/notification/notification.actions';
 import {selectUser} from '../../store/auth/auth.reducer';
 
@@ -333,7 +334,13 @@ import {selectUser} from '../../store/auth/auth.reducer';
 
               <label>
                 <span>Phone</span>
-                <input type="tel" formControlName="phone" placeholder="+2348012345678" />
+                <input type="tel" inputmode="tel" maxlength="14" formControlName="phone" placeholder="0803 000 0000" />
+                @if (memberForm.controls.phone.touched && memberForm.controls.phone.hasError('phoneIncomplete')) {
+                  <em class="err">That phone number looks incomplete.</em>
+                }
+                @if (memberForm.controls.phone.touched && memberForm.controls.phone.hasError('phoneTooLong')) {
+                  <em class="err">That phone number has too many digits.</em>
+                }
               </label>
             </div>
 
@@ -503,8 +510,11 @@ export class ClubMembersComponent implements OnInit {
       nonNullable: true,
       validators: [Validators.required, Validators.maxLength(255)],
     }),
-    email: new FormControl('', {nonNullable: true, validators: [Validators.email]}),
-    phone: new FormControl('', {nonNullable: true, validators: [Validators.maxLength(20)]}),
+    email: new FormControl('', {nonNullable: true, validators: [Validators.email, Validators.maxLength(255)]}),
+    // nigerianPhone() mirrors App\Rules\NigerianPhone, which the API applies
+    // to this field — without it a malformed number only surfaced as a 422
+    // after submitting the whole form, photo upload and all.
+    phone: new FormControl('', {nonNullable: true, validators: [nigerianPhone()]}),
     gender: new FormControl<Gender | ''>('', {nonNullable: true}),
     date_of_birth: new FormControl('', {nonNullable: true}),
     category: new FormControl<MemberCategory>('active', {nonNullable: true}),
@@ -714,7 +724,9 @@ export class ClubMembersComponent implements OnInit {
     const dto: SaveClubMemberDto = {
       name: name.trim(),
       email: email.trim() || null,
-      phone: phone.trim() || null,
+      // Sent in the same +234 form the API stores, so the roster and the
+      // member's own login identifier always match.
+      phone: phone.trim() ? normalizeNigerianPhone(phone.trim()) : null,
       gender: gender || null,
       date_of_birth: date_of_birth || null,
       category,

@@ -2,12 +2,8 @@ import {Component, HostListener, OnInit, inject, signal} from '@angular/core';
 import {FormBuilder, Validators} from '@angular/forms';
 import {Store} from '@ngrx/store';
 import {CoordinatorEndpoint} from '../../api/endpoints/coordinator.endpoint';
-import {
-  ABCIN_ZONES,
-  COORDINATOR_ROLES,
-  CoordinatorResource,
-  NIGERIAN_STATES,
-} from '../../api/models/coordinator.model';
+import {ABCIN_ZONES, COORDINATOR_ROLES, CoordinatorResource} from '../../api/models/coordinator.model';
+import {StateEndpoint} from '../../api/endpoints/state.endpoint';
 import {PortalHeaderComponent} from '../../shared/portal-header/portal-header.component';
 import {FORM_IMPORTS} from '../../shared/shared-imports';
 import {nigerianPhone, normalizeNigerianPhone} from '../../shared/validators/nigerian-phone.validator';
@@ -193,7 +189,7 @@ import {NotificationActions} from '../../store/notification/notification.actions
                 <span>State</span>
                 <select formControlName="state">
                   <option value="" disabled>Select state</option>
-                  @for (option of states; track option) {
+                  @for (option of states(); track option) {
                     <option [value]="option">{{ option }}</option>
                   }
                 </select>
@@ -338,12 +334,18 @@ import {NotificationActions} from '../../store/notification/notification.actions
 })
 export class CoordinatorsComponent implements OnInit {
   private readonly endpoint = inject(CoordinatorEndpoint);
+  private readonly stateEndpoint = inject(StateEndpoint);
   private readonly store = inject(Store);
   private readonly fb = inject(FormBuilder);
 
   protected readonly zones = ABCIN_ZONES;
   protected readonly roles = COORDINATOR_ROLES;
-  protected readonly states = NIGERIAN_STATES;
+
+  // GET /public/states rather than a second hardcoded list — the local copy
+  // spelled the FCT differently from App\Support\NigerianStates ("FCT -
+  // Abuja" vs "Abuja Federal Capital Territory"), which the state allow-list
+  // on Store/UpdateCoordinatorRequest now rejects.
+  protected readonly states = signal<string[]>([]);
 
   protected readonly coordinators = signal<CoordinatorResource[]>([]);
   protected readonly loading = signal(true);
@@ -380,6 +382,7 @@ export class CoordinatorsComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
+    this.stateEndpoint.list().subscribe((states) => this.states.set(states));
   }
 
   protected onSearchInput(event: Event): void {

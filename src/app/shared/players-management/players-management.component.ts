@@ -1,5 +1,5 @@
 import {Component, OnInit, inject, signal} from '@angular/core';
-import {FormControl, FormGroup} from '@angular/forms';
+import {FormControl, FormGroup, Validators} from '@angular/forms';
 import {Store} from '@ngrx/store';
 import {Observable, take} from 'rxjs';
 import {PlayerEndpoint} from '../../api/endpoints/player.endpoint';
@@ -11,6 +11,7 @@ import {DATE_LONG} from '../date-formats';
 import {downloadCsv} from '../download-csv';
 import {PortalHeaderComponent, PortalHeaderDetail} from '../portal-header/portal-header.component';
 import {FORM_IMPORTS, FORMAT_IMPORTS} from '../shared-imports';
+import {nigerianPhone, normalizeNigerianPhone} from '../validators/nigerian-phone.validator';
 import {passwordsMatch} from '../validators/password-match.validator';
 import {RosterImportComponent} from '../roster-import/roster-import.component';
 import {NotificationActions} from '../../store/notification/notification.actions';
@@ -284,7 +285,13 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
 
               <label>
                 <span>Phone</span>
-                <input type="text" formControlName="phone" placeholder="08011112222" />
+                <input type="tel" inputmode="tel" maxlength="14" formControlName="phone" placeholder="0803 000 0000" />
+                @if (accountForm.controls.phone.touched && accountForm.controls.phone.hasError('phoneIncomplete')) {
+                  <em class="err">That phone number looks incomplete.</em>
+                }
+                @if (accountForm.controls.phone.touched && accountForm.controls.phone.hasError('phoneTooLong')) {
+                  <em class="err">That phone number has too many digits.</em>
+                }
               </label>
 
               <label>
@@ -355,8 +362,10 @@ export class PlayersManagementComponent implements OnInit {
   protected readonly accountError = signal('');
   protected readonly accountForm = new FormGroup(
     {
-      email: new FormControl('', {nonNullable: true}),
-      phone: new FormControl('', {nonNullable: true}),
+      email: new FormControl('', {nonNullable: true, validators: [Validators.email]}),
+      // This posts to PATCH /players/{player}/account, which validates the
+      // number with App\Rules\NigerianPhone — catch it here rather than on a 422.
+      phone: new FormControl('', {nonNullable: true, validators: [nigerianPhone()]}),
       password: new FormControl('', {nonNullable: true}),
       password_confirmation: new FormControl('', {nonNullable: true}),
     },
@@ -476,7 +485,9 @@ export class PlayersManagementComponent implements OnInit {
     this.playerEndpoint
       .updateAccount(player.id, {
         email: email.trim() || null,
-        phone: phone.trim() || null,
+        // The +234 form the API stores — a login phone saved any other way
+        // stops matching what AuthService looks up at sign-in.
+        phone: phone.trim() ? normalizeNigerianPhone(phone.trim()) : null,
         ...(password ? {password, password_confirmation} : {}),
       })
       .subscribe({
