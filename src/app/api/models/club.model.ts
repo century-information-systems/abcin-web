@@ -163,6 +163,11 @@ export interface PublicClubResource {
   members_count?: number;
   in_good_standing: boolean;
   excos: PublicClubOfficialResource[];
+  /** Counts only, keyed by label — see ClubService::publicMemberStats(). */
+  member_stats?: {
+    by_category: Record<string, number>;
+    by_gender: Record<string, number>;
+  };
 }
 
 export interface ListPublicClubsParams {
