@@ -89,6 +89,38 @@ export function formatLongDateTime(iso: string): string {
   return time ? `${date}, ${time}` : date;
 }
 
+/**
+ * "March 2021" — a month and year, no day.
+ *
+ * For spans measured in years rather than days, where the exact day is noise:
+ * a leadership term is recorded as a full date but nobody needs to know a
+ * chairman took office on the 7th.
+ */
+export function formatMonthYear(iso: string): string {
+  if (!iso) {
+    return '';
+  }
+
+  const {month, year} = partsOf(iso);
+
+  return month ? `${month} ${year}` : '';
+}
+
+/**
+ * "March 2021 – June 2024", "March 2021 – Present", or a single "March 2021".
+ * An open-ended term (no end date) is someone still serving.
+ */
+export function formatTermRange(start: string | null, end: string | null): string {
+  const from = start ? formatMonthYear(start) : '';
+  const to = end ? formatMonthYear(end) : 'Present';
+
+  if (!from) {
+    return end ? `Until ${to}` : '';
+  }
+
+  return from === to ? from : `${from} – ${to}`;
+}
+
 /** "1st – 4th December 2027", or a single "1st December 2027". */
 export function formatLongDateRange(start: string, end: string): string {
   if (!start) {

@@ -1,30 +1,29 @@
-import {NgTemplateOutlet} from '@angular/common';
 import {Component, OnInit, computed, inject, signal} from '@angular/core';
 import {LeaderEndpoint} from '../../api/endpoints/leader.endpoint';
 import {LeaderResource} from '../../api/models/leader.model';
+import {formatTermRange} from '../../shared/date-formats';
 import {NAV_IMPORTS} from '../../shared/shared-imports';
-import {AFFILIATIONS} from '../../shared/affiliations';
 
 interface MandateCard {
   title: string;
   body: string;
 }
 
-interface FlagshipTournament {
-  name: string;
-  venue: string;
-  detail: string;
-}
-
 /**
- * Public "About Us" page — ABCIN's story, mandate, governance, competition
- * format, flagship tournaments, secretariat, and the uploaded leadership
- * roster (Board of Trustees, Executive Committee, Past Chairmen).
+ * Public "About Us" page — ABCIN's story and mandate, its leadership, the
+ * competition format, and the secretariat.
+ *
+ * Governance used to be a section of its own, three cards of prose above a
+ * separate leadership roster that repeated the same subject. The two are now
+ * one section: a line of context per group, then the faces. The affiliations
+ * and flagship-tournament sections were dropped here as well — affiliations
+ * still run on the landing page (shared/affiliations.ts), and tournaments
+ * have their own pages.
  */
 @Component({
   standalone: true,
   selector: 'app-about-page',
-  imports: [...NAV_IMPORTS, NgTemplateOutlet],
+  imports: [...NAV_IMPORTS],
   template: `
     <section class="about-hero">
       <div class="about-hero__inner">
@@ -87,90 +86,65 @@ interface FlagshipTournament {
       </div>
     </section>
 
-    <section class="section section--governance">
+    <section class="section section--leadership" aria-labelledby="about-leadership-title">
       <div class="section__head">
-        <p class="eyebrow eyebrow--brand">Governance &amp; leadership structure</p>
-        <h2>Steered by clubs, for clubs</h2>
-        <p class="section__lede">
-          ABCIN operates through an executive management committee and a Board of Trustees that
-          coordinate club registration, tournament sanctioning, and partnerships with the BFN and
-          state sports commissions.
-        </p>
+        <p class="eyebrow eyebrow--brand">Governance &amp; leadership</p>
+        <h2 id="about-leadership-title">The people behind ABCIN</h2>
       </div>
 
-      <div class="governance-grid">
-        <article class="governance-card">
-          <div class="governance-card__icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M12 3 3 7.5 12 12l9-4.5L12 3zm-6 7.7V16c0 1.9 2.7 3.5 6 3.5s6-1.6 6-3.5v-5.3L12 14 6 10.7z"/></svg>
+      @if (leadersLoading()) {
+        <div class="leadership-grid">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <article class="leader-card leader-card--skeleton" aria-hidden="true">
+              <span class="skeleton skeleton--photo"></span>
+              <span class="skeleton skeleton--line"></span>
+              <span class="skeleton skeleton--line skeleton--short"></span>
+            </article>
+          }
+        </div>
+        <p class="sr-only" role="status">Loading leadership profiles…</p>
+      } @else {
+        @for (group of leadershipGroups(); track group.key) {
+          <div class="leadership-group">
+            <h3>{{ group.title }}</h3>
+            <p class="leadership-group__lede">{{ group.lede }}</p>
+
+            @if (group.members.length) {
+              <div class="leadership-grid">
+                @for (leader of group.members; track leader.id) {
+                  <article class="leader-card">
+                    @if (leader.photo_url) {
+                      <img
+                        class="leader-card__photo"
+                        [src]="leader.photo_url"
+                        [alt]="leader.name"
+                        loading="lazy"
+                      />
+                    } @else {
+                      <span class="leader-card__photo leader-card__photo--empty" aria-hidden="true">
+                        {{ initialsOf(leader.name) }}
+                      </span>
+                    }
+                    <strong class="leader-card__name">{{ leader.name }}</strong>
+                    @if (leader.position) {
+                      <span class="leader-card__role">{{ leader.position }}</span>
+                    }
+                    @if (termOf(leader); as term) {
+                      <span class="leader-card__term">{{ term }}</span>
+                    }
+                  </article>
+                }
+              </div>
+            } @else {
+              <p class="leadership-empty">These profiles are being updated.</p>
+            }
           </div>
-          <h3>Board of Trustees</h3>
-          <p>
-            Headed by traditional and institutional patrons — including His Royal Highness,
-            Alhaji Abubakar Umar Ibn Suleiman (the Mai Bade), who serves as Chairman of the Board
-            of Trustees and Royal Father of Nigerian badminton players.
-          </p>
-        </article>
-
-        <article class="governance-card">
-          <div class="governance-card__icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M16 11a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm-8 1a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm0 2c-2.7 0-5 1.3-5 3v2h6v-2c0-.7.3-1.4.8-2H8zm8 0c-3.1 0-6 1.6-6 3.5V20h12v-2.5c0-1.9-2.9-3.5-6-3.5z"/></svg>
-          </div>
-          <h3>Executive Leadership</h3>
-          <p>
-            Managed by an elected Chairman, Vice Chairman, Secretary General, and Treasurer.
-            Notable figures who have steered the association include Chairman Alhaji Mohammed
-            Lawal Bello (widely known as “BOSS”) and Secretary General Kolo Jibrin Mamman.
-          </p>
-        </article>
-
-        <article class="governance-card">
-          <div class="governance-card__icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3zm-1 14-3-3 1.4-1.4L11 13.2l4.6-4.6L17 10l-6 6z"/></svg>
-          </div>
-          <h3>Membership &amp; Compliance</h3>
-          <p>
-            To participate in ABCIN-sanctioned events, athletes must belong to a financially
-            up-to-date, registered member club and undergo strict age-verification screening
-            (using NIN, driver’s licenses, or international passports) to maintain fair play
-            across veteran brackets.
-          </p>
-        </article>
-      </div>
-    </section>
-
-    <section class="section section--affiliations" aria-labelledby="about-affiliations-title">
-      <div class="section__head">
-        <p class="eyebrow eyebrow--brand">Affiliations &amp; governing bodies</p>
-        <h2 id="about-affiliations-title">Connected to the game worldwide</h2>
-        <p class="section__lede">
-          ABCIN works alongside the national, continental and world bodies that govern,
-          sanction and grow badminton.
-        </p>
-      </div>
-
-      <div class="affiliations-grid">
-        @for (affiliation of affiliations; track affiliation.short) {
-          <article class="affiliation-card">
-            <div class="affiliation-card__top">
-              <span class="affiliation-card__logo">
-                <img [src]="affiliation.logo" [alt]="affiliation.name + ' logo'" loading="lazy" />
-              </span>
-              <span class="affiliation-card__role">{{ affiliation.role }}</span>
-            </div>
-            <h3>{{ affiliation.name }}</h3>
-            <p>{{ affiliation.description }}</p>
-            <a
-              class="affiliation-card__link"
-              [href]="affiliation.website"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Visit website
-              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7 5h8v8M15 5l-9 9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </a>
-          </article>
         }
-      </div>
+      }
+
+      <p class="leadership-more">
+        <a routerLink="/leadership">View the full leadership page →</a>
+      </p>
     </section>
 
     <section class="section section--divisions">
@@ -217,29 +191,6 @@ interface FlagshipTournament {
       </div>
     </section>
 
-    <section class="section section--flagship">
-      <div class="section__head">
-        <p class="eyebrow eyebrow--light">Flagship tournaments &amp; partnerships</p>
-        <h2>Where the best of Nigerian club badminton meets</h2>
-        <p class="section__lede">
-          Beyond its own annual national championships, ABCIN co-hosts and sanctions major
-          regional tournaments in partnership with host clubs, state associations, and
-          traditional institutions.
-        </p>
-      </div>
-
-      <div class="flagship-grid">
-        @for (event of flagshipTournaments; track event.name; let i = $index) {
-          <article class="flagship-card">
-            <span class="flagship-card__index" aria-hidden="true">{{ (i + 1).toString().padStart(2, '0') }}</span>
-            <h3>{{ event.name }}</h3>
-            <p class="flagship-card__venue">{{ event.venue }}</p>
-            <p class="flagship-card__detail">{{ event.detail }}</p>
-          </article>
-        }
-      </div>
-    </section>
-
     <section class="section section--secretariat">
       <div class="secretariat">
         <div class="secretariat__copy">
@@ -264,92 +215,6 @@ interface FlagshipTournament {
           <img src="images/abcin-logo.png" alt="" width="148" height="148" />
         </div>
       </div>
-    </section>
-
-    <section class="section section--leadership" aria-labelledby="about-leadership-title">
-      <div class="section__head">
-        <p class="eyebrow eyebrow--brand">Leadership</p>
-        <h2 id="about-leadership-title">The people behind ABCIN</h2>
-        <p class="section__lede">
-          Meet the Executive Committee, Past Chairmen, and Board of Trustees guiding the
-          association.
-        </p>
-      </div>
-
-      @if (leadersLoading()) {
-        <div class="leadership-grid">
-          @for (i of [1, 2, 3, 4]; track i) {
-            <article class="leader-card leader-card--skeleton" aria-hidden="true">
-              <span class="skeleton skeleton--photo"></span>
-              <span class="skeleton skeleton--line"></span>
-              <span class="skeleton skeleton--line skeleton--short"></span>
-            </article>
-          }
-        </div>
-      } @else if (hasLeaders()) {
-        @if (boardOfTrustees().length) {
-          <div class="leadership-group">
-            <h3>Board of Trustees</h3>
-            <div class="leadership-grid">
-              @for (leader of boardOfTrustees(); track leader.id) {
-                <ng-container *ngTemplateOutlet="leaderCard; context: {$implicit: leader}" />
-              }
-            </div>
-          </div>
-        }
-
-        @if (executive().length) {
-          <div class="leadership-group">
-            <h3>Executive Committee</h3>
-            <div class="leadership-grid">
-              @for (leader of executive(); track leader.id) {
-                <ng-container *ngTemplateOutlet="leaderCard; context: {$implicit: leader}" />
-              }
-            </div>
-          </div>
-        }
-
-        @if (pastChairmen().length) {
-          <div class="leadership-group">
-            <h3>Past Chairmen</h3>
-            <div class="leadership-grid">
-              @for (leader of pastChairmen(); track leader.id) {
-                <ng-container *ngTemplateOutlet="leaderCard; context: {$implicit: leader}" />
-              }
-            </div>
-          </div>
-        }
-      } @else {
-        <p class="leadership-empty">Leadership profiles will be published here shortly.</p>
-      }
-
-      <ng-template #leaderCard let-leader>
-        <article class="leader-card">
-          @if (leader.photo_url) {
-            <img class="leader-card__photo" [src]="leader.photo_url" [alt]="leader.name" />
-          } @else {
-            <span class="leader-card__photo leader-card__photo--empty" aria-hidden="true">
-              {{ initialsOf(leader.name) }}
-            </span>
-          }
-          <strong class="leader-card__name">{{ leader.name }}</strong>
-          @if (leader.position) {
-            <span class="leader-card__role">{{ leader.position }}</span>
-          }
-          @if (leader.term_start || leader.term_end) {
-            <span class="leader-card__term">
-              {{ leader.term_start ?? '—' }} – {{ leader.term_end ?? 'Present' }}
-            </span>
-          }
-          @if (leader.bio) {
-            <p class="leader-card__bio">{{ leader.bio }}</p>
-          }
-        </article>
-      </ng-template>
-
-      <p class="leadership-more">
-        <a routerLink="/leadership">View the full leadership page →</a>
-      </p>
     </section>
   `,
   styles: `
@@ -479,97 +344,6 @@ interface FlagshipTournament {
     .mandate-card h3 { margin: .5rem 0 .6rem; font-size: 1.2rem; letter-spacing: -.01em; }
     .mandate-card p { margin: 0; color: #4b5563; line-height: 1.65; font-size: .95rem; }
 
-    /* Governance ---------------------------------------------------------- */
-    .section--governance { background: var(--abcin-panel-tint); max-width: none; }
-    .section--governance > * { max-width: 1180px; margin-left: auto; margin-right: auto; }
-    .section--governance .section__head { margin-left: auto; margin-right: auto; }
-    .governance-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 20px;
-      max-width: 1180px;
-      margin: 0 auto;
-    }
-    .governance-card {
-      padding: 28px;
-      border-radius: 20px;
-      background: #fff;
-      box-shadow: 0 18px 44px rgb(17 24 39 / 7%);
-      border: 1px solid #e5e7eb;
-    }
-    .governance-card__icon {
-      display: inline-grid;
-      place-items: center;
-      width: 48px;
-      height: 48px;
-      border-radius: 14px;
-      background: #dcfce7;
-      margin-bottom: 1.1rem;
-    }
-    .governance-card__icon svg { width: 26px; height: 26px; fill: var(--abcin-brand); }
-    .governance-card h3 { margin: 0 0 .6rem; font-size: 1.15rem; }
-    .governance-card p { margin: 0; color: #4b5563; line-height: 1.65; font-size: .93rem; }
-    
-    /* Affiliations -------------------------------------------------------- */
-    .section--affiliations { padding-top: 40px; }
-    .affiliations-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 20px;
-    }
-    .affiliation-card {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      padding: 26px;
-      border-radius: 18px;
-      background: #fff;
-      border: 1px solid #e5e7eb;
-      box-shadow: 0 12px 28px rgb(17 24 39 / 5%);
-    }
-    .affiliation-card__top { display: flex; align-items: center; gap: 12px; }
-    .affiliation-card__logo {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex: 0 0 auto;
-      width: 92px;
-      height: 56px;
-      padding: 7px 10px;
-      border: 1px solid #e5e7eb;
-      border-radius: 12px;
-      background: #fff;
-      box-shadow: 0 1px 2px rgb(17 24 39 / 4%);
-    }
-    .affiliation-card__logo img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
-    .affiliation-card__role {
-      color: #6b7280;
-      font-size: .68rem;
-      font-weight: 800;
-      letter-spacing: .12em;
-      text-transform: uppercase;
-    }
-    .affiliation-card h3 { margin: 2px 0 0; font-size: 1.08rem; line-height: 1.3; letter-spacing: -.01em; }
-    .affiliation-card p { flex: 1; margin: 0; color: #4b5563; font-size: .9rem; line-height: 1.65; }
-    .affiliation-card__link {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      align-self: flex-start;
-      color: var(--abcin-brand);
-      font-size: .84rem;
-      font-weight: 800;
-      text-decoration: none;
-    }
-    .affiliation-card__link svg { width: 15px; height: 15px; transition: transform .15s ease; }
-    .affiliation-card__link:hover { text-decoration: underline; }
-    .affiliation-card__link:hover svg { transform: translate(2px, -2px); }
-    
     /* Divisions ----------------------------------------------------------- */
     .division-grid {
       display: grid;
@@ -628,43 +402,6 @@ interface FlagshipTournament {
     }
     .division-card__note { margin: 0; font-size: .85rem; color: rgb(255 255 255 / 60%) !important; }
 
-    /* Flagship tournaments ------------------------------------------------ */
-    .section--flagship {
-      max-width: none;
-      background: linear-gradient(160deg, #111827 0%, #0b3b26 100%);
-      color: #fff;
-    }
-    .section--flagship > * { max-width: 1180px; margin-left: auto; margin-right: auto; }
-    .section--flagship .section__head { margin-left: auto; margin-right: auto; }
-    .section--flagship .section__lede { color: rgb(255 255 255 / 74%); }
-    .flagship-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 18px;
-      max-width: 1180px;
-      margin: 0 auto;
-    }
-    .flagship-card {
-      padding: 24px;
-      border-radius: 18px;
-      background: rgb(255 255 255 / 7%);
-      border: 1px solid rgb(255 255 255 / 12%);
-    }
-    .flagship-card__index {
-      font-size: .75rem;
-      font-weight: 800;
-      letter-spacing: .14em;
-      color: #86efac;
-    }
-    .flagship-card h3 { margin: .55rem 0 .45rem; font-size: 1.05rem; line-height: 1.3; }
-    .flagship-card__venue {
-      margin: 0 0 .5rem;
-      color: #86efac;
-      font-size: .8rem;
-      font-weight: 700;
-    }
-    .flagship-card__detail { margin: 0; color: rgb(255 255 255 / 74%); font-size: .86rem; line-height: 1.6; }
-
     /* Secretariat --------------------------------------------------------- */
     .section--secretariat { padding-top: 40px; }
     .secretariat {
@@ -695,14 +432,28 @@ interface FlagshipTournament {
     /* Leadership ---------------------------------------------------------- */
     .section--leadership { border-top: 1px solid #eef2f7; }
     .leadership-group { margin-bottom: 2.5rem; }
+    .leadership-group { text-align: center; }
     .leadership-group h3 {
-      margin: 0 0 1rem;
+      margin: 0 0 .5rem;
       font-size: 1.2rem;
       letter-spacing: -.01em;
     }
+    /* One line of context per group — this is what the three governance
+       cards used to say at length. */
+    .leadership-group__lede {
+      max-width: 62ch;
+      margin: 0 auto 1.4rem;
+      color: #4b5563;
+      font-size: .93rem;
+      line-height: 1.65;
+    }
+    /* auto-fit + justify-content centres the row rather than letting two
+       trustees hug the left edge of a four-column track. Caps each card so a
+       full roster still reads as a grid, not stretched tiles. */
     .leadership-grid {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(0, 212px));
+      justify-content: center;
       gap: 18px;
     }
     .leader-card {
@@ -718,8 +469,8 @@ interface FlagshipTournament {
       text-align: center;
     }
     .leader-card__photo {
-      width: 104px;
-      height: 104px;
+      width: 132px;
+      height: 132px;
       border-radius: 50%;
       object-fit: cover;
       background: #f3f4f6;
@@ -735,19 +486,17 @@ interface FlagshipTournament {
     }
     .leader-card__name { font-size: 1.02rem; line-height: 1.3; }
     .leader-card__role { color: var(--abcin-brand); font-size: .82rem; font-weight: 700; }
-    .leader-card__term { color: #6b7280; font-size: .78rem; }
-    .leader-card__bio {
-      margin: .45rem 0 0;
-      color: #4b5563;
-      font-size: .82rem;
-      line-height: 1.55;
+    .leader-card__term {
+      color: #6b7280;
+      font-size: .78rem;
+      text-align: center;
     }
     .leader-card--skeleton { align-items: center; }
     .skeleton { display: block; background: #e5e7eb; border-radius: 8px; }
-    .skeleton--photo { width: 104px; height: 104px; border-radius: 50%; margin-bottom: 8px; }
+    .skeleton--photo { width: 132px; height: 132px; border-radius: 50%; margin-bottom: 8px; }
     .skeleton--line { width: 70%; height: 14px; margin-top: 6px; }
     .skeleton--short { width: 45%; }
-    .leadership-empty { color: #6b7280; }
+    .leadership-empty { margin: 0; color: #6b7280; font-size: .9rem; font-style: italic; }
     .leadership-more { margin: 2rem 0 0; text-align: center; }
     .leadership-more a {
       color: var(--abcin-brand);
@@ -756,12 +505,21 @@ interface FlagshipTournament {
     }
     .leadership-more a:hover { text-decoration: underline; }
 
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
     /* Responsive ---------------------------------------------------------- */
     @media (max-width: 1024px) {
       .about-hero__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .governance-grid { grid-template-columns: 1fr; }
-      .flagship-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .leadership-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
     @media (max-width: 820px) {
       .mandate-grid,
@@ -769,12 +527,8 @@ interface FlagshipTournament {
       .secretariat { grid-template-columns: 1fr; }
       .section { padding: 56px 20px; }
       .secretariat { padding: 28px 22px; }
-      .leadership-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .affiliations-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 540px) {
-      .flagship-grid { grid-template-columns: 1fr; }
-      .leadership-grid { grid-template-columns: 1fr; }
       .division-card__events { grid-template-columns: 1fr; }
       .about-hero { padding: 64px 18px 48px; }
     }
@@ -785,18 +539,36 @@ export class AboutPageComponent implements OnInit {
 
   private readonly leaders = signal<LeaderResource[]>([]);
   protected readonly leadersLoading = signal(true);
-  protected readonly affiliations = AFFILIATIONS;
 
-  protected readonly boardOfTrustees = computed(() =>
-    this.leaders().filter((leader) => leader.group === 'bot'),
+  /**
+   * The three leadership groups, each with the one line of context the old
+   * governance section used to spend three cards on. Rendered in this order
+   * whether or not anyone has been published into them yet: an empty group
+   * says so, rather than vanishing and leaving the reader to wonder whether
+   * ABCIN has a Board of Trustees at all.
+   */
+  protected readonly leadershipGroups = computed(() =>
+    [
+      {
+        key: 'bot',
+        title: 'Board of Trustees',
+        lede: 'The traditional and institutional patrons who safeguard the association and its direction.',
+      },
+      {
+        key: 'exco',
+        title: 'Executive Committee',
+        lede: 'The elected officers who run ABCIN day to day — club registration, tournament sanctioning and the association’s partnerships.',
+      },
+      {
+        key: 'past_chairman',
+        title: 'Past Chairmen',
+        lede: 'The chairmen who led the association before the current executive.',
+      },
+    ].map((group) => ({
+      ...group,
+      members: this.leaders().filter((leader) => leader.group === group.key),
+    })),
   );
-  protected readonly executive = computed(() =>
-    this.leaders().filter((leader) => leader.group === 'exco'),
-  );
-  protected readonly pastChairmen = computed(() =>
-    this.leaders().filter((leader) => leader.group === 'past_chairman'),
-  );
-  protected readonly hasLeaders = computed(() => this.leaders().length > 0);
 
   protected readonly mandateCards: MandateCard[] = [
     {
@@ -817,29 +589,6 @@ export class AboutPageComponent implements OnInit {
     },
   ];
 
-  protected readonly flagshipTournaments: FlagshipTournament[] = [
-    {
-      name: 'ABCIN National Badminton Championship & Festival',
-      venue: 'Moshood Abiola National Stadium, Abuja',
-      detail: 'The association’s premier annual gathering — frequently staged in Abuja — drawing over 70 clubs for a week of competition and stakeholder awards.',
-    },
-    {
-      name: 'Lamido Fombina Badminton Championship',
-      venue: 'FCE Yola Badminton Hall, Yola',
-      detail: 'Organized in collaboration with Fombina Badminton Club at the Federal College of Education (FCE) Yola Badminton Hall, featuring active and veteran categories.',
-    },
-    {
-      name: 'Governor Caleb Mutfwang Badminton Championship',
-      venue: 'National Sports Commission Indoor Hall, Jos',
-      detail: 'Staged alongside Rockcity Badminton Club and the Plateau State Badminton Association.',
-    },
-    {
-      name: 'Regional & Peace Tournaments',
-      venue: 'Kaduna · Bauchi (Yankari)',
-      detail: 'Includes collaborations on the Arewa Badminton Championships and community peace-and-unity tournaments across states like Kaduna and Bauchi (Yankari).',
-    },
-  ];
-
   ngOnInit(): void {
     this.leaderEndpoint.list().subscribe({
       next: (leaders) => {
@@ -848,6 +597,11 @@ export class AboutPageComponent implements OnInit {
       },
       error: () => this.leadersLoading.set(false),
     });
+  }
+
+  /** "March 2021 – Present" — terms read in words, never as ISO strings. */
+  protected termOf(leader: LeaderResource): string {
+    return formatTermRange(leader.term_start, leader.term_end);
   }
 
   protected initialsOf(name: string): string {
