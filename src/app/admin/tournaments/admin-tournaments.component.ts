@@ -5,13 +5,25 @@ import {ActivatedRoute} from '@angular/router';
 import {Store} from '@ngrx/store';
 import {TournamentV2Endpoint} from '../../api/endpoints/tournament-v2.endpoint';
 import {BracketMatchV2, BracketV2Endpoint, BracketViewV2} from '../../api/endpoints/bracket-v2.endpoint';
-import {EventDefinition, EventEntryV2, EventFormat, TournamentDraft, TournamentV2} from '../../api/models/tournament-v2.model';
+import {
+  EventDefinition,
+  EventEntryV2,
+  EventFormat,
+  TournamentDraft,
+  TournamentV2,
+  TournamentWinner,
+  TournamentWinnerDraft,
+} from '../../api/models/tournament-v2.model';
 import {NotificationActions} from '../../store/notification/notification.actions';
 import {PortalHeaderComponent} from '../../shared/portal-header/portal-header.component';
 import {formatLongDateRange, formatLongDateTime} from '../../shared/date-formats';
 
+const blankWinner = (): TournamentWinnerDraft => ({
+  player_name: '', partner_name: null, club_name: null, tournament_event_id: null, note: null, photo: null,
+});
+
 const blank = (): TournamentDraft => ({
-  name: '', description: '', organiser: '', contact_email: '', contact_phone: '', venue: '', address: '', state: '',
+  name: '', scope: 'local', description: '', organiser: '', contact_email: '', contact_phone: '', venue: '', address: '', state: '',
   start_date: '', end_date: '', registration_opens_at: '', registration_closes_at: '', fee_model: 'free',
   tournament_fee_kobo: 0, max_events_per_player: null, prize_pool_kobo: 0, events: [],
 });
@@ -37,7 +49,7 @@ const blank = (): TournamentDraft => ({
         <button type="button" [class.current]="step() === 'preview'" [attr.aria-current]="step() === 'preview' ? 'step' : null" (click)="step.set('preview')">Preview and publish</button>
         <button type="button" [class.current]="step() === 'entries'" [attr.aria-current]="step() === 'entries' ? 'step' : null" [disabled]="!selectedTournament()" (click)="step.set('entries')">Entries</button>
         <button type="button" [class.current]="step() === 'draw'" [attr.aria-current]="step() === 'draw' ? 'step' : null" [disabled]="!selectedTournament()" (click)="step.set('draw')">Draw</button>
-        <button type="button" [class.current]="step() === 'results'" [disabled]="!selectedTournament()" (click)="step.set('results')">Results</button>
+        <button type="button" [class.current]="step() === 'results'" [disabled]="!selectedTournament()" (click)="step.set('results')">Results and winners</button>
       </nav>
 
       @if (step() === 'list') {
@@ -58,6 +70,10 @@ const blank = (): TournamentDraft => ({
         <div class="panel"><h2>Details</h2><p class="hint">This information appears on the public tournament page.</p>
           <div class="fields">
             <label>Name<input [(ngModel)]="draft.name" placeholder="ABCIN National Open" /></label>
+            <label>Scope<select [(ngModel)]="draft.scope">
+              <option value="local">Local — club, state or national</option>
+              <option value="international">International — BWF/BCA sanctioned</option>
+            </select></label>
             <label>Venue<input [(ngModel)]="draft.venue" placeholder="National Stadium" /></label>
             <label>Address<input [(ngModel)]="draft.address" /></label>
             <label>State<input [(ngModel)]="draft.state" /></label>
@@ -170,6 +186,56 @@ const blank = (): TournamentDraft => ({
             <label>Score<input [(ngModel)]="resultScore" placeholder="21-18, 21-15" /></label>
             <footer><button type="button" (click)="resultMatch.set(null)">Cancel</button><button type="button" [disabled]="busy() || !resultWinner || !resultScore.trim()" (click)="saveMatchResult(match)">Save result</button></footer>
           </div></div> }
+
+          <section class="winners">
+            <h3>Champions</h3>
+            <p class="hint">
+              Who won. Shown on the tournament page and the home page. A past tournament that
+              was never run through this system can be recorded here too — mark it completed
+              first.
+            </p>
+
+            @if (winners().length) {
+              <div class="winner-list">
+                @for (winner of winners(); track winner.id) {
+                  <article class="winner">
+                    @if (winner.photo_url) {
+                      <img [src]="winner.photo_url" [alt]="winner.player_name" />
+                    } @else {
+                      <span class="winner__blank" aria-hidden="true">{{ initialsOf(winner.player_name) }}</span>
+                    }
+                    <div>
+                      <strong>{{ winner.player_name }}</strong>
+                      @if (winner.partner_name) { <span> &amp; {{ winner.partner_name }}</span> }
+                      <p>{{ winner.event?.name ?? 'Overall' }}{{ winner.club_name ? ' · ' + winner.club_name : '' }}</p>
+                    </div>
+                    <button type="button" [disabled]="busy()" (click)="removeWinner(winner)">Remove</button>
+                  </article>
+                }
+              </div>
+            } @else {
+              <p class="hint">No champions recorded yet.</p>
+            }
+
+            <div class="winner-form">
+              <label>Champion<input [(ngModel)]="winnerDraft.player_name" placeholder="Amina Yusuf" /></label>
+              <label>Partner (doubles)<input [(ngModel)]="winnerDraft.partner_name" placeholder="Optional" /></label>
+              <label>Club or country<input [(ngModel)]="winnerDraft.club_name" placeholder="Lagos Badminton Club" /></label>
+              <label>Event<select [(ngModel)]="winnerDraft.tournament_event_id">
+                <option [ngValue]="null">Overall</option>
+                @for (event of selectedTournament()?.events; track event.id) {
+                  <option [ngValue]="event.id">{{ event.name }}</option>
+                }
+              </select></label>
+              <label>Photo<input type="file" accept="image/png,image/jpeg,image/webp" (change)="selectWinnerPhoto($event)" /></label>
+              <button
+                type="button"
+                class="primary"
+                [disabled]="busy() || !winnerDraft.player_name.trim()"
+                (click)="addWinner()"
+              >Add champion</button>
+            </div>
+          </section>
         </div>
       }
       @if (rejecting(); as entry) { <div class="review-dialog" role="dialog" aria-modal="true" aria-label="Reject entry"><div class="review-dialog__panel">
@@ -201,6 +267,8 @@ export class AdminTournamentsComponent implements OnInit {
   protected readonly formatRange = formatLongDateRange;
   protected readonly formatDateTime = formatLongDateTime;
   protected readonly rejecting = signal<EventEntryV2 | null>(null);
+  protected readonly winners = signal<TournamentWinner[]>([]);
+  protected winnerDraft: TournamentWinnerDraft = blankWinner();
   protected rejectionReason = '';
   protected draft = blank();
   private bannerFile: File | null = null;
@@ -228,6 +296,43 @@ export class AdminTournamentsComponent implements OnInit {
     this.bannerFile = null; this.rulesFile = null;
     this.draft = {...tournament, description: tournament.description ?? '', organiser: tournament.organiser ?? '', contact_email: tournament.contact_email ?? '', contact_phone: tournament.contact_phone ?? '', address: tournament.address ?? '', state: tournament.state ?? '', events: tournament.events.map(e => ({code: e.code, format: e.format, capacity: e.capacity, fee_kobo: e.fee_kobo}))};
     this.step.set('details'); this.api.entries(tournament.id).subscribe(data => this.entries.set(data));
+    this.winnerDraft = blankWinner();
+    this.api.winners(tournament.id).subscribe(data => this.winners.set(data));
+  }
+
+  protected selectWinnerPhoto(event: Event): void {
+    this.winnerDraft.photo = (event.target as HTMLInputElement).files?.[0] ?? null;
+  }
+
+  protected addWinner(): void {
+    const tournament = this.selectedTournament();
+    if (!tournament || !this.winnerDraft.player_name.trim()) return;
+    this.busy.set(true);
+    this.api.addWinner(tournament.id, {...this.winnerDraft, player_name: this.winnerDraft.player_name.trim()}).subscribe({
+      next: winner => {
+        this.busy.set(false);
+        this.winners.update(list => [...list, winner]);
+        this.winnerDraft = blankWinner();
+        this.notice('success', `${winner.player_name} recorded as champion.`);
+      },
+      error: err => { this.busy.set(false); this.notice('error', err.error?.message ?? 'Could not record this champion.'); },
+    });
+  }
+
+  protected removeWinner(winner: TournamentWinner): void {
+    this.busy.set(true);
+    this.api.removeWinner(winner.id).subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.winners.update(list => list.filter(item => item.id !== winner.id));
+        this.notice('success', 'Champion removed.');
+      },
+      error: err => { this.busy.set(false); this.notice('error', err.error?.message ?? 'Could not remove this champion.'); },
+    });
+  }
+
+  protected initialsOf(name: string): string {
+    return name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]?.toUpperCase() ?? '').join('');
   }
   protected openResultEvent(eventId: number | null): void {
     this.resultEventId.set(eventId); this.resultDraw.set(null); this.resultMatch.set(null);

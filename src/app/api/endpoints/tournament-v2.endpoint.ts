@@ -1,9 +1,16 @@
 import {HttpClient} from '@angular/common/http';
 import {Injectable, inject} from '@angular/core';
-import {Observable, map} from 'rxjs';
+import {Observable, finalize, map, shareReplay} from 'rxjs';
 import {environment} from '../../../environments/environment';
 import {ApiEnvelope} from '../models/api-envelope.model';
-import {EventDefinition, EventEntryV2, TournamentDraft, TournamentV2} from '../models/tournament-v2.model';
+import {
+  EventDefinition,
+  EventEntryV2,
+  TournamentDraft,
+  TournamentV2,
+  TournamentWinner,
+  TournamentWinnerDraft,
+} from '../models/tournament-v2.model';
 
 function lagosMinute(value: string): string {
   const parts = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Africa/Lagos', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(new Date(value));
@@ -20,16 +27,44 @@ function wire(draft: TournamentDraft): TournamentDraft {
   return {...draft, registration_opens_at: `${draft.registration_opens_at}+01:00`, registration_closes_at: `${draft.registration_closes_at}+01:00`};
 }
 
+function winnerForm(draft: TournamentWinnerDraft): FormData {
+  const data = new FormData();
+  data.append('player_name', draft.player_name);
+  if (draft.partner_name) data.append('partner_name', draft.partner_name);
+  if (draft.club_name) data.append('club_name', draft.club_name);
+  if (draft.note) data.append('note', draft.note);
+  if (draft.tournament_event_id) data.append('tournament_event_id', String(draft.tournament_event_id));
+  if (draft.photo) data.append('photo', draft.photo);
+
+  return data;
+}
+
 @Injectable({providedIn: 'root'})
 export class TournamentV2Endpoint {
   private readonly http = inject(HttpClient);
   private readonly base = environment.apiBaseUrl;
+  private inFlightPublicList: Observable<TournamentV2[]> | null = null;
 
   catalog(): Observable<Record<string, EventDefinition>> {
     return this.http.get<ApiEnvelope<Record<string, EventDefinition>>>(`${this.base}/tournament-events/catalog`).pipe(map(r => r.data ?? {}));
   }
+  /**
+   * The landing page asks for this list three times over — the header's live
+   * ticker, the tournaments grid and the champions showcase all want it.
+   * Subscribers that arrive while a request is still open share it; once it
+   * settles the cache is dropped, so a later navigation re-fetches and
+   * nothing is ever served stale.
+   */
   publicList(): Observable<TournamentV2[]> {
-    return this.http.get<ApiEnvelope<TournamentV2[]>>(`${this.base}/tournaments`).pipe(map(r => (r.data ?? []).map(normalize)));
+    this.inFlightPublicList ??= this.http
+      .get<ApiEnvelope<TournamentV2[]>>(`${this.base}/tournaments`)
+      .pipe(
+        map(r => (r.data ?? []).map(normalize)),
+        finalize(() => { this.inFlightPublicList = null; }),
+        shareReplay({bufferSize: 1, refCount: true}),
+      );
+
+    return this.inFlightPublicList;
   }
   publicDetails(slug: string): Observable<TournamentV2> {
     return this.http.get<ApiEnvelope<TournamentV2>>(`${this.base}/tournaments/${slug}`).pipe(map(r => normalize(r.data!)));
@@ -60,6 +95,17 @@ export class TournamentV2Endpoint {
     if (banner) data.append('banner', banner);
     if (rules) data.append('rules', rules);
     return this.http.post<ApiEnvelope<TournamentV2>>(`${this.base}/admin/tournaments/${id}/assets`, data).pipe(map(r => normalize(r.data!)));
+  }
+  winners(id: number): Observable<TournamentWinner[]> {
+    return this.http.get<ApiEnvelope<TournamentWinner[]>>(`${this.base}/admin/tournaments/${id}/winners`).pipe(map(r => r.data ?? []));
+  }
+  addWinner(id: number, draft: TournamentWinnerDraft): Observable<TournamentWinner> {
+    // Multipart because of the champion's photo; PHP only parses multipart
+    // bodies on POST, the same reason the club logo upload posts.
+    return this.http.post<ApiEnvelope<TournamentWinner>>(`${this.base}/admin/tournaments/${id}/winners`, winnerForm(draft)).pipe(map(r => r.data!));
+  }
+  removeWinner(winnerId: number): Observable<void> {
+    return this.http.delete<ApiEnvelope<void>>(`${this.base}/admin/tournament-winners/${winnerId}`).pipe(map(() => undefined));
   }
   entries(id: number): Observable<EventEntryV2[]> {
     return this.http.get<ApiEnvelope<EventEntryV2[]>>(`${this.base}/admin/tournaments/${id}/entries`).pipe(map(r => r.data ?? []));

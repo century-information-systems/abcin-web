@@ -1,6 +1,30 @@
 export type FeeModel = 'free' | 'per_tournament' | 'per_event';
 export type EventFormat = 'single_elim' | 'double_elim' | 'round_robin';
 
+/** A club/state event vs a BWF- or BCA-sanctioned international. */
+export type TournamentScope = 'local' | 'international';
+
+/**
+ * The champion of a tournament. Not derived from the bracket: a past
+ * tournament recorded for the archive has no draw to walk, and an
+ * international winner has no ABCIN player row — hence the nullable
+ * player_id beside an always-present player_name.
+ */
+export interface TournamentWinner {
+  id: number;
+  tournament_id: number;
+  tournament_event_id: number | null;
+  player_id: number | null;
+  player_name: string;
+  partner_name: string | null;
+  club_name: string | null;
+  photo_url: string | null;
+  position: number;
+  note: string | null;
+  sort_order: number;
+  event?: TournamentEventV2;
+}
+
 export interface EventDefinition {
   name: string;
   division: string;
@@ -43,15 +67,18 @@ export interface TournamentV2 {
   banner_url: string | null;
   rules_url: string | null;
   status: 'draft' | 'published' | 'completed';
+  scope: TournamentScope;
   fee_model: FeeModel;
   tournament_fee_kobo: number;
   max_events_per_player: number | null;
   prize_pool_kobo: number;
   events: TournamentEventV2[];
+  winners?: TournamentWinner[];
 }
 
 export interface TournamentDraft {
   name: string;
+  scope: TournamentScope;
   description: string;
   organiser: string;
   contact_email: string;
@@ -68,6 +95,16 @@ export interface TournamentDraft {
   max_events_per_player: number | null;
   prize_pool_kobo: number;
   events: {code: string; format: EventFormat; capacity: number | null; fee_kobo: number}[];
+}
+
+/** The admin form for recording a champion. `photo` is a File, so it is sent multipart. */
+export interface TournamentWinnerDraft {
+  player_name: string;
+  partner_name: string | null;
+  club_name: string | null;
+  tournament_event_id: number | null;
+  note: string | null;
+  photo?: File | null;
 }
 
 export interface EventEntryV2 {

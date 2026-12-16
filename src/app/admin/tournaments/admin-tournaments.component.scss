@@ -135,3 +135,88 @@ footer { gap: 10px; margin-top: 30px; padding-top: 20px; border-top: 1px solid #
 .preview-draws a:hover .draw-link-action { background: #0f6735; color: #fff; }
 .preview-draws a > .draw-link-action:last-child span { color: #fff; font-size: 1rem; }
 @media (max-width: 600px) { .events-heading { flex-direction: column; } .fee-panel { padding: 16px; } .preview-draws a { gap: 10px; } }
+
+/* ---------- Champions (Results and winners step) ---------- */
+.winners {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.winners h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+}
+
+.winner-list {
+  display: grid;
+  gap: 10px;
+  margin: 1rem 0 1.5rem;
+}
+
+.winner {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.winner img,
+.winner__blank {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #f3f4f6;
+}
+
+.winner__blank {
+  display: grid;
+  place-items: center;
+  color: #137d40;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.winner strong {
+  font-size: 0.95rem;
+}
+
+.winner p {
+  margin: 2px 0 0;
+  color: #6b7280;
+  font-size: 0.82rem;
+}
+
+/* Same two-column field grid the details step uses, so the form reads as
+   part of the same screen rather than a bolted-on panel. */
+.winner-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 14px;
+}
+
+.winner-form button {
+  min-height: 2.6rem;
+}
+
+@media (max-width: 720px) {
+  .winner-form {
+    grid-template-columns: 1fr;
+  }
+
+  .winner {
+    grid-template-columns: auto 1fr;
+    row-gap: 8px;
+  }
+
+  .winner button {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}

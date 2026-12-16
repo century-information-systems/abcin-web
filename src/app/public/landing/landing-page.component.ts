@@ -19,6 +19,7 @@ import {
   FeaturedTournamentsComponent,
 } from './featured-tournaments.component';
 import {LatestStoriesComponent} from './latest-stories.component';
+import {WinnersShowcaseComponent} from './winners-showcase.component';
 import {WorldRankingsComponent} from './world-rankings.component';
 import {TournamentsGridComponent} from './tournaments-grid.component';
 
@@ -31,6 +32,7 @@ import {TournamentsGridComponent} from './tournaments-grid.component';
     LatestStoriesComponent,
     WorldRankingsComponent,
     TournamentsGridComponent,
+    WinnersShowcaseComponent,
   ],
   template: `
     <section class="hero">
@@ -77,6 +79,9 @@ import {TournamentsGridComponent} from './tournaments-grid.component';
     <app-latest-stories id="news" [stories]="stories()" />
 
     <app-world-rankings id="rankings" [cards]="rankingCards()" />
+
+    <!-- Renders nothing until champions have been recorded. -->
+    <app-winners-showcase />
 
     <app-tournaments-grid id="tournaments" [tournaments]="tournaments()" />
 
