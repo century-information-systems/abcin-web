@@ -57,18 +57,6 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 24, total: 0, las
                 } @else {
                   <span class="player-pill__avatar player-pill__avatar--empty" aria-hidden="true">{{ initialsOf(player.name) }}</span>
                 }
-                @if (player.club?.logo_url) {
-                  <img
-                    class="player-pill__club-logo"
-                    [src]="player.club!.logo_url!"
-                    [alt]="player.club!.name + ' logo'"
-                    loading="lazy"
-                  />
-                } @else if (player.club) {
-                  <span class="player-pill__club-logo player-pill__club-logo--empty" aria-hidden="true">
-                    {{ initialsOf(player.club!.name) }}
-                  </span>
-                }
               </span>
 
               <span class="player-pill__body">
@@ -170,23 +158,6 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 24, total: 0, las
       color: var(--abcin-brand);
       font-size: 1.05rem;
       font-weight: 900;
-    }
-    .player-pill__club-logo {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      object-fit: contain;
-      background: white;
-      border: 1px solid #e5e7eb;
-      padding: 2px;
-      flex-shrink: 0;
-    }
-    .player-pill__club-logo--empty {
-      display: grid;
-      place-items: center;
-      color: #4b5563;
-      font-size: .55rem;
-      font-weight: 800;
     }
     .player-pill__body { display: grid; gap: 1px; min-width: 0; }
     .player-pill__body strong {
