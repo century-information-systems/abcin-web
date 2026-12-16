@@ -14,6 +14,7 @@ import {
   periodLabel,
 } from '../../api/models/payment.model';
 import {DATE_LONG} from '../date-formats';
+import {ChartComponent} from '../chart/chart.component';
 import {PortalHeaderComponent, PortalHeaderDetail} from '../portal-header/portal-header.component';
 import {NotificationActions} from '../../store/notification/notification.actions';
 import {FORMAT_IMPORTS} from '../shared-imports';
@@ -29,12 +30,6 @@ const EMPTY_SUMMARY: PaymentSummary = {
   revenue_by_month: [],
 };
 
-interface RevenueBar {
-  period: string;
-  amount: number;
-  height: number;
-  display: string;
-}
 
 /**
  * M7 Payments & Transactions — the ledger Super Admin and Financial
@@ -51,7 +46,7 @@ interface RevenueBar {
 @Component({
   selector: 'app-payments-management',
   standalone: true,
-  imports: [...FORMAT_IMPORTS, PortalHeaderComponent],
+  imports: [...FORMAT_IMPORTS, PortalHeaderComponent, ChartComponent],
   template: `
     <section class="page">
       <app-portal-header
@@ -77,14 +72,15 @@ interface RevenueBar {
       <section class="card card--chart">
         <h2>Revenue by month</h2>
         <p class="card__total">{{ formatNaira(totalChartRevenue()) }} over the last 12 months</p>
-        <div class="chart" role="img" [attr.aria-label]="'Revenue by month, total ' + formatNaira(totalChartRevenue())">
-          @for (point of revenueBars(); track point.period) {
-            <div class="chart__col" [attr.data-period]="point.period">
-              <span class="chart__bar" [style.height.%]="point.height" [attr.title]="point.display"></span>
-              <span class="chart__label">{{ point.period }}</span>
-            </div>
-          }
-        </div>
+        <app-chart
+          [points]="revenuePoints()"
+          type="bar"
+          [height]="240"
+          valueLabel="Naira"
+          categoryLabel="Month"
+          caption="Revenue by month over the last 12 months"
+          emptyText="No revenue recorded in this window."
+        />
       </section>
 
       <div class="toolbar">
@@ -332,16 +328,10 @@ export class PaymentsManagementComponent implements OnInit {
     () => this.summary().revenue_by_month.reduce((sum, point) => sum + point.amount, 0),
   );
 
-  protected readonly revenueBars = computed<RevenueBar[]>(() => {
-    const points = this.summary().revenue_by_month;
-    const max = Math.max(...points.map((point) => point.amount), 1);
-
-    return points.map((point) => ({
-      ...point,
-      height: Math.max(4, Math.round((point.amount / max) * 100)),
-      display: this.formatNaira(point.amount),
-    }));
-  });
+  // Naira rather than kobo so the axis reads in the unit a person uses.
+  protected readonly revenuePoints = computed(() =>
+    this.summary().revenue_by_month.map((point) => ({label: point.period, count: point.amount / 100})),
+  );
 
   private page = 1;
 

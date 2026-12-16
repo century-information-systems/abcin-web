@@ -2,18 +2,24 @@ import {DatePipe} from '@angular/common';
 import {Component, OnInit, computed, inject, signal} from '@angular/core';
 import {RouterLink} from '@angular/router';
 import {Store} from '@ngrx/store';
-import {AdminDashboardData, AdminDashboardEndpoint} from '../../api/endpoints/admin-dashboard.endpoint';
+import {
+  AdminDashboardData,
+  AdminDashboardEndpoint,
+  ChartDistribution,
+  ChartOptions,
+} from '../../api/endpoints/admin-dashboard.endpoint';
 import {AuditLogEndpoint} from '../../api/endpoints/audit-log.endpoint';
 import {AuditLogEntryResource, auditActionLabel} from '../../api/models/audit-log.model';
 import {formatNaira} from '../../api/models/payment.model';
 import {formatLongDay} from '../../shared/date-formats';
+import {AbcinChartType, ChartComponent} from '../../shared/chart/chart.component';
 import {PortalHeaderComponent} from '../../shared/portal-header/portal-header.component';
 import {selectUser} from '../../store/auth/auth.reducer';
 
 @Component({
   selector: 'app-admin-dashboard',
   standalone: true,
-  imports: [DatePipe, RouterLink, PortalHeaderComponent],
+  imports: [DatePipe, RouterLink, PortalHeaderComponent, ChartComponent],
   template: `
     <div class="dashboard">
       <app-portal-header
@@ -45,19 +51,70 @@ import {selectUser} from '../../store/auth/auth.reducer';
 
           <section class="panel trend" aria-labelledby="trend-title">
             <div class="section-head"><div><h2 id="trend-title">Payment trend</h2><p>Completed payments, last six months</p></div></div>
-            <div class="chart" role="img" [attr.aria-label]="'Completed payment totals over the last six months, total ' + formatNaira(trendTotal())">
-              @for (bar of trend(); track bar.period) {
-                <div class="chart-column" [attr.title]="bar.label + ': ' + formatNaira(bar.total)">
-                  <small class="chart-amount">{{ bar.total ? compactNaira(bar.total) : '—' }}</small>
-                  <div class="chart-bar-wrap"><span class="chart-bar" [style.height.%]="bar.height"></span></div>
-                  <small>{{ bar.label }}</small>
-                </div>
-              }
-            </div>
+            <app-chart
+              [points]="trendPoints()"
+              type="line"
+              [height]="220"
+              valueLabel="Naira"
+              categoryLabel="Month"
+              caption="Completed payments over the last six months"
+              emptyText="No completed payments in this window."
+            />
             <div class="chart-foot">
               <span class="chart-total">Total: <strong>{{ formatNaira(trendTotal()) }}</strong></span>
               <a routerLink="/admin/reports" class="text-link">Open reports</a>
             </div>
+          </section>
+
+          <section class="panel breakdown" aria-labelledby="breakdown-title">
+            <div class="section-head">
+              <div>
+                <h2 id="breakdown-title">Breakdown</h2>
+                <p>Slice the register however you need to</p>
+              </div>
+            </div>
+
+            <div class="breakdown-controls">
+              <label>
+                <span>Show</span>
+                <select [value]="metric()" (change)="onMetricChange($event)">
+                  @for (option of options()?.metrics ?? []; track option.value) {
+                    <option [value]="option.value">{{ option.label }}</option>
+                  }
+                </select>
+              </label>
+              <label>
+                <span>Grouped by</span>
+                <select [value]="groupBy()" (change)="onGroupByChange($event)">
+                  @for (option of availableGroupings(); track option.value) {
+                    <option [value]="option.value">{{ option.label }}</option>
+                  }
+                </select>
+              </label>
+              <label>
+                <span>As</span>
+                <select [value]="chartType()" (change)="onChartTypeChange($event)">
+                  <option value="bar">Bars</option>
+                  <option value="doughnut">Doughnut</option>
+                  <option value="line">Line</option>
+                </select>
+              </label>
+            </div>
+
+            @if (breakdownError()) {
+              <p class="breakdown-error" role="alert">{{ breakdownError() }}</p>
+            } @else {
+              <app-chart
+                [points]="breakdown()?.rows ?? []"
+                [type]="chartType()"
+                [horizontal]="chartType() === 'bar' && (breakdown()?.rows?.length ?? 0) > 6"
+                [height]="300"
+                [valueLabel]="metricLabel()"
+                [categoryLabel]="breakdown()?.label ?? ''"
+                [caption]="metricLabel() + ' by ' + (breakdown()?.label ?? '')"
+                emptyText="No data for this combination yet."
+              />
+            }
           </section>
         </div>
 
@@ -92,15 +149,26 @@ export class AdminDashboardComponent implements OnInit {
   protected readonly data = signal<AdminDashboardData | null>(null);
   protected readonly activity = signal<AuditLogEntryResource[]>([]);
   protected readonly loading = signal(false);
-  protected readonly trend = computed(() => {
-    const points = this.data()?.payment_trend ?? [];
-    const max = Math.max(0, ...points.map((point) => point.total));
+  // Naira, not kobo: the axis and tooltips read in the unit a person uses.
+  protected readonly trendPoints = computed(() =>
+    (this.data()?.payment_trend ?? []).map((point) => ({label: point.label, count: point.total / 100})),
+  );
 
-    return points.map((point) => ({
-      ...point,
-      height: point.total > 0 && max > 0 ? Math.max(6, Math.round((point.total / max) * 100)) : 0,
-    }));
-  });
+  protected readonly options = signal<ChartOptions | null>(null);
+  protected readonly breakdown = signal<ChartDistribution | null>(null);
+  protected readonly breakdownError = signal('');
+  protected readonly metric = signal('players');
+  protected readonly groupBy = signal('state');
+  protected readonly chartType = signal<AbcinChartType>('bar');
+
+  /** Clubs have no gender or category, so the axis list depends on the metric. */
+  protected readonly availableGroupings = computed(() =>
+    (this.options()?.groupings ?? []).filter((grouping) => grouping.metrics.includes(this.metric())),
+  );
+
+  protected readonly metricLabel = computed(
+    () => this.options()?.metrics.find((option) => option.value === this.metric())?.label ?? 'Count',
+  );
   protected readonly trendTotal = computed(() =>
     (this.data()?.payment_trend ?? []).reduce((sum, point) => sum + point.total, 0),
   );
@@ -114,7 +182,40 @@ export class AdminDashboardComponent implements OnInit {
     return `₦${naira.toLocaleString('en-NG')}`;
   }
   protected firstName(): string { return this.user()?.name?.trim().split(/\s+/)[0] || 'Admin'; }
-  ngOnInit(): void { this.load(); this.audit.recent(3).subscribe({next: entries => this.activity.set(entries.data)}); }
+  protected onMetricChange(event: Event): void {
+    this.metric.set((event.target as HTMLSelectElement).value);
+    // The chosen axis may not apply to the new metric (clubs have no gender),
+    // so fall back to the first one that does rather than sending a pair the
+    // API will refuse.
+    if (!this.availableGroupings().some((grouping) => grouping.value === this.groupBy())) {
+      this.groupBy.set(this.availableGroupings()[0]?.value ?? 'state');
+    }
+    this.loadBreakdown();
+  }
+
+  protected onGroupByChange(event: Event): void {
+    this.groupBy.set((event.target as HTMLSelectElement).value);
+    this.loadBreakdown();
+  }
+
+  protected onChartTypeChange(event: Event): void {
+    this.chartType.set((event.target as HTMLSelectElement).value as AbcinChartType);
+  }
+
+  private loadBreakdown(): void {
+    this.breakdownError.set('');
+    this.endpoint.chart(this.metric(), this.groupBy()).subscribe({
+      next: data => this.breakdown.set(data),
+      error: err => this.breakdownError.set(err.error?.message ?? 'Could not load this breakdown.'),
+    });
+  }
+
+  ngOnInit(): void {
+    this.load();
+    this.audit.recent(3).subscribe({next: entries => this.activity.set(entries.data)});
+    this.endpoint.chartOptions().subscribe({next: options => this.options.set(options)});
+    this.loadBreakdown();
+  }
   protected load(): void {
     this.loading.set(true);
     this.endpoint.summary().subscribe({next: data => { this.data.set(data); this.loading.set(false); }, error: () => this.loading.set(false)});

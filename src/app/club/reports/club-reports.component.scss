@@ -112,45 +112,13 @@
   font-variant-numeric: tabular-nums;
 }
 
-.chart {
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
-  height: 220px;
-  overflow-x: auto;
-  padding-top: 8px;
-}
 
-.chart__col {
-  display: flex;
-  flex: 1 0 44px;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 8px;
-  height: 100%;
-}
 
-.chart__bar {
-  display: block;
-  min-height: 4px;
-  border-radius: 6px 6px 0 0;
-  background: linear-gradient(180deg, #4ade80, #15803d);
-}
 
-.chart__label {
-  color: #6b7280;
-  font-size: 0.6rem;
-  font-weight: 700;
-  text-align: center;
-  white-space: nowrap;
-}
 
 @media (max-width: 640px) {
   .page {
     padding: 28px 18px 80px;
   }
 
-  .chart {
-    height: 180px;
-  }
 }

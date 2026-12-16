@@ -5,16 +5,11 @@ import {AuthEndpoint} from '../../api/endpoints/auth.endpoint';
 import {ClubEndpoint} from '../../api/endpoints/club.endpoint';
 import {ClubReport, ClubResource} from '../../api/models/club.model';
 import {formatNaira} from '../../api/models/payment.model';
+import {ChartComponent} from '../../shared/chart/chart.component';
 import {PortalHeaderComponent, PortalHeaderDetail} from '../../shared/portal-header/portal-header.component';
 import {NAV_IMPORTS} from '../../shared/shared-imports';
 import {selectUser} from '../../store/auth/auth.reducer';
 
-interface RevenueBar {
-  period: string;
-  amount: number;
-  height: number;
-  display: string;
-}
 
 /**
  * A club's own report — its roster, membership pipeline, standing with
@@ -25,7 +20,7 @@ interface RevenueBar {
 @Component({
   selector: 'app-club-reports',
   standalone: true,
-  imports: [...NAV_IMPORTS, PortalHeaderComponent],
+  imports: [...NAV_IMPORTS, PortalHeaderComponent, ChartComponent],
   template: `
     <section class="page">
       <app-portal-header
@@ -48,14 +43,15 @@ interface RevenueBar {
         <section class="card card--wide">
           <h2>Revenue by month</h2>
           <p class="card__total">{{ formatNaira(totalRevenue()) }} over the last 12 months</p>
-          <div class="chart" role="img" [attr.aria-label]="'Revenue by month, total ' + formatNaira(totalRevenue())">
-            @for (point of revenueBars(); track point.period) {
-              <div class="chart__col" [attr.data-period]="point.period">
-                <span class="chart__bar" [style.height.%]="point.height" [attr.title]="point.display"></span>
-                <span class="chart__label">{{ point.period }}</span>
-              </div>
-            }
-          </div>
+          <app-chart
+            [points]="revenuePoints()"
+            type="bar"
+            [height]="240"
+            valueLabel="Naira"
+            categoryLabel="Month"
+            caption="Revenue by month over the last 12 months"
+            emptyText="No revenue recorded in this window."
+          />
         </section>
       }
     </section>
@@ -88,16 +84,10 @@ export class ClubReportsComponent implements OnInit {
     () => this.report()?.revenue_by_month.reduce((sum, point) => sum + point.amount, 0) ?? 0,
   );
 
-  protected readonly revenueBars = computed<RevenueBar[]>(() => {
-    const points = this.report()?.revenue_by_month ?? [];
-    const max = Math.max(...points.map((point) => point.amount), 1);
-
-    return points.map((point) => ({
-      ...point,
-      height: Math.max(4, Math.round((point.amount / max) * 100)),
-      display: formatNaira(point.amount),
-    }));
-  });
+  // Naira rather than kobo so the axis reads in the unit a person uses.
+  protected readonly revenuePoints = computed(() =>
+    (this.report()?.revenue_by_month ?? []).map((point) => ({label: point.period, count: point.amount / 100})),
+  );
 
   ngOnInit(): void {
     this.loading.set(true);

@@ -4,6 +4,7 @@ import {Store} from '@ngrx/store';
 import {ReportEndpoint, ReportPeriod} from '../../api/endpoints/report.endpoint';
 import {ReportBreakdown, ReportTileResource, ReportsResource, shareOf} from '../../api/models/report.model';
 import {formatNaira} from '../../api/models/payment.model';
+import {ChartComponent} from '../../shared/chart/chart.component';
 import {PortalHeaderComponent, PortalHeaderDetail} from '../../shared/portal-header/portal-header.component';
 import {NAV_IMPORTS} from '../../shared/shared-imports';
 import {NotificationActions} from '../../store/notification/notification.actions';
@@ -20,7 +21,7 @@ const EXPORTS: {kind: ExportKind; label: string; description: string}[] = [
 @Component({
   selector: 'app-reports',
   standalone: true,
-  imports: [DatePipe, ...NAV_IMPORTS, PortalHeaderComponent],
+  imports: [DatePipe, ...NAV_IMPORTS, PortalHeaderComponent, ChartComponent],
   template: `
     <section class="page">
       <app-portal-header
@@ -100,15 +101,15 @@ const EXPORTS: {kind: ExportKind; label: string; description: string}[] = [
         <div class="analysis-grid">
           <section class="panel panel--wide" data-breakdown="revenue_by_period">
             <header class="panel-head"><div><h2>Collections over time</h2><p>Confirmed payments, grouped by completion month</p></div><strong>{{ formatNaira(data.revenue_by_period.total) }}</strong></header>
-            <div class="chart" role="img" [attr.aria-label]="'Gross collections by month, total ' + formatNaira(data.revenue_by_period.total)">
-              @for (point of collectionBars(); track point.period) {
-                <div class="chart-col chart__col" role="group" [attr.aria-label]="point.period + ': ' + formatNaira(point.amount)" [attr.data-period]="point.period">
-                  <span class="chart-value">{{ formatNaira(point.amount) }}</span>
-                  <span class="chart-track"><span class="chart-fill" [style.height.%]="point.height" [attr.title]="point.period + ': ' + formatNaira(point.amount)"></span></span>
-                  <span class="chart-label">{{ point.period }}</span>
-                </div>
-              }
-            </div>
+            <app-chart
+              [points]="collectionPoints()"
+              type="bar"
+              [height]="250"
+              valueLabel="Naira"
+              categoryLabel="Month"
+              caption="Gross collections by month"
+              emptyText="No collections in this window."
+            />
           </section>
           <section class="panel" data-breakdown="player_registrations_by_period">
             <header class="panel-head"><div><h2>New players</h2><p>Registrations by month</p></div><strong>{{ data.player_registrations_by_period.total }}</strong></header>
@@ -188,11 +189,10 @@ export class ReportsComponent implements OnInit {
       {label: 'Tournament fees', amount: amounts.tournament_fee},
     ] : [];
   });
-  protected readonly collectionBars = computed(() => {
-    const points = this.reports()?.revenue_by_period.points ?? [];
-    const max = Math.max(1, ...points.map(point => point.amount));
-    return points.map(point => ({...point, height: point.amount ? Math.max(4, Math.round(point.amount / max * 100)) : 0}));
-  });
+  // Naira rather than kobo so the axis reads in the unit a person uses.
+  protected readonly collectionPoints = computed(() =>
+    (this.reports()?.revenue_by_period.points ?? []).map(point => ({label: point.period, count: point.amount / 100})),
+  );
   protected readonly playerBars = computed(() => {
     const points = this.reports()?.player_registrations_by_period.points ?? [];
     const max = Math.max(1, ...points.map(point => point.count));

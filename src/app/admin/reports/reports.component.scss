@@ -61,12 +61,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid #3ba773; outline-offs
 .panel-head { align-items: flex-start; }
 .panel-head h2, .panel h3 { margin: 0; font-size: 1rem; letter-spacing: -.015em; }
 .panel-head strong { font-size: 1.1rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.chart { display: flex; gap: 10px; height: 240px; overflow-x: auto; padding: 20px 0 0; }
-.chart-col { display: flex; flex: 1 0 50px; flex-direction: column; align-items: center; height: 100%; min-width: 0; }
-.chart-value { color: var(--muted); font-size: .62rem; white-space: nowrap; }
-.chart-track { display: flex; align-items: flex-end; width: min(100%, 40px); height: 100%; margin: 7px 0; border-radius: 5px 5px 0 0; background: #edf4ef; }
-.chart-fill { display: block; width: 100%; border-radius: 5px 5px 0 0; background: var(--green); }
-.chart-label { color: var(--muted); font-size: .65rem; white-space: nowrap; }
 .compact-chart { display: grid; gap: 13px; margin-top: 24px; }
 .compact-row { display: grid; grid-template-columns: 70px 1fr 36px; align-items: center; gap: 8px; font-size: .74rem; }
 .compact-row > span:first-child { color: var(--muted); }
@@ -110,8 +104,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid #3ba773; outline-offs
   .tile { min-height: 135px; padding: 14px; }
   .tile-value { font-size: 1.7rem; }
   .export-row { align-items: flex-start; flex-direction: column; gap: 8px; }
-  .chart { gap: 5px; overflow-x: auto; }
-  .chart-col { flex: 1 0 38px; }
   .chart-value { display: none; }
   .chart-label { font-size: .55rem; }
 }

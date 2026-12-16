@@ -36,6 +36,7 @@
     "@ngrx/store-devtools": "^21.1.1",
     "@spartan-ng/brain": "^1.11.2",
     "@tailwindcss/postcss": "^4.3.5",
+    "chart.js": "^4.6.3",
     "cn": "^0.5.2",
     "postcss": "^8.5.34",
     "rxjs": "~7.8.0",
