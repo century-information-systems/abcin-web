@@ -211,7 +211,14 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
             <dl class="detail">
               <div>
                 <dt>NIN</dt>
-                <dd>{{ player.nin ?? 'Not on file' }}</dd>
+                <dd>
+                  {{ player.nin ?? 'Not on file' }}
+                  @if (player.nin_verified_at) {
+                    <small class="nin-note">NIN verified · {{ player.nin_verified_at | date: DATE_LONG }}</small>
+                  } @else if (player.nin_verification_status === 'mismatch' || player.nin_verification_status === 'failed') {
+                    <small class="nin-note nin-note--bad">Last NIN check: {{ player.nin_verification_status }}</small>
+                  }
+                </dd>
               </div>
               <div>
                 <dt>Category</dt>
@@ -249,6 +256,9 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
                 <button type="button" class="btn btn--primary" [disabled]="actingId() === player.id" (click)="verify(player)">
                   Verify identity
                 </button>
+              }
+              @if (verifyError()) {
+                <p class="field-error" role="alert">{{ verifyError() }}</p>
               }
             }
 
@@ -352,6 +362,7 @@ export class PlayersManagementComponent implements OnInit {
   protected readonly canImport = signal(false);
   protected readonly detailOpen = signal(false);
   protected readonly detail = signal<PlayerResource | null>(null);
+  protected readonly verifyError = signal('');
 
   // Editing another person's login (email/phone/password) — Super Admin
   // only, mirrors PlayerPolicy::manageAccount.
@@ -442,11 +453,13 @@ export class PlayersManagementComponent implements OnInit {
   }
 
   protected view(player: PlayerResource): void {
+    this.verifyError.set('');
     this.detail.set(player);
     this.detailOpen.set(true);
   }
 
   protected closeDetail(): void {
+    this.verifyError.set('');
     this.detailOpen.set(false);
     this.detail.set(null);
   }
@@ -516,6 +529,7 @@ export class PlayersManagementComponent implements OnInit {
   }
 
   protected verify(player: PlayerResource): void {
+    this.verifyError.set('');
     this.updateStatus(player, this.playerEndpoint.verify(player.id), 'Player verified.');
   }
 
@@ -533,11 +547,19 @@ export class PlayersManagementComponent implements OnInit {
           this.detail.set(updated);
         }
         this.actingId.set(null);
+        this.verifyError.set('');
         this.notify('success', message);
       },
       error: (err) => {
         this.actingId.set(null);
-        this.notify('error', err.error?.message ?? 'That player could not be updated.');
+        const text = err.error?.message ?? 'That player could not be updated.';
+        // With the drawer open the admin is looking right at the button, so
+        // show the NIMC reason inline instead of only in a transient toast.
+        if (this.detailOpen() && this.detail()?.id === player.id) {
+          this.verifyError.set(text);
+        } else {
+          this.notify('error', text);
+        }
       },
     });
   }
