@@ -175,12 +175,6 @@ export class AdminDashboardComponent implements OnInit {
   protected readonly formatNaira = formatNaira;
   protected readonly formatDate = formatLongDay;
   protected readonly auditActionLabel = auditActionLabel;
-  protected compactNaira(kobo: number): string {
-    const naira = kobo / 100;
-    if (naira >= 1_000_000) return `₦${(naira / 1_000_000).toFixed(1).replace(/\.0$/, '')}m`;
-    if (naira >= 1_000) return `₦${Math.round(naira / 1_000)}k`;
-    return `₦${naira.toLocaleString('en-NG')}`;
-  }
   protected firstName(): string { return this.user()?.name?.trim().split(/\s+/)[0] || 'Admin'; }
   protected onMetricChange(event: Event): void {
     this.metric.set((event.target as HTMLSelectElement).value);
