@@ -7,7 +7,7 @@ import {NotificationsBellComponent} from '../../shared/notifications-bell/notifi
 
 interface NavItem {
   label: string;
-  icon: 'dashboard' | 'clubs' | 'players' | 'approvals' | 'payments' | 'tournaments' | 'results' | 'users' | 'transfers' | 'coordinators' | 'reports' | 'audit' | 'settings';
+  icon: 'dashboard' | 'clubs' | 'players' | 'approvals' | 'payments' | 'tournaments' | 'results' | 'users' | 'transfers' | 'coordinators' | 'reports' | 'audit' | 'ads' | 'settings';
   route?: string;
   comingSoon?: boolean;
 }
@@ -48,6 +48,7 @@ export class AdminShell {
     {label: 'Coordinators & Zonal Reps', icon: 'coordinators', route: '/admin/coordinators'},
     {label: 'Reports & Analytics', icon: 'reports', route: '/admin/reports'},
     {label: 'Audit Logs', icon: 'audit', route: '/admin/audit-logs'},
+    {label: 'Advertisements', icon: 'ads', route: '/admin/advertisements'},
     {label: 'Users & Access', icon: 'users', route: '/admin/users'},
     {label: 'Settings', icon: 'settings', route: '/admin/settings'},
   ];

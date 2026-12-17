@@ -97,6 +97,14 @@ export const ADMIN_ROUTES: Routes = [
         data: {title: 'Platform Settings'},
       },
       {
+        path: 'advertisements',
+        loadComponent: () =>
+          import('../shared/advertisements-management/advertisements-management.component').then(
+            (m) => m.AdvertisementsManagementComponent,
+          ),
+        data: {title: 'Advertisements'},
+      },
+      {
         path: 'users',
         loadComponent: () =>
           import('../shared/user-management/user-management.component').then(

@@ -1,0 +1,279 @@
+<div class="ad-manager">
+  @if (view() === 'list') {
+    <app-portal-header
+      eyebrow="Advertising"
+      title="Advertisements"
+      [count]="meta()?.total ?? adverts().length"
+      lede="Paid adverts shown on the public site. Each one goes live and expires on its own between its start and end dates."
+      [details]="headerDetails()"
+    >
+      <span heroMeta class="tag">Public site</span>
+      <button heroActions type="button" class="btn btn--primary" (click)="startCreate()">
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        New advert
+      </button>
+    </app-portal-header>
+
+    @if (overBannerLimit()) {
+      <p class="notice" role="status">
+        {{ liveBanners() }} homepage banners are live right now, but the carousel shows only the top
+        {{ bannerSpec()?.max_live }} by priority. Raise the priority of the ones that must show, or pause or
+        end the others.
+      </p>
+    }
+
+    <div class="toolbar">
+      <label class="toolbar__field">
+        <span>Placement</span>
+        <select [value]="placementFilter()" (change)="setPlacementFilter($any($event.target).value)">
+          <option value="">All placements</option>
+          @for (item of specs(); track item.key) {
+            <option [value]="item.key">{{ item.label }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="toolbar__field">
+        <span>Status</span>
+        <select [value]="statusFilter()" (change)="setStatusFilter($any($event.target).value)">
+          <option value="">All statuses</option>
+          @for (item of statuses; track item.value) {
+            <option [value]="item.value">{{ item.label }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="toolbar__field toolbar__field--grow">
+        <span>Search</span>
+        <input
+          type="search"
+          placeholder="Title or advertiser"
+          [value]="search()"
+          (change)="setSearch($any($event.target).value)"
+        />
+      </label>
+    </div>
+
+    @if (loading()) {
+      <div class="empty-state"><p>Loading adverts…</p></div>
+    } @else if (adverts().length === 0) {
+      <div class="empty-state">
+        <p class="empty-state__title">No adverts here yet</p>
+        <p>Create the first advert, or clear the filters.</p>
+        <button type="button" class="btn-secondary" (click)="startCreate()">New advert</button>
+      </div>
+    } @else {
+      <ul class="photo-list">
+        @for (advert of adverts(); track advert.id) {
+          <li class="photo-row">
+            <img class="photo-row__image photo-row__image--ad" [src]="advert.image_url" [alt]="advert.alt_text" />
+
+            <div class="photo-row__main">
+              <p class="photo-row__title">{{ advert.title }}</p>
+              <p class="photo-row__meta">
+                <span class="status-pill status-pill--{{ advert.status }}">{{ advert.status }}</span>
+                <span>{{ advert.advertiser }}</span>
+                <span>· {{ advert.placement_label }}</span>
+              </p>
+              <p class="photo-row__meta">
+                <span>{{ advert.starts_on | date: DATE_LONG }} to {{ advert.ends_on | date: DATE_LONG }}</span>
+                @if (advert.priority > 0) {
+                  <span>· Priority {{ advert.priority }}</span>
+                }
+              </p>
+            </div>
+
+            <div class="photo-row__actions">
+              @if (confirmingDeleteId() === advert.id) {
+                <span class="confirm-delete">
+                  Delete this advert and its images?
+                  <button type="button" class="icon-button icon-button--danger" (click)="confirmRemove(advert)">Yes, delete</button>
+                  <button type="button" class="icon-button" (click)="cancelRemove()">Cancel</button>
+                </span>
+              } @else {
+                <button type="button" class="icon-button" (click)="startEdit(advert)">Edit</button>
+                @if (advert.status !== 'expired') {
+                  <button type="button" class="icon-button" (click)="togglePause(advert)">
+                    {{ advert.is_active ? 'Pause' : 'Resume' }}
+                  </button>
+                }
+                <button type="button" class="icon-button icon-button--danger" (click)="askRemove(advert)">Delete</button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+
+      @if (meta(); as pageMeta) {
+        @if (pageMeta.last_page > 1) {
+          <nav class="pager" aria-label="Advert pages">
+            <button type="button" class="btn-secondary" [disabled]="pageMeta.current_page <= 1" (click)="goToPage(pageMeta.current_page - 1)">Previous</button>
+            <span>Page {{ pageMeta.current_page }} of {{ pageMeta.last_page }}</span>
+            <button type="button" class="btn-secondary" [disabled]="pageMeta.current_page >= pageMeta.last_page" (click)="goToPage(pageMeta.current_page + 1)">Next</button>
+          </nav>
+        }
+      }
+    }
+  } @else {
+    <header class="page-header page-header--editor">
+      <button type="button" class="back-link" (click)="cancelEdit()">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M12.5 15 7 10l5.5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Back to Advertisements
+      </button>
+      <h1>{{ editing() ? 'Edit advert' : 'New advert' }}</h1>
+    </header>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="photo-form">
+      <label class="field">
+        <span class="field__label">Placement <span class="required">*</span></span>
+        <select formControlName="placement">
+          @for (item of specs(); track item.key) {
+            <option [value]="item.key">{{ item.label }}</option>
+          }
+        </select>
+        @if (spec(); as current) {
+          <span class="hint">{{ current.description }}</span>
+        }
+        @if (placementChanged()) {
+          <span class="hint hint--warn">
+            The placement changed, so the old images no longer fit. Upload new ones below.
+          </span>
+        }
+      </label>
+
+      @if (spec(); as current) {
+        <div class="slot">
+          <div class="slot__head">
+            <span class="slot__label">Desktop image <span class="required">*</span></span>
+            <span class="hint">{{ sizeLabel(current.desktop) }} · JPG, PNG or WebP · up to 2 MB</span>
+          </div>
+          <div class="slot__frame" [style.aspect-ratio]="ratioOf(current.desktop)" [style.max-width.px]="current.desktop.width > 700 ? 560 : 320">
+            @if (desktopPreview(); as url) {
+              <img [src]="url" [alt]="form.controls.alt_text.value || 'Advert preview'" />
+            } @else {
+              <span class="slot__empty">No image yet</span>
+            }
+            <span class="slot__tag">Advertisement</span>
+          </div>
+          <div class="slot__controls">
+            <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onImagePicked('image', $event)" />
+            @if (picked().image) {
+              <button type="button" class="link-button" (click)="removePicked('image')">Remove</button>
+            }
+          </div>
+          @if (fileErrors().image; as message) {
+            <span class="error">{{ message }}</span>
+          }
+          @if (editing() && !picked().image && !placementChanged()) {
+            <span class="hint">Choose a file only to replace the current image.</span>
+          }
+        </div>
+
+        @if (current.mobile) {
+          <div class="slot">
+            <div class="slot__head">
+              <span class="slot__label">Mobile image <span class="required">*</span></span>
+              <span class="hint">{{ sizeLabel(current.mobile) }} · shown on phones</span>
+            </div>
+            <div class="slot__frame slot__frame--mobile" [style.aspect-ratio]="ratioOf(current.mobile)">
+              @if (mobilePreview(); as url) {
+                <img [src]="url" [alt]="form.controls.alt_text.value || 'Advert mobile preview'" />
+              } @else {
+                <span class="slot__empty">No image yet</span>
+              }
+              <span class="slot__tag">Advertisement</span>
+            </div>
+            <div class="slot__controls">
+              <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onImagePicked('mobile_image', $event)" />
+              @if (picked().mobile_image) {
+                <button type="button" class="link-button" (click)="removePicked('mobile_image')">Remove</button>
+              }
+            </div>
+            @if (fileErrors().mobile_image; as message) {
+              <span class="error">{{ message }}</span>
+            }
+          </div>
+        }
+      }
+
+      <div class="photo-form__row">
+        <label class="field">
+          <span class="field__label">Title <span class="required">*</span></span>
+          <input type="text" formControlName="title" maxlength="120" placeholder="e.g. Summer campaign" />
+          @if (form.controls.title.invalid && form.controls.title.touched) {
+            <span class="error">{{ serverError('title') ?? 'A title is required.' }}</span>
+          }
+        </label>
+
+        <label class="field">
+          <span class="field__label">Advertiser <span class="required">*</span></span>
+          <input type="text" formControlName="advertiser" maxlength="120" placeholder="Company name" />
+          @if (form.controls.advertiser.invalid && form.controls.advertiser.touched) {
+            <span class="error">{{ serverError('advertiser') ?? 'The advertiser is required.' }}</span>
+          }
+        </label>
+      </div>
+
+      <label class="field">
+        <span class="field__label">Alt text <span class="required">*</span></span>
+        <input type="text" formControlName="alt_text" maxlength="255" placeholder="Describe the advert for screen readers" />
+        @if (form.controls.alt_text.invalid && form.controls.alt_text.touched) {
+          <span class="error">{{ serverError('alt_text') ?? 'Alt text is required.' }}</span>
+        }
+      </label>
+
+      <label class="field">
+        <span class="field__label">Link <span class="optional">Optional</span></span>
+        <input type="url" formControlName="link_url" placeholder="https://advertiser.example.com" />
+        <span class="hint">Opens in a new tab. Without a link the advert is not clickable.</span>
+        @if (form.controls.link_url.invalid && form.controls.link_url.touched) {
+          <span class="error">{{ serverError('link_url') ?? 'Enter a full address starting with https://' }}</span>
+        }
+      </label>
+
+      <div class="photo-form__row">
+        <label class="field">
+          <span class="field__label">Starts on <span class="required">*</span></span>
+          <input type="date" formControlName="starts_on" />
+          @if (form.controls.starts_on.invalid && form.controls.starts_on.touched) {
+            <span class="error">{{ serverError('starts_on') ?? 'Choose a start date.' }}</span>
+          }
+        </label>
+
+        <label class="field">
+          <span class="field__label">Ends on <span class="required">*</span></span>
+          <input type="date" formControlName="ends_on" />
+          @if (form.controls.ends_on.invalid && form.controls.ends_on.touched) {
+            <span class="error">
+              {{ serverError('ends_on') ?? (form.controls.ends_on.errors?.['order'] ? 'The end date must be on or after the start date.' : 'Choose an end date.') }}
+            </span>
+          }
+          <span class="hint">Nigerian time. The advert stays live through the whole of this day.</span>
+        </label>
+
+        <label class="field">
+          Priority
+          <input type="number" formControlName="priority" min="0" max="100" />
+          <span class="hint">0 to 100. Higher shows first.</span>
+        </label>
+      </div>
+
+      <label class="field">
+        <span class="field__label">Internal notes <span class="optional">Optional</span></span>
+        <textarea formControlName="notes" rows="3" maxlength="2000" placeholder="Payment reference, contact person… never shown on the public site"></textarea>
+      </label>
+
+      <label class="check">
+        <input type="checkbox" formControlName="is_active" />
+        <span>Active. Untick to keep the advert off the site even between its dates.</span>
+      </label>
+
+      <div class="form-actions">
+        <button type="button" class="btn-secondary" (click)="cancelEdit()">Cancel</button>
+        <button [class.is-loading]="saving()" type="submit" class="btn-primary" [disabled]="saving()">
+          {{ saving() ? 'Saving…' : editing() ? 'Save changes' : 'Create advert' }}
+        </button>
+      </div>
+    </form>
+  }
+</div>

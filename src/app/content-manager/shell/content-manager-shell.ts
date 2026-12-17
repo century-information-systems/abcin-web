@@ -8,7 +8,7 @@ import {selectUser} from '../../store/auth/auth.reducer';
 
 interface NavItem {
   label: string;
-  icon: 'news' | 'results' | 'tournaments' | 'leaders' | 'gallery';
+  icon: 'news' | 'results' | 'tournaments' | 'leaders' | 'gallery' | 'ads';
   route: string;
 }
 
@@ -32,6 +32,7 @@ export class ContentManagerShell implements OnInit {
     {label: 'Rankings', icon: 'results', route: '/content-manager/rankings'},
     {label: 'Leadership', icon: 'leaders', route: '/content-manager/leaders'},
     {label: 'Gallery', icon: 'gallery', route: '/content-manager/gallery'},
+    {label: 'Advertisements', icon: 'ads', route: '/content-manager/advertisements'},
   ];
 
   ngOnInit(): void {
