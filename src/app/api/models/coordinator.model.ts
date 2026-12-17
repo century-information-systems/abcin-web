@@ -70,43 +70,10 @@ export const ABCIN_ZONES = [
   'South West',
 ] as const;
 
-/** The 36 states plus the FCT, alphabetically, as the plan's fixed list. */
-export const NIGERIAN_STATES = [
-  'Abia',
-  'Adamawa',
-  'Akwa Ibom',
-  'Anambra',
-  'Bauchi',
-  'Bayelsa',
-  'Benue',
-  'Borno',
-  'Cross River',
-  'Delta',
-  'Ebonyi',
-  'Edo',
-  'Ekiti',
-  'Enugu',
-  'FCT - Abuja',
-  'Gombe',
-  'Imo',
-  'Jigawa',
-  'Kaduna',
-  'Kano',
-  'Katsina',
-  'Kebbi',
-  'Kogi',
-  'Kwara',
-  'Lagos',
-  'Nasarawa',
-  'Niger',
-  'Ogun',
-  'Ondo',
-  'Osun',
-  'Oyo',
-  'Plateau',
-  'Rivers',
-  'Sokoto',
-  'Taraba',
-  'Yobe',
-  'Zamfara',
-] as const;
+/*
+ * The states list lived here as a second hardcoded copy, but it spelled the
+ * FCT "FCT - Abuja" where App\Support\NigerianStates (and therefore GET
+ * /public/states, which every other state dropdown in the app already reads)
+ * spells it "Abuja Federal Capital Territory". Use StateEndpoint.list()
+ * instead — see coordinators.component.ts.
+ */

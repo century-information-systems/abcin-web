@@ -18,6 +18,7 @@ export type AuditAction =
   | 'tournament.completed'
   | 'club.approved'
   | 'club.suspended'
+  | 'club.deleted'
   | 'club.updated'
   | 'payment.confirmed'
   | 'payment.logged'
@@ -104,6 +105,7 @@ export const AUDIT_ACTIONS: {value: AuditAction; label: string}[] = [
   {value: 'tournament.completed', label: 'Tournament completed'},
   {value: 'club.approved', label: 'Club approved'},
   {value: 'club.suspended', label: 'Club suspended'},
+  {value: 'club.deleted', label: 'Club deleted'},
   {value: 'club.updated', label: 'Club details updated'},
   {value: 'payment.confirmed', label: 'Payment confirmed'},
   {value: 'payment.logged', label: 'Bank transfer logged'},

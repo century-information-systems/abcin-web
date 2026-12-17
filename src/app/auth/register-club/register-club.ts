@@ -20,7 +20,7 @@ const LOGO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const CAC_MIME_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
 
 /**
- * M3 Club registration — Club Information → Review → Account.
+ * M3 Club registration — Club Information → Account Details → Review.
  *
  * One multipart POST /auth/register (type=club) does all of it on the API: the
  * User, the Club record, the chairman official and the stored uploads. The
@@ -109,6 +109,11 @@ export class RegisterClub {
       if (errors['cac_document'] || errors['logo']) {
         this.showServerErrors.set(true);
         this.step.set('club');
+      } else if (errors['email'] || errors['phone']) {
+        // Submission happens from the review step, but these fields live on
+        // the account step, so jump back there to show the error.
+        this.showServerErrors.set(true);
+        this.step.set('account');
       }
     });
   }
@@ -164,7 +169,7 @@ export class RegisterClub {
     this.showServerErrors.set(false);
   }
 
-  protected goReview(): void {
+  protected goAccount(): void {
     if (this.clubForm.invalid) {
       this.clubForm.markAllAsTouched();
 
@@ -179,6 +184,17 @@ export class RegisterClub {
     }
 
     // CAC is optional — some clubs register before incorporating.
+    this.step.set('account');
+  }
+
+  /** Account details are filled in, but review — showing everything together — comes next. */
+  protected goReview(): void {
+    if (this.accountForm.invalid) {
+      this.accountForm.markAllAsTouched();
+
+      return;
+    }
+
     this.step.set('review');
   }
 

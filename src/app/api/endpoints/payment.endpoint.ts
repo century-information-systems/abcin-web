@@ -38,9 +38,36 @@ export class PaymentEndpoint {
     );
   }
 
-  /** GET /payments/summary */
-  summary(): Observable<PaymentSummary> {
-    return this.http.get<ApiEnvelope<PaymentSummary>>(`${this.baseUrl}/summary`).pipe(map((res) => res.data!));
+  /** GET /payments/summary — honors the same filters as list(). */
+  summary(params: ListPaymentsParams = {}): Observable<PaymentSummary> {
+    let query = new HttpParams();
+
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== null && value !== '') {
+        query = query.set(key, String(value));
+      }
+    }
+
+    return this.http
+      .get<ApiEnvelope<PaymentSummary>>(`${this.baseUrl}/summary`, {params: query})
+      .pipe(map((res) => res.data!));
+  }
+
+  /**
+   * GET /payments/export — the same filtered rows as list(), as a CSV.
+   * Fetched as a blob (not a bare `window.open`) so the request still
+   * carries the Sanctum bearer token, same reasoning as certificate().
+   */
+  export(params: ListPaymentsParams = {}): Observable<Blob> {
+    let query = new HttpParams();
+
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== null && value !== '') {
+        query = query.set(key, String(value));
+      }
+    }
+
+    return this.http.get(`${this.baseUrl}/export`, {params: query, responseType: 'blob'});
   }
 
   /** GET /payments/{id} */

@@ -5,6 +5,7 @@ import {TransferWindowEndpoint} from '../../api/endpoints/transfer-window.endpoi
 import {PaginationMeta} from '../../api/models/api-envelope.model';
 import {TransferWindowResource} from '../../api/models/transfer-window.model';
 import {DATETIME_LONG} from '../date-formats';
+import {PortalHeaderComponent, PortalHeaderDetail} from '../portal-header/portal-header.component';
 import {FORM_IMPORTS, FORMAT_IMPORTS} from '../shared-imports';
 import {NotificationActions} from '../../store/notification/notification.actions';
 
@@ -19,20 +20,18 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
 @Component({
   selector: 'app-transfer-windows-management',
   standalone: true,
-  imports: [...FORM_IMPORTS, ...FORMAT_IMPORTS],
+  imports: [...FORM_IMPORTS, ...FORMAT_IMPORTS, PortalHeaderComponent],
   template: `
     <section class="page">
-      <header class="page__head">
-        <div>
-          <p class="eyebrow">Administration</p>
-          <h1>Transfer Windows</h1>
-          <p class="lede">
-            Outside an open window, a player's first club join is always allowed — only
-            changing or adding to an existing primary club is blocked.
-          </p>
-        </div>
-        <button type="button" class="btn btn--primary" (click)="openCreate()">New window</button>
-      </header>
+      <app-portal-header
+        eyebrow="Administration"
+        title="Transfer Windows"
+        lede="Outside an open window, a player's first club join is always allowed — only changing or adding to an existing primary club is blocked."
+        [details]="headerDetails()"
+      >
+        <span heroMeta class="count">{{ meta().total }} window{{ meta().total === 1 ? '' : 's' }}</span>
+        <button heroActions type="button" class="btn btn--primary" (click)="openCreate()">New window</button>
+      </app-portal-header>
 
       @if (error()) {
         <section class="card card--error" role="alert">
@@ -134,7 +133,7 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
 
             <div class="modal__actions">
               <button type="button" class="btn" (click)="closeCreate()">Cancel</button>
-              <button type="submit" class="btn btn--primary" [disabled]="saving()">Create window</button>
+              <button [class.is-loading]="saving()" type="submit" class="btn btn--primary" [disabled]="saving()">Create window</button>
             </div>
           </form>
         </div>
@@ -163,6 +162,17 @@ export class TransferWindowsManagementComponent implements OnInit {
   });
 
   private page = 1;
+
+  protected headerDetails(): PortalHeaderDetail[] {
+    const meta = this.meta();
+    const open = this.windows().filter((window) => window.is_open).length;
+    return [
+      {label: 'Open now', value: this.loading() ? '…' : open},
+      {label: 'Total windows', value: meta.total},
+      {label: 'Page', value: `${meta.current_page} of ${meta.last_page}`},
+      {label: 'Access', value: 'Super Admin'},
+    ];
+  }
 
   ngOnInit(): void {
     this.load();

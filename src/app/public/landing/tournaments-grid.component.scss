@@ -47,7 +47,7 @@
 .tournament-grid article {
   position: relative;
   display: grid;
-  grid-template-columns: 110px 1fr;
+  grid-template-columns: 150px 1fr;
   align-items: center;
   min-height: 170px;
   border-radius: var(--abcin-radius-md);
@@ -98,6 +98,7 @@
   height: 100%;
   display: grid;
   place-content: center;
+  padding: 16px 12px;
   text-align: center;
   border-radius: var(--abcin-radius-md) 0 0 var(--abcin-radius-md);
   background: linear-gradient(160deg, #16a34a, #0f5132);
@@ -105,8 +106,8 @@
 }
 
 .tournament-date strong {
-  font-size: 2.6rem;
-  line-height: 1;
+  font-size: 0.95rem;
+  line-height: 1.35;
 }
 
 .tournament-grid article > div:last-child {

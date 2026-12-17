@@ -336,6 +336,11 @@
   font-weight: 900;
 }
 
+.avatar--photo {
+  object-fit: cover;
+  background: #e5e7eb;
+}
+
 .official__body {
   flex: 1 1 auto;
   min-width: 0;
@@ -651,6 +656,56 @@ form select:disabled {
   padding: 9px 11px;
   color: #374151;
   font-size: 0.82rem;
+}
+
+.photo-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.photo-field__label {
+  color: #6b7280;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.photo-field__row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.photo-field__controls {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.photo-preview {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+  border-radius: 50%;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 1rem;
+  font-weight: 900;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
 }
 
 .upload input[type='file']::file-selector-button {

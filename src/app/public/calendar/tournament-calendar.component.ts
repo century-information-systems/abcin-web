@@ -1,12 +1,12 @@
-import {Component, OnInit, computed, inject, signal} from '@angular/core';
+import {Component, OnInit, computed, inject, input, signal} from '@angular/core';
 import {RouterLink} from '@angular/router';
 import {TournamentV2Endpoint} from '../../api/endpoints/tournament-v2.endpoint';
 import {TournamentV2} from '../../api/models/tournament-v2.model';
+import {formatLongDateRange, formatLongDay, ordinal} from '../../shared/date-formats';
 
 interface CalendarDay {date: string; day: number; events: TournamentV2[]}
 interface CalendarMonth {key: string; label: string; blanks: number[]; days: CalendarDay[]}
 
-const DATE_FORMAT = new Intl.DateTimeFormat('en-NG', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'});
 const MONTH_FORMAT = new Intl.DateTimeFormat('en-NG', {month: 'long', year: 'numeric', timeZone: 'UTC'});
 
 @Component({
@@ -14,11 +14,13 @@ const MONTH_FORMAT = new Intl.DateTimeFormat('en-NG', {month: 'long', year: 'num
   standalone: true,
   imports: [RouterLink],
   template: `
-    <main class="calendar-page">
-      <header class="page-head">
-        <div><p class="eyebrow">ABCIN calendar</p><h1>What's coming up</h1><p>Explore published tournaments over the next three months.</p></div>
-        <a routerLink="/tournaments" class="all-link">Browse all tournaments</a>
-      </header>
+    <main class="calendar-page" [class.calendar-page--embedded]="embedded()">
+      @if (!embedded()) {
+        <header class="page-head">
+          <div><p class="eyebrow">ABCIN calendar</p><h1>What's coming up</h1><p>Explore published tournaments over the next three months.</p></div>
+          <a routerLink="/tournaments" class="all-link">Browse all tournaments</a>
+        </header>
+      }
 
       @if (loading()) { <p class="message" role="status">Loading the calendar…</p> }
       @else if (error()) { <div class="message" role="alert">The calendar could not be loaded. <button type="button" (click)="load()">Try again</button></div> }
@@ -49,7 +51,7 @@ const MONTH_FORMAT = new Intl.DateTimeFormat('en-NG', {month: 'long', year: 'num
 
         <section class="agenda"><div class="agenda-head"><h2>Upcoming tournaments</h2><p>Dates shown include every day of a multi-day tournament.</p></div>
           @for (event of visibleEvents(); track event.id) {
-            <article class="agenda-event"><div class="date-block"><strong>{{ shortDay(event.start_date) }}</strong><small>{{ shortMonth(event.start_date) }}</small></div><div class="agenda-copy"><h3>{{ event.name }}</h3><p>{{ dateLabel(event.start_date) }} – {{ dateLabel(event.end_date) }}</p><p>{{ event.venue }}{{ event.state ? ', ' + event.state : '' }}</p></div><a [routerLink]="['/tournaments', event.slug]">View tournament</a></article>
+            <article class="agenda-event"><div class="date-block"><strong>{{ shortDay(event.start_date) }}</strong><small>{{ monthLabel(event.start_date) }}</small></div><div class="agenda-copy"><h3>{{ event.name }}</h3><p>{{ formatRange(event.start_date, event.end_date) }}</p><p>{{ event.venue }}{{ event.state ? ', ' + event.state : '' }}</p></div><a [routerLink]="['/tournaments', event.slug]">View tournament</a></article>
           } @empty { <p class="empty">No published tournaments are scheduled in these three months. Check back for updates.</p> }
         </section>
       }
@@ -58,6 +60,9 @@ const MONTH_FORMAT = new Intl.DateTimeFormat('en-NG', {month: 'long', year: 'num
   styleUrl: './tournament-calendar.component.scss',
 })
 export class TournamentCalendarComponent implements OnInit {
+  // Rendered inside another shell (the player portal drops its own header
+  // and page padding), so the calendar hides its public page head.
+  readonly embedded = input(false);
   private readonly api = inject(TournamentV2Endpoint);
   protected readonly tournaments = signal<TournamentV2[]>([]);
   protected readonly loading = signal(true);
@@ -82,8 +87,9 @@ export class TournamentCalendarComponent implements OnInit {
 
   ngOnInit(): void { this.load(); }
   protected load(): void { this.loading.set(true); this.error.set(false); this.api.publicList().subscribe({next: items => { this.tournaments.set(items.filter(item => item.status === 'published')); this.loading.set(false); }, error: () => { this.loading.set(false); this.error.set(true); }}); }
-  protected dateLabel(value: string): string { return DATE_FORMAT.format(new Date(`${value}T12:00:00Z`)); }
-  protected shortDay(value: string): string { return value.slice(8, 10); }
-  protected shortMonth(value: string): string { return new Intl.DateTimeFormat('en-NG', {month: 'short', timeZone: 'UTC'}).format(new Date(`${value}T12:00:00Z`)); }
+  protected dateLabel(value: string): string { return formatLongDay(value); }
+  protected shortDay(value: string): string { return ordinal(Number.parseInt(value.slice(8, 10), 10)); }
+  protected monthLabel(value: string): string { return MONTH_FORMAT.format(new Date(`${value}T12:00:00Z`)); }
+  protected readonly formatRange = formatLongDateRange;
   private monthDate(offset: number): string { const [year, month] = this.firstMonth.split('-').map(Number); return new Date(Date.UTC(year, month - 1 + offset, 1)).toISOString().slice(0, 10); }
 }

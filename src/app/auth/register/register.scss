@@ -1,6 +1,12 @@
 @use '../../shared/avatar-upload';
 @use '../../shared/auth-shell';
 
+// Signing up as a player: two players on court at the end of a final, rather
+// than login's lone athlete. auth-shell.scss reads this custom property.
+.auth-shell {
+  --auth-hero: url('/images/hero/festival-final-celebration.jpg');
+}
+
 // The passport picker: a round preview control beside the copy that explains
 // what the photo is for. Sits in the form's own column like a field row, but
 // the File itself never enters the FormGroup (see Register.selectPhoto).

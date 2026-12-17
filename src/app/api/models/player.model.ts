@@ -5,6 +5,9 @@ import {ClubMemberResource, MemberCategory, MembershipType} from './club.model';
 
 export type PlayerStatus = 'pending' | 'active' | 'suspended';
 
+/** Outcome of the TruztCube NIMC check behind verification — see PlayerService::verify(). */
+export type NinVerificationStatus = 'verified' | 'sandbox' | 'mismatch' | 'failed' | null;
+
 export interface PlayerResource {
   id: number;
   player_code: string | null;
@@ -18,6 +21,8 @@ export interface PlayerResource {
   status: PlayerStatus;
   photo_url: string | null;
   verified_at: string | null;
+  nin_verified_at: string | null;
+  nin_verification_status: NinVerificationStatus;
   memberships?: ClubMemberResource[];
   // The linked login account (see App\Http\Resources\PlayerResource) —
   // account_* only populate once the detail view loads `user`.
@@ -32,8 +37,16 @@ export interface ListPlayersParams {
   status?: PlayerStatus | '';
   category?: MemberCategory | '';
   club_id?: number;
+  club_state?: string;
   page?: number;
   per_page?: number;
+}
+
+export interface PlayerSummary {
+  total: number;
+  active: number;
+  pending: number;
+  suspended: number;
 }
 
 /** Field names match UpdatePlayerRequest — never status, player_code, verified_at/by. */

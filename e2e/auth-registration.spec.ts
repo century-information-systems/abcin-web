@@ -21,11 +21,12 @@ function passwordBox(page: Page, index = 0) {
 }
 
 test.describe('Player registration happy path', () => {
-  test('register -> otp verify -> login -> player dashboard', async ({page}) => {
+  test('register -> otp verify -> login -> onboarding carousel -> player dashboard', async ({page}) => {
     const email = uniqueEmail('e2e.player');
 
     await page.goto('/auth/register?type=player');
-    await expect(page.locator('.auth-tabs__item.active')).toHaveText('Player Registration');
+    await expect(page.locator('.auth-tabs')).toHaveCount(0);
+    await expect(page.getByRole('heading', {name: 'Create your account'})).toBeVisible();
     await page.screenshot({path: 'e2e/screenshots/01-register-player-empty.png', fullPage: true});
 
     await page.fill('input[formcontrolname="firstName"]', 'Jane');
@@ -62,14 +63,34 @@ test.describe('Player registration happy path', () => {
 
     await page.click('button:has-text("Sign in")');
 
-    await page.waitForURL(/\/player/);
+    // A brand-new player has no club yet, so the portal lands on the FIFA-style
+    // onboarding carousel before the dashboard opens.
+    await page.waitForURL(/\/player\/select-club/, {timeout: 30_000});
+    await expect(page.locator('.hero h1')).toHaveText('Choose your clubs', {timeout: 30_000});
+    await expect(page.locator('.carousel')).toBeVisible({timeout: 30_000});
+    const center = page.locator('.club-card--center');
+    await expect(center).toBeVisible({timeout: 30_000});
+    const primaryName = (await center.locator('.club-card__name').innerText()).trim();
+    await page.screenshot({path: 'e2e/screenshots/07-player-onboarding-carousel.png', fullPage: true});
+
+    await page.getByRole('button', {name: 'Select as primary club'}).click();
+    await expect(page.locator('.picker__head h2')).toHaveText('Select an optional secondary club');
+    await page.getByRole('button', {name: 'Skip secondary club'}).click();
+
+    await expect(page.locator('.review')).toBeVisible();
+    await expect(page.locator('.review__club strong')).toHaveText(primaryName);
+    await expect(page.locator('.review')).toContainText('No secondary club');
+    await page.screenshot({path: 'e2e/screenshots/08-player-onboarding-review.png', fullPage: true});
+
+    await page.getByRole('button', {name: 'Continue to dashboard'}).click();
+    await page.waitForURL(/\/player$/, {timeout: 30_000});
     // M4: the profile is created together with the account, so sign-in lands on
-    // the real dashboard rather than a "finish your registration" prompt.
+    // the real dashboard once the primary club request has been sent.
     await expect(page.locator('.hero h1')).toHaveText('Jane Doe', {timeout: 30_000});
     // The passport uploaded on the registration form is served back from the
     // public disk — the end-to-end proof that the upload persisted.
     await expect(page.locator('img.hero__logo')).toHaveAttribute('src', /\/storage\/players\//);
-    await page.screenshot({path: 'e2e/screenshots/07-player-dashboard.png', fullPage: true});
+    await page.screenshot({path: 'e2e/screenshots/09-player-dashboard.png', fullPage: true});
   });
 });
 
@@ -80,7 +101,8 @@ test.describe('Club registration happy path', () => {
     // Clubs register on their own page: the API needs the club record and the
     // CAC certificate in the same multipart request as the account.
     await page.goto('/auth/register-club');
-    await expect(page.locator('.auth-tabs__item.active')).toHaveText('Club Registration');
+    await expect(page.locator('.auth-tabs')).toHaveCount(0);
+    await expect(page.getByRole('heading', {name: 'Club Registration'})).toBeVisible();
 
     await page.getByLabel('Club Name').fill('Lagos Badminton Club');
     await page.getByLabel('Club Address').fill('12 Marina Road, Lagos Island');
@@ -88,15 +110,15 @@ test.describe('Club registration happy path', () => {
     // CR-1 — a logo is mandatory, and step one's Next button stays disabled
     // until one is picked.
     await page.locator('#club-logo').setInputFiles(SAMPLE_UPLOAD);
-    await page.getByRole('button', {name: 'Create Club Account'}).click();
     await page.getByRole('button', {name: 'Next Step'}).click();
 
     await page.getByLabel('First name').fill('Lagos');
     await page.getByLabel('Last name').fill('Badminton Club');
-    await page.getByLabel('Email address').fill(email);
+    await page.getByLabel('Club email address').fill(email);
     await page.getByLabel('Phone number').fill(uniquePhone());
     await passwordBox(page).fill(PASSWORD);
     await passwordBox(page, 1).fill(PASSWORD);
+    await page.getByRole('button', {name: 'Review & Finish'}).click();
     await page.getByRole('button', {name: 'Create Club Account'}).click();
 
     // Verification screen, then the code entry form behind it.

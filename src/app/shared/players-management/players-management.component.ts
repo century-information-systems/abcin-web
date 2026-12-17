@@ -1,14 +1,17 @@
 import {Component, OnInit, inject, signal} from '@angular/core';
-import {FormControl, FormGroup} from '@angular/forms';
+import {FormControl, FormGroup, Validators} from '@angular/forms';
 import {Store} from '@ngrx/store';
 import {Observable, take} from 'rxjs';
 import {PlayerEndpoint} from '../../api/endpoints/player.endpoint';
+import {StateEndpoint} from '../../api/endpoints/state.endpoint';
 import {PaginationMeta} from '../../api/models/api-envelope.model';
 import {MemberCategory} from '../../api/models/club.model';
-import {PlayerResource, PlayerStatus} from '../../api/models/player.model';
+import {ListPlayersParams, PlayerResource, PlayerStatus, PlayerSummary} from '../../api/models/player.model';
 import {DATE_LONG} from '../date-formats';
 import {downloadCsv} from '../download-csv';
+import {PortalHeaderComponent, PortalHeaderDetail} from '../portal-header/portal-header.component';
 import {FORM_IMPORTS, FORMAT_IMPORTS} from '../shared-imports';
+import {nigerianPhone, normalizeNigerianPhone} from '../validators/nigerian-phone.validator';
 import {passwordsMatch} from '../validators/password-match.validator';
 import {RosterImportComponent} from '../roster-import/roster-import.component';
 import {NotificationActions} from '../../store/notification/notification.actions';
@@ -27,26 +30,30 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
 @Component({
   selector: 'app-players-management',
   standalone: true,
-  imports: [...FORMAT_IMPORTS, ...FORM_IMPORTS, RosterImportComponent],
+  imports: [...FORMAT_IMPORTS, ...FORM_IMPORTS, RosterImportComponent, PortalHeaderComponent],
   template: `
     <section class="page">
-      <header class="page__head">
-        <div>
-          <p class="eyebrow">Administration</p>
-          <h1>Players Management</h1>
-          <p class="lede">
-            Every registered player, newest first. A player needs a NIN on file before their
-            identity can be verified and ABCIN issues a player ID.
-          </p>
-        </div>
-        <div class="card__head-actions">
-          @if (canImport()) {
-            <button type="button" class="link-btn" (click)="downloadSampleRoster()">Download sample</button>
-            <app-roster-import (imported)="load()" />
-          }
-          <span class="count">{{ meta().total }} players</span>
-        </div>
-      </header>
+      <app-portal-header
+        eyebrow="Administration"
+        title="Players Management"
+        lede="Every registered player, newest first. A player needs a NIN on file before their identity can be verified and ABCIN issues a player ID."
+        [details]="headerDetails()"
+      >
+        <span heroMeta class="count">{{ meta().total }} players</span>
+        <button heroActions [class.is-loading]="exporting()" type="button" class="btn" [disabled]="exporting()" (click)="exportCsv()">
+          {{ exporting() ? 'Exporting…' : 'Export CSV' }}
+        </button>
+        @if (canImport()) {
+          <button heroActions type="button" class="btn" (click)="downloadSampleRoster()">Download sample</button>
+        }
+        @if (canImport()) {
+          <app-roster-import heroActions (imported)="load()" />
+        }
+      </app-portal-header>
+
+      <p class="sr-only" role="status">
+        {{ loading() ? 'Loading players…' : meta().total + ' players loaded.' }}
+      </p>
 
       <div class="toolbar">
         <input
@@ -67,6 +74,12 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
           <option value="">All categories</option>
           <option value="active">Active</option>
           <option value="veteran">Veteran</option>
+        </select>
+        <select aria-label="Filter by club state" [value]="clubState()" (change)="onClubStateChange($event)">
+          <option value="">All states</option>
+          @for (state of states(); track state) {
+            <option [value]="state">{{ state }}</option>
+          }
         </select>
         <button type="button" class="btn btn--primary" (click)="submitSearch()">Search</button>
       </div>
@@ -92,6 +105,18 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
               </tr>
             </thead>
             <tbody>
+              @if (loading()) {
+                @for (i of [1, 2, 3, 4, 5]; track i) {
+                  <tr class="row--skeleton" aria-hidden="true">
+                    <td><span class="skeleton skeleton--title"></span></td>
+                    <td><span class="skeleton skeleton--text" style="width: 4em"></span></td>
+                    <td><span class="skeleton skeleton--text" style="width: 3em"></span></td>
+                    <td><span class="skeleton skeleton--text"></span></td>
+                    <td><span class="skeleton skeleton--pill"></span></td>
+                    <td class="right"><span class="skeleton skeleton--text" style="width: 4em"></span></td>
+                  </tr>
+                }
+              } @else {
               @for (player of players(); track player.id) {
                 <tr>
                   <td>
@@ -130,14 +155,9 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="6" class="empty">
-                    @if (loading()) {
-                      Loading players…
-                    } @else {
-                      No players match this filter.
-                    }
-                  </td>
+                  <td colspan="6" class="empty">No players match this filter.</td>
                 </tr>
+              }
               }
             </tbody>
           </table>
@@ -191,7 +211,14 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
             <dl class="detail">
               <div>
                 <dt>NIN</dt>
-                <dd>{{ player.nin ?? 'Not on file' }}</dd>
+                <dd>
+                  {{ player.nin ?? 'Not on file' }}
+                  @if (player.nin_verified_at) {
+                    <small class="nin-note">NIN verified · {{ player.nin_verified_at | date: DATE_LONG }}</small>
+                  } @else if (player.nin_verification_status === 'mismatch' || player.nin_verification_status === 'failed') {
+                    <small class="nin-note nin-note--bad">Last NIN check: {{ player.nin_verification_status }}</small>
+                  }
+                </dd>
               </div>
               <div>
                 <dt>Category</dt>
@@ -230,6 +257,9 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
                   Verify identity
                 </button>
               }
+              @if (verifyError()) {
+                <p class="field-error" role="alert">{{ verifyError() }}</p>
+              }
             }
 
             <div class="modal__actions">
@@ -265,7 +295,13 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
 
               <label>
                 <span>Phone</span>
-                <input type="text" formControlName="phone" placeholder="08011112222" />
+                <input type="tel" inputmode="tel" maxlength="14" formControlName="phone" placeholder="0803 000 0000" />
+                @if (accountForm.controls.phone.touched && accountForm.controls.phone.hasError('phoneIncomplete')) {
+                  <em class="err">That phone number looks incomplete.</em>
+                }
+                @if (accountForm.controls.phone.touched && accountForm.controls.phone.hasError('phoneTooLong')) {
+                  <em class="err">That phone number has too many digits.</em>
+                }
               </label>
 
               <label>
@@ -288,7 +324,7 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
 
               <div class="modal__actions">
                 <button type="button" class="btn" (click)="closeAccount()">Cancel</button>
-                <button type="submit" class="btn btn--primary" [disabled]="accountSaving()">
+                <button [class.is-loading]="accountSaving()" type="submit" class="btn btn--primary" [disabled]="accountSaving()">
                   {{ accountSaving() ? 'Saving…' : 'Save account' }}
                 </button>
               </div>
@@ -302,6 +338,7 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
 })
 export class PlayersManagementComponent implements OnInit {
   private readonly playerEndpoint = inject(PlayerEndpoint);
+  private readonly stateEndpoint = inject(StateEndpoint);
   private readonly store = inject(Store);
 
   protected readonly DATE_LONG = DATE_LONG;
@@ -312,7 +349,12 @@ export class PlayersManagementComponent implements OnInit {
   protected readonly search = signal('');
   protected readonly status = signal<PlayerStatus | ''>('');
   protected readonly category = signal<MemberCategory | ''>('');
+  protected readonly clubState = signal('');
+  protected readonly states = signal<string[]>([]);
   protected readonly actingId = signal<number | null>(null);
+  protected readonly summary = signal<PlayerSummary>({total: 0, active: 0, pending: 0, suspended: 0});
+  protected readonly summaryLoading = signal(true);
+  protected readonly exporting = signal(false);
   // Only Super Admin can suspend/reinstate; verify is also open to Secretary/Technical.
   protected readonly canChangeStatus = signal(false);
   protected readonly canVerify = signal(false);
@@ -320,6 +362,7 @@ export class PlayersManagementComponent implements OnInit {
   protected readonly canImport = signal(false);
   protected readonly detailOpen = signal(false);
   protected readonly detail = signal<PlayerResource | null>(null);
+  protected readonly verifyError = signal('');
 
   // Editing another person's login (email/phone/password) — Super Admin
   // only, mirrors PlayerPolicy::manageAccount.
@@ -330,8 +373,10 @@ export class PlayersManagementComponent implements OnInit {
   protected readonly accountError = signal('');
   protected readonly accountForm = new FormGroup(
     {
-      email: new FormControl('', {nonNullable: true}),
-      phone: new FormControl('', {nonNullable: true}),
+      email: new FormControl('', {nonNullable: true, validators: [Validators.email]}),
+      // This posts to PATCH /players/{player}/account, which validates the
+      // number with App\Rules\NigerianPhone — catch it here rather than on a 422.
+      phone: new FormControl('', {nonNullable: true, validators: [nigerianPhone()]}),
       password: new FormControl('', {nonNullable: true}),
       password_confirmation: new FormControl('', {nonNullable: true}),
     },
@@ -339,6 +384,17 @@ export class PlayersManagementComponent implements OnInit {
   );
 
   private page = 1;
+
+  protected headerDetails(): PortalHeaderDetail[] {
+    const summary = this.summary();
+    const loading = this.summaryLoading();
+    return [
+      {label: 'Total players', value: loading ? '…' : summary.total},
+      {label: 'Active', value: loading ? '…' : summary.active},
+      {label: 'Pending', value: loading ? '…' : summary.pending},
+      {label: 'Suspended', value: loading ? '…' : summary.suspended},
+    ];
+  }
 
   ngOnInit(): void {
     this.store
@@ -352,6 +408,7 @@ export class PlayersManagementComponent implements OnInit {
       });
 
     this.load();
+    this.stateEndpoint.list().subscribe((states) => this.states.set(states));
   }
 
   protected initialsOf(name: string): string {
@@ -384,17 +441,25 @@ export class PlayersManagementComponent implements OnInit {
     this.load();
   }
 
+  protected onClubStateChange(event: Event): void {
+    this.clubState.set((event.target as HTMLSelectElement).value);
+    this.page = 1;
+    this.load();
+  }
+
   protected goToPage(page: number): void {
     this.page = page;
     this.load();
   }
 
   protected view(player: PlayerResource): void {
+    this.verifyError.set('');
     this.detail.set(player);
     this.detailOpen.set(true);
   }
 
   protected closeDetail(): void {
+    this.verifyError.set('');
     this.detailOpen.set(false);
     this.detail.set(null);
   }
@@ -433,7 +498,9 @@ export class PlayersManagementComponent implements OnInit {
     this.playerEndpoint
       .updateAccount(player.id, {
         email: email.trim() || null,
-        phone: phone.trim() || null,
+        // The +234 form the API stores — a login phone saved any other way
+        // stops matching what AuthService looks up at sign-in.
+        phone: phone.trim() ? normalizeNigerianPhone(phone.trim()) : null,
         ...(password ? {password, password_confirmation} : {}),
       })
       .subscribe({
@@ -462,6 +529,7 @@ export class PlayersManagementComponent implements OnInit {
   }
 
   protected verify(player: PlayerResource): void {
+    this.verifyError.set('');
     this.updateStatus(player, this.playerEndpoint.verify(player.id), 'Player verified.');
   }
 
@@ -479,13 +547,30 @@ export class PlayersManagementComponent implements OnInit {
           this.detail.set(updated);
         }
         this.actingId.set(null);
+        this.verifyError.set('');
         this.notify('success', message);
       },
       error: (err) => {
         this.actingId.set(null);
-        this.notify('error', err.error?.message ?? 'That player could not be updated.');
+        const text = err.error?.message ?? 'That player could not be updated.';
+        // With the drawer open the admin is looking right at the button, so
+        // show the NIMC reason inline instead of only in a transient toast.
+        if (this.detailOpen() && this.detail()?.id === player.id) {
+          this.verifyError.set(text);
+        } else {
+          this.notify('error', text);
+        }
       },
     });
+  }
+
+  private currentFilters(): ListPlayersParams {
+    return {
+      search: this.search().trim(),
+      status: this.status(),
+      category: this.category(),
+      club_state: this.clubState(),
+    };
   }
 
   protected load(): void {
@@ -493,7 +578,7 @@ export class PlayersManagementComponent implements OnInit {
     this.error.set('');
 
     this.playerEndpoint
-      .list({search: this.search().trim(), status: this.status(), category: this.category(), page: this.page})
+      .list({...this.currentFilters(), page: this.page})
       .subscribe({
         next: ({data, meta}) => {
           this.players.set(data);
@@ -505,6 +590,40 @@ export class PlayersManagementComponent implements OnInit {
           this.error.set(err.error?.message ?? 'Check your connection and reload the page.');
         },
       });
+
+    this.loadSummary();
+  }
+
+  private loadSummary(): void {
+    this.summaryLoading.set(true);
+
+    this.playerEndpoint.summary(this.currentFilters()).subscribe({
+      next: (summary) => {
+        this.summary.set(summary);
+        this.summaryLoading.set(false);
+      },
+      error: () => this.summaryLoading.set(false),
+    });
+  }
+
+  protected exportCsv(): void {
+    this.exporting.set(true);
+
+    this.playerEndpoint.export(this.currentFilters()).subscribe({
+      next: (blob) => {
+        this.exporting.set(false);
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `players-${new Date().toISOString().slice(0, 10)}.csv`;
+        link.click();
+        URL.revokeObjectURL(url);
+      },
+      error: (err) => {
+        this.exporting.set(false);
+        this.notify('error', err.error?.message ?? 'That export could not be built.');
+      },
+    });
   }
 
   private notify(level: 'success' | 'error' | 'info', message: string): void {

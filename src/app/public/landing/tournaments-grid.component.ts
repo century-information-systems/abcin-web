@@ -1,5 +1,5 @@
 import {Component, input} from '@angular/core';
-import {TournamentResource, dayOf, monthOf} from '../../api/models/tournament.model';
+import {TournamentResource, formatDateRange} from '../../api/models/tournament.model';
 import {NAV_IMPORTS} from '../../shared/shared-imports';
 
 /**
@@ -23,8 +23,7 @@ import {NAV_IMPORTS} from '../../shared/shared-imports';
         @for (tournament of tournaments(); track tournament.slug) {
           <article>
             <div class="tournament-date">
-              <strong>{{ dayOf(tournament.start_date) }}</strong
-              ><span>{{ monthOf(tournament.start_date) }}</span>
+              <strong>{{ formatRange(tournament.start_date, tournament.end_date) }}</strong>
             </div>
             <div>
               <p>{{ tournament.location }}</p>
@@ -41,6 +40,5 @@ import {NAV_IMPORTS} from '../../shared/shared-imports';
 export class TournamentsGridComponent {
   readonly tournaments = input.required<TournamentResource[]>();
 
-  protected readonly dayOf = dayOf;
-  protected readonly monthOf = monthOf;
+  protected readonly formatRange = formatDateRange;
 }

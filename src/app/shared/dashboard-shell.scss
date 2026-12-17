@@ -166,7 +166,7 @@
 /* ---------- Stat tiles ---------- */
 .stats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
 
@@ -309,7 +309,8 @@
   gap: 8px;
 }
 
-.card__head-actions .btn.is-disabled {
+.card__head-actions .btn.is-disabled,
+.page__actions .btn.is-disabled {
   opacity: 0.55;
   pointer-events: none;
   cursor: not-allowed;
@@ -440,6 +441,12 @@
 
 .right {
   text-align: right;
+}
+
+td.right {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
 }
 
 .empty {
@@ -595,6 +602,8 @@
 .modal__panel {
   position: relative;
   width: min(460px, 100%);
+  max-height: min(86vh, 760px);
+  overflow-y: auto;
   padding: 28px;
   border-radius: 14px;
   background: #fff;
@@ -710,6 +719,10 @@ select:focus {
 @media (max-width: 720px) {
   .dash {
     padding: 20px 5vw 72px;
+  }
+
+  .stats {
+    grid-template-columns: 1fr;
   }
 
   .topbar {

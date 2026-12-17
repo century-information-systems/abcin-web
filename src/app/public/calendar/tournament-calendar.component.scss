@@ -1,5 +1,6 @@
 :host { display: block; color: #17233b; font-family: var(--abcin-font-family); }
 .calendar-page { max-width: 1250px; margin: 0 auto; padding: 48px 32px 96px; }
+.calendar-page.calendar-page--embedded { max-width: none; padding: 0; }
 .page-head { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 28px; }
 .eyebrow { margin: 0 0 7px; color: #137d40; font-size: .78rem; font-weight: 800; }
 h1 { margin: 0; font-size: clamp(2rem, 3.5vw, 3.2rem); letter-spacing: -.04em; line-height: 1.12; }

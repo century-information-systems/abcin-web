@@ -10,6 +10,11 @@ export const PUBLIC_ROUTES: Routes = [
         data: {title: 'ABCIN — Home'},
       },
       {
+        path: 'about',
+        loadComponent: () => import('./about/about-page.component').then((m) => m.AboutPageComponent),
+        data: {title: 'ABCIN — About Us'},
+      },
+      {
         path: 'news',
         loadComponent: () => import('./news/all-news.component').then((m) => m.AllNewsComponent),
         data: {title: 'ABCIN — News'},

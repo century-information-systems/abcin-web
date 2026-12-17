@@ -1,0 +1,289 @@
+// Shared dark identity band + white details grid. Loaded with
+// ViewEncapsulation.None, so every rule is scoped under .portal-header to keep
+// it from leaking; projected buttons/pills belong to the host template but
+// need to be styled here, which is why the button rules reach into
+// .hero__actions directly.
+
+app-portal-header {
+  display: block;
+}
+
+.portal-header {
+  border: 1px solid #e5e7eb;
+  border-radius: var(--abcin-radius-md);
+  background: var(--abcin-white);
+  overflow: hidden;
+  font-family: var(--abcin-font-family);
+
+  .hero {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 26px 28px;
+    background: var(--abcin-bg-light);
+  }
+
+  .hero__top {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .hero__identity {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .hero__logo {
+    flex: 0 0 auto;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: rgb(255 255 255 / 0.1);
+  }
+
+  .hero__copy {
+    min-width: 0;
+  }
+
+  .eyebrow {
+    margin: 0;
+    color: #4ade80;
+    font-size: 0.64rem;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  .hero h1 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 6px 0 0;
+    color: var(--abcin-white);
+    font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+
+  .hero .count {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 14%);
+    color: var(--abcin-white);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0;
+  }
+
+  .hero__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .hero__meta:empty {
+    display: none;
+  }
+
+  .hero__actions {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .hero__lede {
+    max-width: none;
+    margin: 0;
+    color: #d1d5db;
+    font-size: 0.92rem;
+    font-weight: 500;
+    line-height: 1.6;
+  }
+
+  .hero .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 10%);
+    color: #e5e7eb;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .hero .hero__since {
+    color: #9ca3af;
+    font-size: 0.74rem;
+    font-weight: 600;
+  }
+
+  // Projected action buttons. Higher specificity than the shared `.btn` so
+  // these read as on-dark controls inside the band. Direct-child selectors
+  // keep nested dialogs (e.g. the roster importer's modal) untouched.
+  .hero__actions > .btn,
+  .hero__actions > a.btn,
+  .hero__actions > label.btn,
+  .hero__actions > app-roster-import > .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 18px;
+    border: 1px solid rgb(255 255 255 / 26%);
+    border-radius: 8px;
+    background: rgb(255 255 255 / 8%);
+    color: var(--abcin-white);
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover {
+      border-color: #4ade80;
+      background: rgb(255 255 255 / 14%);
+    }
+
+    &:focus-visible {
+      outline: 2px solid #4ade80;
+      outline-offset: 2px;
+    }
+
+    &:disabled,
+    &.is-disabled {
+      opacity: 0.45;
+      filter: saturate(0.35);
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+  }
+
+  .hero__actions > .btn--primary {
+    border-color: #16a34a;
+    background: #16a34a;
+    color: var(--abcin-white);
+
+    &:hover {
+      border-color: #15803d;
+      background: #15803d;
+    }
+  }
+
+  .hero__actions > .btn--sm {
+    padding: 8px 14px;
+    font-size: 0.68rem;
+  }
+
+  // Inline queue switchers/filters projected into the action slot.
+  .hero__actions > select {
+    padding: 10px 14px;
+    border: 1px solid rgb(255 255 255 / 26%);
+    border-radius: 8px;
+    background: rgb(255 255 255 / 8%);
+    color: var(--abcin-white);
+    font-family: inherit;
+    font-size: 0.74rem;
+    font-weight: 700;
+
+    option {
+      background: #111827;
+      color: #fff;
+    }
+  }
+
+  .info {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px 24px;
+    margin: 0;
+    padding: 22px 28px 24px;
+
+    &.info--2x2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    &.info--3x3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    &.info--4x4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    &.info--row {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+    }
+
+    dt {
+      color: #6b7280;
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    dd {
+      margin: 5px 0 0;
+      color: #111827;
+      font-size: 0.9rem;
+      font-weight: 600;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+  }
+}
+
+@media (max-width: 1080px) {
+  .portal-header .info,
+  .portal-header .info.info--2x2,
+  .portal-header .info.info--3x3,
+  .portal-header .info.info--4x4,
+  .portal-header .info.info--row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+  }
+}
+
+@media (max-width: 720px) {
+  .portal-header {
+    .hero {
+      padding: 22px;
+    }
+
+    .hero__top {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 18px;
+    }
+
+    .info,
+    .info.info--2x2,
+    .info.info--3x3,
+    .info.info--4x4,
+    .info.info--row {
+      grid-template-columns: 1fr;
+      grid-auto-flow: row;
+      grid-auto-columns: auto;
+      padding: 20px 22px 22px;
+    }
+  }
+}

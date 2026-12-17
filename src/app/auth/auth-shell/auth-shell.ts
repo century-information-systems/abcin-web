@@ -1,6 +1,5 @@
 import {Component, input} from '@angular/core';
 import {RouterLink} from '@angular/router';
-import {AuthTab, AuthTabs} from '../auth-tabs/auth-tabs';
 
 /**
  * Split auth layout from the design: a blurred badminton photo on the left and
@@ -13,7 +12,7 @@ import {AuthTab, AuthTabs} from '../auth-tabs/auth-tabs';
 @Component({
   selector: 'app-auth-shell',
   standalone: true,
-  imports: [AuthTabs, RouterLink],
+  imports: [RouterLink],
   template: `
     <section class="auth" [class.auth--bare]="bare()">
       @if (!bare()) {
@@ -29,7 +28,6 @@ import {AuthTab, AuthTabs} from '../auth-tabs/auth-tabs';
               <path d="M15 5 5 15M5 5l10 10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
             </svg>
           </a>
-          <app-auth-tabs [active]="active()" />
         </header>
 
         <div class="auth__body">
@@ -41,9 +39,6 @@ import {AuthTab, AuthTabs} from '../auth-tabs/auth-tabs';
   styleUrl: './auth-shell.scss',
 })
 export class AuthShellComponent {
-  /** Tab to highlight; null on screens that belong to no single tab. */
-  readonly active = input<AuthTab | null>(null);
-
   /** Full-width layout with no hero panel (the verification screen). */
   readonly bare = input(false);
 }

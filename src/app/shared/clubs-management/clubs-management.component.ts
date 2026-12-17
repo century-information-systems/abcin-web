@@ -5,11 +5,11 @@ import {Observable, take} from 'rxjs';
 import {ClubEndpoint} from '../../api/endpoints/club.endpoint';
 import {StateEndpoint} from '../../api/endpoints/state.endpoint';
 import {PaginationMeta} from '../../api/models/api-envelope.model';
-import {ClubResource, ClubStatus} from '../../api/models/club.model';
+import {ClubResource, ClubStatus, ClubSummary, ListClubsParams} from '../../api/models/club.model';
 import {DATE_LONG} from '../date-formats';
+import {PortalHeaderComponent, PortalHeaderDetail} from '../portal-header/portal-header.component';
 import {FORM_IMPORTS, FORMAT_IMPORTS} from '../shared-imports';
 import {nigerianPhone, normalizeNigerianPhone} from '../validators/nigerian-phone.validator';
-import {passwordsMatch} from '../validators/password-match.validator';
 import {RosterImportComponent} from '../roster-import/roster-import.component';
 import {NotificationActions} from '../../store/notification/notification.actions';
 import {selectRole} from '../../store/auth/auth.reducer';
@@ -27,25 +27,27 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
 @Component({
   selector: 'app-clubs-management',
   standalone: true,
-  imports: [...FORMAT_IMPORTS, ...FORM_IMPORTS, RosterImportComponent],
+  imports: [...FORMAT_IMPORTS, ...FORM_IMPORTS, RosterImportComponent, PortalHeaderComponent],
   template: `
     <section class="page">
-      <header class="page__head">
-        <div>
-          <p class="eyebrow">Administration</p>
-          <h1>Clubs Management</h1>
-          <p class="lede">
-            Every registered club, newest first. New registrations stay pending until they are
-            approved.
-          </p>
-        </div>
-        <div class="card__head-actions">
-          @if (canRegisterOnBehalf()) {
-            <app-roster-import (imported)="load()" />
-          }
-          <span class="count">{{ meta().total }} clubs</span>
-        </div>
-      </header>
+      <app-portal-header
+        eyebrow="Administration"
+        title="Clubs Management"
+        lede="Every registered club, newest first. New registrations stay pending until they are approved."
+        [details]="headerDetails()"
+      >
+        <span heroMeta class="count">{{ meta().total }} clubs</span>
+        <button heroActions [class.is-loading]="exporting()" type="button" class="btn" [disabled]="exporting()" (click)="exportCsv()">
+          {{ exporting() ? 'Exporting…' : 'Export CSV' }}
+        </button>
+        @if (canRegisterOnBehalf()) {
+          <app-roster-import heroActions (imported)="load()" />
+        }
+      </app-portal-header>
+
+      <p class="sr-only" role="status">
+        {{ loading() ? 'Loading clubs…' : meta().total + ' clubs loaded.' }}
+      </p>
 
       <div class="toolbar">
         <input
@@ -61,6 +63,12 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
           <option value="pending">Pending</option>
           <option value="active">Active</option>
           <option value="suspended">Suspended</option>
+        </select>
+        <select aria-label="Filter by state" [value]="stateFilter()" (change)="onStateChange($event)">
+          <option value="">All states</option>
+          @for (state of states(); track state) {
+            <option [value]="state">{{ state }}</option>
+          }
         </select>
         <select aria-label="Filter by existing club" [value]="isExisting()" (change)="onIsExistingChange($event)">
           <option value="">New &amp; existing clubs</option>
@@ -91,6 +99,18 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
               </tr>
             </thead>
             <tbody>
+              @if (loading()) {
+                @for (i of [1, 2, 3, 4, 5]; track i) {
+                  <tr class="row--skeleton" aria-hidden="true">
+                    <td><span class="skeleton skeleton--title"></span></td>
+                    <td><span class="skeleton skeleton--text"></span></td>
+                    <td><span class="skeleton skeleton--text" style="width: 2em"></span></td>
+                    <td><span class="skeleton skeleton--text"></span></td>
+                    <td><span class="skeleton skeleton--pill"></span></td>
+                    <td class="right"><span class="skeleton skeleton--text" style="width: 4em"></span></td>
+                  </tr>
+                }
+              } @else {
               @for (club of clubs(); track club.id) {
                 <tr>
                   <td>
@@ -116,6 +136,7 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
                         <button
                           type="button"
                           class="ghost ghost--danger"
+                          [class.is-loading]="actingId() === club.id"
                           [disabled]="actingId() === club.id"
                           (click)="suspend(club)"
                         >
@@ -125,25 +146,29 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
                         <button
                           type="button"
                           class="ghost"
+                          [class.is-loading]="actingId() === club.id"
                           [disabled]="actingId() === club.id"
                           (click)="approve(club)"
                         >
                           {{ club.status === 'suspended' ? 'Reinstate' : 'Approve' }}
                         </button>
                       }
+                      <button
+                        type="button"
+                        class="ghost ghost--danger"
+                        [disabled]="actingId() === club.id"
+                        (click)="askDelete(club)"
+                      >
+                        Delete
+                      </button>
                     }
                   </td>
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="6" class="empty">
-                    @if (loading()) {
-                      Loading clubs…
-                    } @else {
-                      No clubs match this filter.
-                    }
-                  </td>
+                  <td colspan="6" class="empty">No clubs match this filter.</td>
                 </tr>
+              }
               }
             </tbody>
           </table>
@@ -253,7 +278,7 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
               <h3 class="detail__title">CAC certificate</h3>
 
               @if (club.has_cac_document) {
-                <button type="button" class="btn btn--sm" [disabled]="cacLoading()" (click)="openCac(club)">
+                <button [class.is-loading]="cacLoading()" type="button" class="btn btn--sm" [disabled]="cacLoading()" (click)="openCac(club)">
                   {{ cacLoading() ? 'Opening…' : 'View CAC certificate' }}
                 </button>
 
@@ -301,49 +326,19 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
               </div>
 
               <p class="muted">
-                Filling this in creates {{ club.name }}'s own login — pass these credentials to the
-                club once it's done.
+                The chairman's phone number below becomes {{ club.name }}'s login — their password
+                starts out as that same number, and they'll be asked to set a real one the first time
+                they sign in.
               </p>
 
               <form [formGroup]="registerForm" (ngSubmit)="submitRegister()">
                 <label>
-                  <span>Club email</span>
+                  <span>Club email (optional)</span>
                   <input type="email" formControlName="email" placeholder="club@example.com" />
                   @if (registerForm.controls.email.touched && registerForm.controls.email.invalid) {
-                    <em class="err">A valid email address is required.</em>
+                    <em class="err">That doesn't look like a valid email address.</em>
                   }
                 </label>
-
-                <label>
-                  <span>Club phone</span>
-                  <input
-                    type="tel"
-                    inputmode="tel"
-                    maxlength="14"
-                    formControlName="phone"
-                    placeholder="0803 000 0000"
-                  />
-                  @if (registerForm.controls.phone.touched && registerForm.controls.phone.hasError('required')) {
-                    <em class="err">A phone number is required.</em>
-                  }
-                  @if (registerForm.controls.phone.touched && registerForm.controls.phone.hasError('phoneIncomplete')) {
-                    <em class="err">That phone number looks incomplete.</em>
-                  }
-                </label>
-
-                <div class="field-row">
-                  <label>
-                    <span>Password</span>
-                    <input type="password" formControlName="password" placeholder="At least 8 characters" />
-                  </label>
-                  <label>
-                    <span>Confirm password</span>
-                    <input type="password" formControlName="password_confirmation" />
-                  </label>
-                </div>
-                @if (registerForm.hasError('passwordMismatch') && registerForm.controls.password_confirmation.touched) {
-                  <em class="err">Passwords do not match.</em>
-                }
 
                 <label>
                   <span>Club address</span>
@@ -372,8 +367,20 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
                 </label>
 
                 <label>
-                  <span>Chairman phone (optional)</span>
-                  <input type="tel" formControlName="chairman_phone" placeholder="0803 000 0000" />
+                  <span>Chairman phone</span>
+                  <input
+                    type="tel"
+                    inputmode="tel"
+                    maxlength="14"
+                    formControlName="chairman_phone"
+                    placeholder="0803 000 0000"
+                  />
+                  @if (registerForm.controls.chairman_phone.touched && registerForm.controls.chairman_phone.hasError('required')) {
+                    <em class="err">A phone number is required — it becomes the club's login.</em>
+                  }
+                  @if (registerForm.controls.chairman_phone.touched && registerForm.controls.chairman_phone.hasError('phoneIncomplete')) {
+                    <em class="err">That phone number looks incomplete.</em>
+                  }
                 </label>
 
                 <label class="avatar-upload">
@@ -409,7 +416,7 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
 
                 <div class="modal__actions">
                   <button type="button" class="btn" (click)="closeRegister()">Cancel</button>
-                  <button type="submit" class="btn btn--primary" [disabled]="registerSaving()">
+                  <button [class.is-loading]="registerSaving()" type="submit" class="btn btn--primary" [disabled]="registerSaving()">
                     {{ registerSaving() ? 'Registering…' : 'Register club' }}
                   </button>
                 </div>
@@ -417,6 +424,35 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
             </div>
           </div>
         }
+      }
+      @if (deleteTarget(); as club) {
+        <div class="modal">
+          <button
+            type="button"
+            class="modal__scrim"
+            aria-label="Close dialog"
+            (click)="closeDelete()"
+          ></button>
+
+          <div class="modal__panel" role="alertdialog" aria-modal="true" aria-labelledby="delete-club-title">
+            <div class="modal__head">
+              <h2 id="delete-club-title">Delete {{ club.name }}?</h2>
+              <button type="button" class="modal__close" aria-label="Close" (click)="closeDelete()">×</button>
+            </div>
+
+            <p class="muted">
+              This permanently removes {{ club.name }} ({{ club.club_code }}), its officials, roster memberships,
+              payment records, uploaded files and its login account. This cannot be undone.
+            </p>
+
+            <div class="modal__actions">
+              <button type="button" class="btn" [disabled]="deleteBusy()" (click)="closeDelete()">Cancel</button>
+              <button [class.is-loading]="deleteBusy()" type="button" class="btn btn--danger" [disabled]="deleteBusy()" (click)="confirmDelete(club)">
+                {{ deleteBusy() ? 'Deleting…' : 'Delete club' }}
+              </button>
+            </div>
+          </div>
+        </div>
       }
     </section>
   `,
@@ -434,9 +470,17 @@ export class ClubsManagementComponent implements OnInit {
   protected readonly error = signal('');
   protected readonly search = signal('');
   protected readonly status = signal<ClubStatus | ''>('');
+  protected readonly stateFilter = signal('');
   protected readonly isExisting = signal<'' | 'true' | 'false'>('');
   protected readonly actingId = signal<number | null>(null);
   protected readonly canChangeStatus = signal(false);
+  protected readonly summary = signal<ClubSummary>({total: 0, active: 0, pending: 0, suspended: 0, missing_state: 0});
+  protected readonly summaryLoading = signal(true);
+  protected readonly exporting = signal(false);
+
+  // Super Admin deletion — asks for confirmation before the irreversible delete.
+  protected readonly deleteTarget = signal<ClubResource | null>(null);
+  protected readonly deleteBusy = signal(false);
 
   // Read-only detail dialog (Super Admin and Secretary both get it).
   protected readonly detail = signal<ClubResource | null>(null);
@@ -460,21 +504,28 @@ export class ClubsManagementComponent implements OnInit {
   protected readonly registerLogoTouched = signal(false);
   protected readonly states = signal<string[]>([]);
 
-  protected readonly registerForm = new FormGroup(
-    {
-      email: new FormControl('', {nonNullable: true, validators: [Validators.required, Validators.email]}),
-      phone: new FormControl('', {nonNullable: true, validators: [Validators.required, nigerianPhone()]}),
-      password: new FormControl('', {nonNullable: true, validators: [Validators.required, Validators.minLength(8)]}),
-      password_confirmation: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
-      club_address: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
-      club_state: new FormControl('', {nonNullable: true}),
-      chairman_name: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
-      chairman_phone: new FormControl('', {nonNullable: true, validators: [nigerianPhone()]}),
-    },
-    {validators: [passwordsMatch('password', 'password_confirmation')]},
-  );
+  protected readonly registerForm = new FormGroup({
+    email: new FormControl('', {nonNullable: true, validators: [Validators.email]}),
+    club_address: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
+    club_state: new FormControl('', {nonNullable: true}),
+    chairman_name: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
+    // Doubles as the club's login — password starts out as this same number.
+    chairman_phone: new FormControl('', {nonNullable: true, validators: [Validators.required, nigerianPhone()]}),
+  });
 
   private page = 1;
+
+  protected headerDetails(): PortalHeaderDetail[] {
+    const summary = this.summary();
+    const loading = this.summaryLoading();
+    return [
+      {label: 'Total clubs', value: loading ? '…' : summary.total},
+      {label: 'Active', value: loading ? '…' : summary.active},
+      {label: 'Pending', value: loading ? '…' : summary.pending},
+      {label: 'Suspended', value: loading ? '…' : summary.suspended},
+      {label: 'Missing state', value: loading ? '…' : summary.missing_state},
+    ];
+  }
 
   ngOnInit(): void {
     this.store
@@ -510,6 +561,12 @@ export class ClubsManagementComponent implements OnInit {
     this.load();
   }
 
+  protected onStateChange(event: Event): void {
+    this.stateFilter.set((event.target as HTMLSelectElement).value);
+    this.page = 1;
+    this.load();
+  }
+
   protected goToPage(page: number): void {
     this.page = page;
     this.load();
@@ -521,6 +578,41 @@ export class ClubsManagementComponent implements OnInit {
 
   protected suspend(club: ClubResource): void {
     this.updateStatus(club, this.clubEndpoint.suspend(club.id), 'Club suspended.');
+  }
+
+  protected askDelete(club: ClubResource): void {
+    this.deleteTarget.set(club);
+  }
+
+  protected closeDelete(): void {
+    if (this.deleteBusy()) {
+      return;
+    }
+
+    this.deleteTarget.set(null);
+  }
+
+  protected confirmDelete(club: ClubResource): void {
+    this.deleteBusy.set(true);
+
+    this.clubEndpoint.delete(club.id).subscribe({
+      next: () => {
+        this.deleteBusy.set(false);
+        this.deleteTarget.set(null);
+
+        if (this.detail()?.id === club.id) {
+          this.closeDetail();
+        }
+
+        this.clubs.update((clubs) => clubs.filter((item) => item.id !== club.id));
+        this.notify('success', `${club.name} deleted.`);
+        this.load();
+      },
+      error: (err) => {
+        this.deleteBusy.set(false);
+        this.notify('error', err.error?.message ?? 'That club could not be deleted.');
+      },
+    });
   }
 
   /** Opens the club's read-only detail view; GET /clubs/{club} adds the officials. */
@@ -577,9 +669,6 @@ export class ClubsManagementComponent implements OnInit {
     this.registerError.set('');
     this.registerForm.reset({
       email: '',
-      phone: '',
-      password: '',
-      password_confirmation: '',
       club_address: '',
       club_state: '',
       chairman_name: '',
@@ -634,22 +723,18 @@ export class ClubsManagementComponent implements OnInit {
       return;
     }
 
-    const {email, phone, password, password_confirmation, club_address, club_state, chairman_name, chairman_phone} =
-      this.registerForm.getRawValue();
+    const {email, club_address, club_state, chairman_name, chairman_phone} = this.registerForm.getRawValue();
 
     this.registerSaving.set(true);
     this.registerError.set('');
 
     this.clubEndpoint
       .registerExisting(target.id, {
-        email: email.trim(),
-        phone: normalizeNigerianPhone(phone.trim()),
-        password,
-        password_confirmation,
+        email: email.trim() || undefined,
         club_address: club_address.trim(),
         club_state: club_state.trim() || undefined,
         chairman_name: chairman_name.trim(),
-        chairman_phone: chairman_phone.trim() ? normalizeNigerianPhone(chairman_phone.trim()) : undefined,
+        chairman_phone: normalizeNigerianPhone(chairman_phone.trim()),
         logo: this.registerLogoFile()!,
       })
       .subscribe({
@@ -668,7 +753,9 @@ export class ClubsManagementComponent implements OnInit {
 
   @HostListener('document:keydown.escape')
   protected onEscape(): void {
-    if (this.detailOpen()) {
+    if (this.deleteTarget()) {
+      this.closeDelete();
+    } else if (this.detailOpen()) {
       this.closeDetail();
     }
   }
@@ -689,17 +776,21 @@ export class ClubsManagementComponent implements OnInit {
     });
   }
 
+  private currentFilters(): ListClubsParams {
+    return {
+      search: this.search().trim(),
+      status: this.status(),
+      state: this.stateFilter(),
+      is_existing: this.isExisting() === '' ? '' : this.isExisting() === 'true',
+    };
+  }
+
   protected load(): void {
     this.loading.set(true);
     this.error.set('');
 
     this.clubEndpoint
-      .list({
-        search: this.search().trim(),
-        status: this.status(),
-        is_existing: this.isExisting() === '' ? '' : this.isExisting() === 'true',
-        page: this.page,
-      })
+      .list({...this.currentFilters(), page: this.page})
       .subscribe({
         next: ({data, meta}) => {
           this.clubs.set(data);
@@ -711,6 +802,40 @@ export class ClubsManagementComponent implements OnInit {
           this.error.set(err.error?.message ?? 'Check your connection and reload the page.');
         },
       });
+
+    this.loadSummary();
+  }
+
+  private loadSummary(): void {
+    this.summaryLoading.set(true);
+
+    this.clubEndpoint.summary(this.currentFilters()).subscribe({
+      next: (summary) => {
+        this.summary.set(summary);
+        this.summaryLoading.set(false);
+      },
+      error: () => this.summaryLoading.set(false),
+    });
+  }
+
+  protected exportCsv(): void {
+    this.exporting.set(true);
+
+    this.clubEndpoint.export(this.currentFilters()).subscribe({
+      next: (blob) => {
+        this.exporting.set(false);
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `clubs-${new Date().toISOString().slice(0, 10)}.csv`;
+        link.click();
+        URL.revokeObjectURL(url);
+      },
+      error: (err) => {
+        this.exporting.set(false);
+        this.notify('error', err.error?.message ?? 'That export could not be built.');
+      },
+    });
   }
 
   private notify(level: 'success' | 'error' | 'info', message: string): void {

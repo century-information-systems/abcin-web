@@ -9,6 +9,7 @@ import {
   ClubResource,
   ClubReport,
   ClubStats,
+  ClubSummary,
   ImportReport,
   ListClubsParams,
   RegisterExistingClubDto,
@@ -53,6 +54,34 @@ export class ClubEndpoint {
         meta: res.meta ?? {current_page: 1, per_page: res.data?.length ?? 0, total: res.data?.length ?? 0, last_page: 1},
       })),
     );
+  }
+
+  /** GET /clubs/summary — KPI tiles, honoring the same filters as list(). */
+  summary(params: ListClubsParams = {}): Observable<ClubSummary> {
+    let query = new HttpParams();
+
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== null && value !== '') {
+        query = query.set(key, String(value));
+      }
+    }
+
+    return this.http
+      .get<ApiEnvelope<ClubSummary>>(`${this.baseUrl}/summary`, {params: query})
+      .pipe(map((res) => res.data!));
+  }
+
+  /** GET /clubs/export — the same filtered rows as list(), as a CSV download. */
+  export(params: ListClubsParams = {}): Observable<Blob> {
+    let query = new HttpParams();
+
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== null && value !== '') {
+        query = query.set(key, String(value));
+      }
+    }
+
+    return this.http.get(`${this.baseUrl}/export`, {params: query, responseType: 'blob'});
   }
 
   /** GET /clubs/{club} */
@@ -121,6 +150,16 @@ export class ClubEndpoint {
       .pipe(map((res) => res.data!));
   }
 
+  /**
+   * PATCH /clubs/{club}/state — an imported club confirming its state on
+   * first login. Allowed even while read-only (see ClubController::updateState).
+   */
+  updateState(id: number, state: string): Observable<ClubResource> {
+    return this.http
+      .patch<ApiEnvelope<ClubResource>>(`${this.baseUrl}/${id}/state`, {state})
+      .pipe(map((res) => res.data!));
+  }
+
   /** POST /clubs/{club}/approve — also reinstates a suspended club. */
   approve(id: number): Observable<ClubResource> {
     return this.http
@@ -164,6 +203,23 @@ export class ClubEndpoint {
             title: 'Club suspended',
             body: `${club.name} has been suspended. Contact the secretariat for a review.`,
             href: '/admin/clubs',
+          });
+        }),
+      );
+  }
+
+  /** DELETE /clubs/{club} — Super Admin only; also removes the club's login. */
+  delete(id: number): Observable<void> {
+    return this.http
+      .delete<ApiEnvelope<null>>(`${this.baseUrl}/${id}`)
+      .pipe(
+        map(() => undefined),
+        tap(() => {
+          this.audit.record({
+            action: 'club.deleted',
+            subject_type: 'club',
+            subject_id: id,
+            subject_label: `Club #${id} deleted`,
           });
         }),
       );

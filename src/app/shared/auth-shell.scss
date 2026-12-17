@@ -35,7 +35,9 @@
         rgb(9 13 19 / 30%) 72%,
         rgb(9 13 19 / 10%) 100%
       ),
-      url('/images/auth-hero.jpg');
+      // Each auth route sets --auth-hero in its own stylesheet so the image
+      // matches what the visitor is doing; login keeps this one.
+      var(--auth-hero, url('/images/auth-hero.jpg'));
     background-position: 0 0, 100% 50%;
     background-repeat: no-repeat;
     background-size: cover;
@@ -68,6 +70,38 @@
 
   @media (min-width: 768px) {
     display: flex;
+  }
+}
+
+// A way back to the public site from the hero side, matching the dark
+// panel's own tone rather than .auth-back's (light-panel) styling.
+.auth-home {
+  position: absolute;
+  top: 1.5rem;
+  left: 1.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--abcin-white);
+  font-size: var(--abcin-font-size-sm);
+  font-weight: 600;
+  text-decoration: none;
+  opacity: 0.85;
+  transition: opacity 0.15s ease;
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  &:hover {
+    opacity: 1;
+  }
+
+  &:focus-visible {
+    border-radius: 4px;
+    outline: 2px solid var(--abcin-white);
+    outline-offset: 3px;
   }
 }
 

@@ -1,0 +1,86 @@
+@use '../shared/dashboard-shell';
+
+// Player portal tournaments: the same sticky topbar as the player dashboard,
+// the shared PortalHeader for context, and the embedded tournaments list
+// below it (the list drops its own public page head and padding).
+
+.player-tour {
+  min-height: 100vh;
+  background: var(--abcin-panel);
+}
+
+.player-tour .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.topbar__quick {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  a {
+    padding: 7px 12px;
+    border-radius: var(--abcin-radius-sm);
+    color: #6b7280;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-decoration: none;
+    text-transform: uppercase;
+    white-space: nowrap;
+
+    &:hover,
+    &.is-active {
+      background: var(--abcin-panel);
+      color: var(--abcin-bg);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--abcin-brand);
+      outline-offset: 2px;
+    }
+  }
+}
+
+.player-tour__body {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  width: 100%;
+  max-width: 1250px;
+  margin: 0 auto;
+  padding: 28px 24px 80px;
+  box-sizing: border-box;
+}
+
+.player-tour__list {
+  min-width: 0;
+}
+
+@media (max-width: 860px) {
+  .player-tour .topbar {
+    flex-wrap: wrap;
+  }
+
+  .topbar__quick {
+    order: 3;
+    width: 100%;
+    padding-top: 6px;
+    border-top: 1px solid #f3f4f6;
+  }
+}
+
+@media (max-width: 700px) {
+  .player-tour__body {
+    padding: 20px 14px 64px;
+  }
+}

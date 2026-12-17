@@ -2,6 +2,7 @@ import {Component, OnInit, computed, inject, signal} from '@angular/core';
 import {CoordinatorEndpoint} from '../../api/endpoints/coordinator.endpoint';
 import {ZoneReport} from '../../api/models/coordinator.model';
 import {formatNaira} from '../../api/models/payment.model';
+import {PortalHeaderComponent, PortalHeaderDetail} from '../../shared/portal-header/portal-header.component';
 
 interface RevenueBar {
   period: string;
@@ -19,14 +20,15 @@ interface RevenueBar {
 @Component({
   selector: 'app-coordinator-report',
   standalone: true,
-  imports: [],
+  imports: [PortalHeaderComponent],
   template: `
     <section class="page">
-      <header class="page__head">
-        <p class="eyebrow">Coordinator</p>
-        <h1>Zonal Report</h1>
-        <p class="lede">Roster, membership pipeline and revenue across every club in your zone.</p>
-      </header>
+      <app-portal-header
+        eyebrow="Coordinator"
+        title="Zonal Report"
+        lede="Roster, membership pipeline and revenue across every club in your zone."
+        [details]="headerDetails()"
+      ></app-portal-header>
 
       @if (loading()) {
         <p class="muted">Building your report…</p>
@@ -35,29 +37,6 @@ interface RevenueBar {
           <p>{{ loadError() }}</p>
         </section>
       } @else if (report(); as data) {
-        <div class="tiles">
-          <article class="tile">
-            <p class="tile__label">Clubs in zone</p>
-            <strong class="tile__value">{{ data.clubs_count }}</strong>
-          </article>
-          <article class="tile">
-            <p class="tile__label">Active players</p>
-            <strong class="tile__value">{{ data.players_by_category.active }}</strong>
-          </article>
-          <article class="tile">
-            <p class="tile__label">Veteran players</p>
-            <strong class="tile__value">{{ data.players_by_category.veteran }}</strong>
-          </article>
-          <article class="tile">
-            <p class="tile__label">Approved members</p>
-            <strong class="tile__value">{{ data.memberships.approved }}</strong>
-          </article>
-          <article class="tile">
-            <p class="tile__label">Pending approvals</p>
-            <strong class="tile__value">{{ data.memberships.pending }}</strong>
-          </article>
-        </div>
-
         <section class="card card--wide">
           <h2>Revenue by month</h2>
           <p class="card__total">{{ formatNaira(totalRevenue()) }} over the last 12 months</p>
@@ -116,6 +95,21 @@ export class CoordinatorReportComponent implements OnInit {
   protected readonly loadError = signal('');
   protected readonly report = signal<ZoneReport | null>(null);
   protected readonly formatNaira = formatNaira;
+
+  protected headerDetails(): PortalHeaderDetail[] {
+    const data = this.report();
+    if (!data) {
+      return [];
+    }
+
+    return [
+      {label: 'Clubs in zone', value: data.clubs_count},
+      {label: 'Active players', value: data.players_by_category.active},
+      {label: 'Veteran players', value: data.players_by_category.veteran},
+      {label: 'Approved members', value: data.memberships.approved},
+      {label: 'Pending approvals', value: data.memberships.pending},
+    ];
+  }
 
   protected readonly totalRevenue = computed(
     () => this.report()?.revenue_by_month.reduce((sum, point) => sum + point.amount, 0) ?? 0,

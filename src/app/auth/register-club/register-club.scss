@@ -4,6 +4,13 @@
 // tiles, the review step's summary grid, and the inline note banner.
 @use '../../shared/auth-shell';
 
+// Registering a club is an institution joining, not a person — the arena and
+// its tournament banners say that better than a single player does.
+// auth-shell.scss reads this custom property.
+.auth-shell {
+  --auth-hero: url('/images/hero/plateau-governors-cup-arena.jpg');
+}
+
 // Required markers are CSS pseudo-content, not DOM text, so the field's
 // accessible name stays exactly "Password" rather than "Password *" — the
 // existing Playwright spec matches labels with getByLabel(..., {exact: true}).
@@ -152,6 +159,10 @@
   color: var(--abcin-bg);
   font-size: var(--abcin-font-size-sm);
   font-weight: 700;
+
+  &--spaced {
+    margin-top: 1.5rem;
+  }
 }
 
 .review__grid {
@@ -174,6 +185,33 @@
     font-weight: 600;
     overflow-wrap: anywhere;
   }
+}
+
+.review__logo-row {
+  grid-column: 1 / -1;
+}
+
+.review__logo {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+
+  img {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--abcin-radius-sm);
+    object-fit: cover;
+    background: #fff;
+  }
+}
+
+.review__status {
+  font-weight: 600;
+  color: var(--abcin-bg-light);
+}
+
+.review__status--ok {
+  color: var(--abcin-bg);
 }
 
 @media (max-width: 640px) {

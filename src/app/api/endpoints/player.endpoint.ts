@@ -7,6 +7,7 @@ import {ClubMemberResource, ImportPreview, ImportReport} from '../models/club.mo
 import {
   ListPlayersParams,
   PlayerResource,
+  PlayerSummary,
   RequestMembershipDto,
   UpdatePlayerAccountDto,
   UpdatePlayerDto,
@@ -38,6 +39,34 @@ export class PlayerEndpoint {
         meta: res.meta ?? {current_page: 1, per_page: res.data?.length ?? 0, total: res.data?.length ?? 0, last_page: 1},
       })),
     );
+  }
+
+  /** GET /players/summary — KPI tiles, honoring the same filters as list(). */
+  summary(params: ListPlayersParams = {}): Observable<PlayerSummary> {
+    let query = new HttpParams();
+
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== null && value !== '') {
+        query = query.set(key, String(value));
+      }
+    }
+
+    return this.http
+      .get<ApiEnvelope<PlayerSummary>>(`${this.baseUrl}/summary`, {params: query})
+      .pipe(map((res) => res.data!));
+  }
+
+  /** GET /players/export — the same filtered rows as list(), as a CSV download. */
+  export(params: ListPlayersParams = {}): Observable<Blob> {
+    let query = new HttpParams();
+
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== null && value !== '') {
+        query = query.set(key, String(value));
+      }
+    }
+
+    return this.http.get(`${this.baseUrl}/export`, {params: query, responseType: 'blob'});
   }
 
   /** GET /players/{player} */

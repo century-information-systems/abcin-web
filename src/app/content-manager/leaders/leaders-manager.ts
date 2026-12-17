@@ -1,8 +1,9 @@
-import {Component, OnInit, inject, signal} from '@angular/core';
+import {Component, OnInit, computed, inject, signal} from '@angular/core';
 import {FormBuilder, Validators} from '@angular/forms';
 import {Store} from '@ngrx/store';
 import {LeaderEndpoint} from '../../api/endpoints/leader.endpoint';
 import {LeaderGroup, LeaderResource} from '../../api/models/leader.model';
+import {PortalHeaderComponent, PortalHeaderDetail} from '../../shared/portal-header/portal-header.component';
 import {FORM_IMPORTS, TABLE_IMPORTS} from '../../shared/shared-imports';
 import {NotificationActions} from '../../store/notification/notification.actions';
 
@@ -10,7 +11,7 @@ import {NotificationActions} from '../../store/notification/notification.actions
 @Component({
   selector: 'app-leaders-manager',
   standalone: true,
-  imports: [...FORM_IMPORTS, ...TABLE_IMPORTS],
+  imports: [...FORM_IMPORTS, ...TABLE_IMPORTS, PortalHeaderComponent],
   templateUrl: './leaders-manager.html',
   styleUrl: './leaders-manager.scss',
 })
@@ -31,6 +32,18 @@ export class LeadersManager implements OnInit {
   protected readonly editingId = signal<number | null>(null);
   protected readonly groupFilter = signal<LeaderGroup | ''>('');
   protected readonly confirmingDeleteId = signal<number | null>(null);
+  protected readonly headerDetails = computed<PortalHeaderDetail[]>(() => {
+    const list = this.leaders();
+    const published = list.filter((leader) => leader.is_published).length;
+    const filter = this.groupFilter();
+
+    return [
+      {label: 'Leaders listed', value: list.length},
+      {label: 'Published', value: published},
+      {label: 'Drafts', value: list.length - published},
+      {label: 'Group', value: filter ? this.groupLabel(filter) : 'All groups'},
+    ];
+  });
   protected photoFile: File | null = null;
 
   protected readonly form = this.fb.nonNullable.group({

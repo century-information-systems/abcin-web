@@ -14,10 +14,11 @@ import {
   SaveClubMemberDto,
 } from '../../api/models/club.model';
 import {FORM_IMPORTS, NAV_IMPORTS} from '../../shared/shared-imports';
-import {NotificationsBellComponent} from '../../shared/notifications-bell/notifications-bell.component';
+import {downloadCsv} from '../../shared/download-csv';
+import {PortalHeaderComponent} from '../../shared/portal-header/portal-header.component';
 import {imageUploadError} from '../../shared/validators/image-upload';
+import {nigerianPhone, normalizeNigerianPhone} from '../../shared/validators/nigerian-phone.validator';
 import {NotificationActions} from '../../store/notification/notification.actions';
-import {AuthActions} from '../../store/auth/auth.actions';
 import {selectUser} from '../../store/auth/auth.reducer';
 
 /**
@@ -29,36 +30,8 @@ import {selectUser} from '../../store/auth/auth.reducer';
 @Component({
   selector: 'app-club-members',
   standalone: true,
-  imports: [...NAV_IMPORTS, ...FORM_IMPORTS, NotificationsBellComponent],
+  imports: [...NAV_IMPORTS, ...FORM_IMPORTS, PortalHeaderComponent],
   template: `
-    <header class="topbar">
-      <a class="topbar__brand" routerLink="/" aria-label="ABCIN home">
-        <img src="images/abcin-logo.png" alt="" width="36" height="36" />
-        <span class="topbar__marks">
-          <strong>ABCIN</strong>
-          <em>Club portal</em>
-        </span>
-      </a>
-
-      <nav class="topbar__nav" aria-label="Club portal">
-        <a
-          routerLink="/club"
-          routerLinkActive="is-active"
-          [routerLinkActiveOptions]="{exact: true}"
-          >Dashboard</a
-        >
-        <a routerLink="/club/members" routerLinkActive="is-active">Members</a>
-        <a routerLink="/club/officials" routerLinkActive="is-active">Officials</a>
-        <a routerLink="/club/dues" routerLinkActive="is-active">Dues</a>
-      </nav>
-
-      <div class="topbar__account">
-        <app-notifications-bell />
-        <span class="topbar__who">{{ club()?.name ?? 'Your club' }}</span>
-        <button type="button" class="topbar__signout" (click)="logout()">Log out</button>
-      </div>
-    </header>
-
     <main class="page">
       @if (loadError()) {
         <section class="card card--error" role="alert">
@@ -67,35 +40,29 @@ import {selectUser} from '../../store/auth/auth.reducer';
         </section>
       }
 
-      <header class="page__head">
-        <div class="page__intro">
-          <p class="eyebrow">{{ club()?.name ?? 'Your club' }}</p>
-          <h1>
-            Members
-            <span class="count">{{ members().length }}</span>
-          </h1>
-          <p class="lede">
-            Every player on the roster, with the contact details ABCIN holds for them.
-            Open a player to see their profile or correct their record.
-          </p>
-        </div>
-
-        <div class="page__actions">
-          <a class="btn" routerLink="/club">Back to dashboard</a>
-          <button type="button" class="btn btn--primary" [disabled]="!club()" (click)="openAdd()">
-            Add member
-          </button>
-        </div>
-      </header>
-
-      <div class="chips">
-        @for (chip of summary(); track chip.label) {
-          <article class="chip">
-            <span class="chip__label">{{ chip.label }}</span>
-            <strong class="chip__value">{{ chip.value }}</strong>
-          </article>
-        }
-      </div>
+      <app-portal-header
+        [logoUrl]="club()?.logo_url"
+        [eyebrow]="club()?.name ?? 'Your club'"
+        title="Members"
+        [count]="members().length"
+        lede="Every player on the roster, with the contact details ABCIN holds for them. Open a player to see their profile or correct their record."
+        [details]="summary()"
+      >
+        <button heroActions type="button" class="btn" (click)="downloadSampleRoster()">Download sample</button>
+        <label heroActions class="btn" [class.is-disabled]="!club() || importing()">
+          {{ importing() ? 'Importing…' : 'Import roster' }}
+          <input
+            type="file"
+            accept=".csv,.xlsx,.xls"
+            hidden
+            [disabled]="!club() || importing()"
+            (change)="importRoster($event)"
+          />
+        </label>
+        <button heroActions type="button" class="btn btn--primary" [disabled]="!club()" (click)="openAdd()">
+          Add member
+        </button>
+      </app-portal-header>
 
       <section class="card">
         <div class="toolbar">
@@ -116,7 +83,6 @@ import {selectUser} from '../../store/auth/auth.reducer';
               <option value="">All categories</option>
               <option value="active">Active</option>
               <option value="veteran">Veteran</option>
-              <option value="junior">Junior</option>
             </select>
           </label>
 
@@ -368,7 +334,13 @@ import {selectUser} from '../../store/auth/auth.reducer';
 
               <label>
                 <span>Phone</span>
-                <input type="tel" formControlName="phone" placeholder="+2348012345678" />
+                <input type="tel" inputmode="tel" maxlength="14" formControlName="phone" placeholder="0803 000 0000" />
+                @if (memberForm.controls.phone.touched && memberForm.controls.phone.hasError('phoneIncomplete')) {
+                  <em class="err">That phone number looks incomplete.</em>
+                }
+                @if (memberForm.controls.phone.touched && memberForm.controls.phone.hasError('phoneTooLong')) {
+                  <em class="err">That phone number has too many digits.</em>
+                }
               </label>
             </div>
 
@@ -394,7 +366,6 @@ import {selectUser} from '../../store/auth/auth.reducer';
                 <select formControlName="category">
                   <option value="active">Active</option>
                   <option value="veteran">Veteran</option>
-                  <option value="junior">Junior</option>
                 </select>
               </label>
 
@@ -414,7 +385,7 @@ import {selectUser} from '../../store/auth/auth.reducer';
 
             <div class="modal__actions">
               <button type="button" class="btn" (click)="closeDialog()">Cancel</button>
-              <button type="submit" class="btn btn--primary" [disabled]="saving()">
+              <button [class.is-loading]="saving()" type="submit" class="btn btn--primary" [disabled]="saving()">
                 {{ editingId() ? 'Save changes' : 'Add member' }}
               </button>
             </div>
@@ -450,6 +421,7 @@ export class ClubMembersComponent implements OnInit {
   protected readonly loadError = signal('');
   protected readonly saving = signal(false);
   protected readonly dialogOpen = signal(false);
+  protected readonly importing = signal(false);
   protected readonly editingId = signal<number | null>(null);
 
   /** Filters are plain signals: the whole roster is already in memory. */
@@ -538,8 +510,11 @@ export class ClubMembersComponent implements OnInit {
       nonNullable: true,
       validators: [Validators.required, Validators.maxLength(255)],
     }),
-    email: new FormControl('', {nonNullable: true, validators: [Validators.email]}),
-    phone: new FormControl('', {nonNullable: true, validators: [Validators.maxLength(20)]}),
+    email: new FormControl('', {nonNullable: true, validators: [Validators.email, Validators.maxLength(255)]}),
+    // nigerianPhone() mirrors App\Rules\NigerianPhone, which the API applies
+    // to this field — without it a malformed number only surfaced as a 422
+    // after submitting the whole form, photo upload and all.
+    phone: new FormControl('', {nonNullable: true, validators: [nigerianPhone()]}),
     gender: new FormControl<Gender | ''>('', {nonNullable: true}),
     date_of_birth: new FormControl('', {nonNullable: true}),
     category: new FormControl<MemberCategory>('active', {nonNullable: true}),
@@ -548,10 +523,6 @@ export class ClubMembersComponent implements OnInit {
 
   constructor() {
     this.destroyRef.onDestroy(() => this.revokePreview());
-  }
-
-  protected logout(): void {
-    this.store.dispatch(AuthActions.logout());
   }
 
   protected initialsOf(name: string): string {
@@ -753,7 +724,9 @@ export class ClubMembersComponent implements OnInit {
     const dto: SaveClubMemberDto = {
       name: name.trim(),
       email: email.trim() || null,
-      phone: phone.trim() || null,
+      // Sent in the same +234 form the API stores, so the roster and the
+      // member's own login identifier always match.
+      phone: phone.trim() ? normalizeNigerianPhone(phone.trim()) : null,
       gender: gender || null,
       date_of_birth: date_of_birth || null,
       category,
@@ -782,6 +755,44 @@ export class ClubMembersComponent implements OnInit {
       error: (err) => {
         this.saving.set(false);
         this.notify('error', err.error?.message ?? 'That member could not be saved.');
+      },
+    });
+  }
+
+  /** A club's own import ignores the sheet's club columns — the sample only needs name/phone/category. */
+  protected downloadSampleRoster(): void {
+    downloadCsv('roster-sample.csv', ['name', 'phone', 'category'], [
+      ['Ada Lovelace', '08011112222', 'active'],
+      ['Chidi Okafor', '08033334444', 'veteran'],
+    ]);
+  }
+
+  protected importRoster(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    const club = this.club();
+    input.value = '';
+
+    if (!file || !club) {
+      return;
+    }
+
+    this.importing.set(true);
+
+    this.clubEndpoint.importMembers(club.id, file).subscribe({
+      next: (report) => {
+        this.importing.set(false);
+        this.clubEndpoint.members(club.id).subscribe((members) => this.members.set(members));
+
+        const skipped = report.skipped.length ? `, ${report.skipped.length} skipped` : '';
+        this.notify(
+          'success',
+          `Import complete: ${report.created} added, ${report.matched} matched${skipped}.`,
+        );
+      },
+      error: (err) => {
+        this.importing.set(false);
+        this.notify('error', err.error?.message ?? 'That file could not be imported.');
       },
     });
   }

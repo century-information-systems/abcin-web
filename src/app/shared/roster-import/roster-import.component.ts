@@ -27,7 +27,7 @@ interface NewClubChoice {
   standalone: true,
   imports: [],
   template: `
-    <button type="button" class="btn" [class.is-disabled]="busy()" [disabled]="busy()" (click)="openDialog()">
+    <button [class.is-loading]="busy()" type="button" class="btn" [class.is-disabled]="busy()" [disabled]="busy()" (click)="openDialog()">
       Import roster
     </button>
 
@@ -100,7 +100,7 @@ interface NewClubChoice {
               }
               <div class="modal__actions">
                 <button type="button" class="btn" (click)="step.set('type')">Cancel</button>
-                <button type="button" class="btn btn--primary" [disabled]="importing()" (click)="confirmAndImport()">
+                <button [class.is-loading]="importing()" type="button" class="btn btn--primary" [disabled]="importing()" (click)="confirmAndImport()">
                   {{ importing() ? 'Importing…' : 'Import' }}
                 </button>
               </div>

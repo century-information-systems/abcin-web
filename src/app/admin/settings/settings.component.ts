@@ -7,6 +7,7 @@ import {
   koboToNaira,
   nairaToKobo,
 } from '../../api/models/setting.model';
+import {PortalHeaderComponent} from '../../shared/portal-header/portal-header.component';
 import {NotificationActions} from '../../store/notification/notification.actions';
 
 interface SettingSection {
@@ -23,35 +24,31 @@ interface SettingSection {
 @Component({
   selector: 'app-settings',
   standalone: true,
+  imports: [PortalHeaderComponent],
   template: `
     <section class="page">
-      <header class="page__head">
-        <div>
-          <p class="eyebrow">Administration</p>
-          <h1>Platform Settings</h1>
-          <p class="lede">
-            Set the new club registration and annual renewal fees. Changes apply to future payments.
-          </p>
-        </div>
-
-        <div class="page__actions">
-          @if (dirty()) {
-            <span class="count" data-action="dirty">Unsaved changes</span>
-          }
-          <button type="button" class="btn" [disabled]="!dirty() || busy()" (click)="discard()">
-            Discard
-          </button>
-          <button
-            type="button"
-            class="btn btn--primary"
-            data-action="save-settings"
-            [disabled]="!dirty() || busy()"
-            (click)="save()"
-          >
-            {{ busy() ? 'Saving…' : 'Save changes' }}
-          </button>
-        </div>
-      </header>
+      <app-portal-header
+        eyebrow="Administration"
+        title="Platform Settings"
+        lede="Set the new club registration and annual renewal fees. Changes apply to future payments."
+      >
+        @if (dirty()) {
+          <span heroMeta class="count" data-action="dirty">Unsaved changes</span>
+        }
+        <button heroActions type="button" class="btn" [disabled]="!dirty() || busy()" (click)="discard()">
+          Discard
+        </button>
+        <button
+          heroActions
+          type="button"
+          class="btn btn--primary"
+          data-action="save-settings"
+          [disabled]="!dirty() || busy()"
+          (click)="save()"
+        >
+          {{ busy() ? 'Saving…' : 'Save changes' }}
+        </button>
+      </app-portal-header>
 
       @if (loading()) {
         <p class="muted">Loading settings…</p>

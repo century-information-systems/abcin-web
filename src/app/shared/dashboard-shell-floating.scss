@@ -26,6 +26,10 @@ $floating-width: 232px;
   padding: 1.25rem 1rem;
   border-radius: var(--abcin-radius-md);
   background: var(--abcin-bg);
+  // Nothing between <body> (dark text) and here sets a foreground color, so
+  // a currentColor-based child — the notifications bell — inherits the same
+  // dark tone as this dark background and disappears.
+  color: var(--abcin-white);
   box-shadow: var(--abcin-shadow-float);
   overflow-y: auto;
   z-index: 10;
@@ -83,8 +87,7 @@ $floating-width: 232px;
   &.is-active {
     background: rgb(22 163 74 / 18%);
     color: var(--abcin-white);
-    border-left: 3px solid var(--abcin-brand);
-    padding-left: calc(0.75rem - 3px);
+    border: 1px solid var(--abcin-brand);
   }
 }
 
@@ -150,22 +153,36 @@ $floating-width: 232px;
     bottom: auto;
     width: auto;
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
+    gap: 0.75rem;
     margin: $floating-gap $floating-gap 0;
     overflow: visible;
   }
 
+  .floating-shell__brand {
+    order: 1;
+  }
+
   .floating-shell__nav {
+    order: 3;
+    flex: 1 1 100%;
+    min-width: 0;
     flex-direction: row;
     overflow-x: auto;
   }
 
   .floating-shell__account {
+    order: 2;
+    flex: 1 1 0;
+    min-width: 0;
     flex-direction: row;
     align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
     border-top: 0;
-    border-left: 1px solid rgb(255 255 255 / 10%);
-    padding: 0 0 0 0.75rem;
+    border-left: 0;
+    padding: 0;
   }
 
   .floating-shell__content {

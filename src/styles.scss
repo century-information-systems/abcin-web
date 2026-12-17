@@ -19,3 +19,35 @@ body {
   background: var(--abcin-panel);
   color: var(--abcin-bg);
 }
+
+// --- Button loaders --------------------------------------------------------
+// Any button carrying `.is-loading` (bound to a busy signal in its component)
+// shows a trailing spinner while its request is in flight.
+@keyframes abcin-btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+button.is-loading,
+a.is-loading,
+.btn.is-loading {
+  position: relative;
+  cursor: progress;
+  pointer-events: none;
+}
+
+button.is-loading::after,
+a.is-loading::after,
+.btn.is-loading::after {
+  content: '';
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-left: 0.5em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  vertical-align: -0.12em;
+  animation: abcin-btn-spin 0.65s linear infinite;
+}

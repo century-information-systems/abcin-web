@@ -87,6 +87,9 @@ export interface ClubResource {
   dues_amount_kobo: number | null;
   dues_cadence: DuesCadence;
   registration_fee_paid: boolean;
+  registration_fee_due_at: string | null;
+  fee_grace_ends_at: string | null;
+  fee_grace_active: boolean;
   renewal_due_at: string | null;
   // The most recent completed registration/renewal payment — whichever
   // certificate the dashboard's fee card currently offers (null if none yet).
@@ -160,6 +163,11 @@ export interface PublicClubResource {
   members_count?: number;
   in_good_standing: boolean;
   excos: PublicClubOfficialResource[];
+  /** Counts only, keyed by label — see ClubService::publicMemberStats(). */
+  member_stats?: {
+    by_category: Record<string, number>;
+    by_gender: Record<string, number>;
+  };
 }
 
 export interface ListPublicClubsParams {
@@ -188,10 +196,19 @@ export interface ClubReport {
 export interface ListClubsParams {
   search?: string;
   status?: ClubStatus | '';
+  state?: string;
   // CR-9 — filters the Clubs Management "existing club" badge/filter.
   is_existing?: boolean | '';
   page?: number;
   per_page?: number;
+}
+
+export interface ClubSummary {
+  total: number;
+  active: number;
+  pending: number;
+  suspended: number;
+  missing_state: number;
 }
 
 /** Field names match StoreMemberRequest / UpdateMemberRequest. */
@@ -255,15 +272,13 @@ export interface UpdateClubDto {
 
 /** Field names match RegisterExistingClubRequest — an admin registering an imported club on its behalf. */
 export interface RegisterExistingClubDto {
-  email: string;
-  phone: string;
-  password: string;
-  password_confirmation: string;
+  email?: string;
   club_address: string;
   club_state?: string;
   logo: File;
   cac_document?: File | null;
   chairman_name: string;
-  chairman_phone?: string;
+  // Doubles as the club's login — password starts out as this same number.
+  chairman_phone: string;
   chairman_address?: string;
 }

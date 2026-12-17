@@ -25,7 +25,7 @@ import {ClubContext} from './club-context.service';
     <div class="floating-shell">
       <aside class="floating-shell__sidebar">
         <a class="floating-shell__brand" routerLink="/" aria-label="ABCIN home">
-          <img src="images/abcin-logo.png" alt="" width="32" height="32" />
+          <img src="images/abcin-logo.png" alt="" width="52" height="52" />
           <span>
             <strong>ABCIN</strong>
             <em>Club portal</em>

@@ -1,4 +1,4 @@
-import {Component, ElementRef, OnDestroy, OnInit, computed, inject, signal, viewChild} from '@angular/core';
+import {Component, OnDestroy, OnInit, computed, inject, signal} from '@angular/core';
 import {forkJoin} from 'rxjs';
 import {NewsArticleResource} from '../../api/models/news.model';
 import {RankingResource} from '../../api/models/ranking.model';
@@ -12,11 +12,14 @@ import {GalleryPhotoResource} from '../../api/models/gallery.model';
 import {LeaderEndpoint} from '../../api/endpoints/leader.endpoint';
 import {LeaderGroup, LeaderResource} from '../../api/models/leader.model';
 import {NAV_IMPORTS} from '../../shared/shared-imports';
+import {AFFILIATIONS} from '../../shared/affiliations';
+import {formatLongDateRange} from '../../shared/date-formats';
 import {
   FeaturedTournamentCard,
   FeaturedTournamentsComponent,
 } from './featured-tournaments.component';
 import {LatestStoriesComponent} from './latest-stories.component';
+import {WinnersShowcaseComponent} from './winners-showcase.component';
 import {WorldRankingsComponent} from './world-rankings.component';
 import {TournamentsGridComponent} from './tournaments-grid.component';
 
@@ -29,6 +32,7 @@ import {TournamentsGridComponent} from './tournaments-grid.component';
     LatestStoriesComponent,
     WorldRankingsComponent,
     TournamentsGridComponent,
+    WinnersShowcaseComponent,
   ],
   template: `
     <section class="hero">
@@ -39,8 +43,15 @@ import {TournamentsGridComponent} from './tournaments-grid.component';
           Follow the latest news, track player rankings, and discover the tournaments
           shaping the future of Nigerian badminton.
         </p>
+        <div class="hero-actions">
+          @if (featuredTournament; as featured) {
+            <a class="primary-action" [routerLink]="['/tournaments', featured.slug]">View tournament</a>
+          } @else {
+            <a class="primary-action" routerLink="/news">Read the latest news</a>
+          }
+          <a class="secondary-action" routerLink="/auth/register">Join ABCIN</a>
+        </div>
         @if (featuredTournament; as featured) {
-          <a class="primary-action" [routerLink]="['/tournaments', featured.slug]">View tournament</a>
           <div class="hero-carousel" role="group" aria-label="Featured tournament">
             <div class="carousel-meta">
               <span class="carousel-label">Next up</span>
@@ -52,8 +63,6 @@ import {TournamentsGridComponent} from './tournaments-grid.component';
               <button type="button" aria-label="Next tournament" (click)="showNextTournament()">→</button>
             </div>
           </div>
-        } @else {
-          <a class="primary-action" routerLink="/news">Read the latest news</a>
         }
       </div>
       <div class="hero-court" aria-hidden="true">
@@ -71,58 +80,104 @@ import {TournamentsGridComponent} from './tournaments-grid.component';
 
     <app-world-rankings id="rankings" [cards]="rankingCards()" />
 
+    <!-- Renders nothing until champions have been recorded. -->
+    <app-winners-showcase />
+
     <app-tournaments-grid id="tournaments" [tournaments]="tournaments()" />
 
     <section class="affiliations" aria-labelledby="affiliations-title">
-      <h2 id="affiliations-title">Our Affiliations</h2>
+      <div class="affiliations__head">
+        <p class="affiliations__eyebrow">Partners in the game</p>
+        <h2 id="affiliations-title">Our Affiliations</h2>
+        <p class="affiliations__lede">
+          ABCIN is connected to the national, continental and world bodies that govern,
+          sanction and grow the sport of badminton.
+        </p>
+      </div>
       <ul class="affiliations__list">
-        @for (affiliation of affiliations; track affiliation.name) {
+        @for (affiliation of affiliations; track affiliation.short) {
           <li class="affiliations__item">
-            <span class="affiliations__mark">{{ affiliation.short }}</span>
-            <span class="affiliations__name">{{ affiliation.name }}</span>
+            <div class="affiliations__top">
+              <span class="affiliations__logo">
+                <img [src]="affiliation.logo" [alt]="affiliation.name + ' logo'" loading="lazy" />
+              </span>
+              <span class="affiliations__role">{{ affiliation.role }}</span>
+            </div>
+            <h3 class="affiliations__name">{{ affiliation.name }}</h3>
+            <p class="affiliations__detail">{{ affiliation.description }}</p>
+            <a
+              class="affiliations__link"
+              [href]="affiliation.website"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Visit website
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7 5h8v8M15 5l-9 9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
           </li>
         }
       </ul>
     </section>
 
     <section class="leadership" aria-labelledby="leadership-title">
-      <header class="leadership__head">
-        <div>
-          <p class="eyebrow">Who we are</p>
-          <h2 id="leadership-title">Our Leadership</h2>
-        </div>
-        <a class="leadership__all" routerLink="/leadership">Meet the full team</a>
-      </header>
+      <div class="leadership__inner">
+        <header class="leadership__head">
+          <div class="leadership__intro">
+            <p class="leadership__eyebrow">Leadership</p>
+            <h2 id="leadership-title">Our Leadership</h2>
+            <p class="leadership__lede">
+              Meet the Executive Committee and Board of Trustees guiding the Association of
+              Badminton Clubs in Nigeria.
+            </p>
+          </div>
+          <a class="leadership__all" routerLink="/leadership">
+            View full leadership
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+        </header>
 
-      @if (leaders().length) {
-        <div class="leadership__viewport">
-          <button type="button" class="leadership__nav leadership__nav--prev" aria-label="Slide leadership back" (click)="scrollLeaders(-1)">
-            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M12.5 15 7 10l5.5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-
-          <!-- Snap-scrolling rail: drag/wheel on touch, arrows on desktop. -->
-          <ul class="leadership__track" #leaderTrack>
-            @for (leader of leaders(); track leader.id) {
-              <li class="leader-card">
-                <div class="leader-card__photo">
-                  @if (leader.photo_url) {
-                    <img [src]="leader.photo_url" [alt]="leader.name" loading="lazy" />
-                  } @else {
-                    <span aria-hidden="true">{{ leader.name.slice(0, 1) }}</span>
-                  }
-                </div>
-                <p class="leader-card__name">{{ leader.name }}</p>
-                <p class="leader-card__role">{{ leader.position || groupLabel(leader.group) }}</p>
-                <span class="leader-card__group">{{ groupLabel(leader.group) }}</span>
-              </li>
-            }
-          </ul>
-
-          <button type="button" class="leadership__nav leadership__nav--next" aria-label="Slide leadership forward" (click)="scrollLeaders(1)">
-            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7.5 5 13 10l-5.5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-        </div>
-      }
+        @if (leaders().length) {
+          @for (group of leadershipGroups(); track group.label) {
+            <div class="leadership__group">
+              <div class="leadership__group-head">
+                <h3>{{ group.label }}</h3>
+                <span>{{ group.leaders.length }} {{ group.leaders.length === 1 ? 'member' : 'members' }}</span>
+              </div>
+              <ul class="leadership__grid">
+                @for (leader of group.leaders; track leader.id) {
+                  <li class="leader-card" [class.leader-card--pending]="isPending(leader)">
+                    <div class="leader-card__photo">
+                      @if (leader.photo_url) {
+                        <img [src]="leader.photo_url" [alt]="leader.name" loading="lazy" />
+                      } @else if (isPending(leader)) {
+                        <span class="leader-card__placeholder" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" fill="none"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                        </span>
+                      } @else {
+                        <span class="leader-card__initials" aria-hidden="true">{{ initialsOf(leader.name) }}</span>
+                      }
+                    </div>
+                    <div class="leader-card__body">
+                      @if (isPending(leader)) {
+                        <p class="leader-card__name">{{ leader.position || 'Leadership' }}</p>
+                        <p class="leader-card__role">To be announced</p>
+                      } @else {
+                        <p class="leader-card__name">{{ leader.name }}</p>
+                        <p class="leader-card__role">{{ leader.position || groupLabel(leader.group) }}</p>
+                      }
+                    </div>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+        } @else {
+          <div class="leadership__empty">
+            <p>Leadership profiles will be published here shortly.</p>
+            <a class="leadership__empty-link" routerLink="/leadership">Visit the leadership page</a>
+          </div>
+        }
+      </div>
     </section>
 
     <section class="highlights" aria-labelledby="highlights-title">
@@ -161,7 +216,6 @@ export class LandingPageComponent implements OnInit, OnDestroy {
   private readonly tournamentEndpoint = inject(TournamentV2Endpoint);
   private readonly galleryEndpoint = inject(GalleryEndpoint);
   private readonly leaderEndpoint = inject(LeaderEndpoint);
-  private readonly leaderTrack = viewChild<ElementRef<HTMLElement>>('leaderTrack');
 
   // `stories` is a signal, not a plain field: this app runs zoneless, so a
   // plain field mutated from an async HTTP subscribe never triggers a
@@ -254,6 +308,21 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     }, 6000);
   }
 
+  protected readonly leadershipGroups = computed(() => {
+    const leaders = this.leaders();
+    const definitions: {label: string; group: LeaderGroup}[] = [
+      {label: 'Executive Committee', group: 'exco'},
+      {label: 'Board of Trustees', group: 'bot'},
+    ];
+
+    return definitions
+      .map((definition) => ({
+        label: definition.label,
+        leaders: leaders.filter((leader) => leader.group === definition.group),
+      }))
+      .filter((group) => group.leaders.length > 0);
+  });
+
   protected groupLabel(group: LeaderGroup): string {
     switch (group) {
       case 'exco':
@@ -265,15 +334,17 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** Slides the leadership rail by ~80% of its visible width. */
-  protected scrollLeaders(direction: -1 | 1): void {
-    const rail = this.leaderTrack()?.nativeElement;
+  protected isPending(leader: LeaderResource): boolean {
+    return /to be announced/i.test(leader.name);
+  }
 
-    if (!rail) {
-      return;
-    }
-
-    rail.scrollBy({left: direction * Math.round(rail.clientWidth * 0.8), behavior: 'smooth'});
+  protected initialsOf(name: string): string {
+    return name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? '')
+      .join('');
   }
 
   /** Bento rhythm for the marquee: every fifth tile is tall, the one after next is wide. */
@@ -302,16 +373,10 @@ export class LandingPageComponent implements OnInit, OnDestroy {
   protected readonly featuredTournaments = (): FeaturedTournamentCard[] => this.liveTournaments().slice(0, 3).map((event) => ({
     id: String(event.id), poster: 'crest', imageUrl: event.banner_url, title: event.name,
     location: [event.venue, event.state].filter(Boolean).join(', '),
-    dates: `${event.start_date} to ${event.end_date}`, cta: 'View tournament',
+    dates: formatLongDateRange(event.start_date, event.end_date), cta: 'View tournament',
     link: `/tournaments/${event.slug}`,
   }));
 
-  // CR-14 — static for now; swap `short` for real logos once the client
-  // supplies them (text wordmarks in the meantime, same as the featured
-  // tournaments strip's own placeholder posters above).
-  protected readonly affiliations: {short: string; name: string}[] = [
-    {short: 'BFN', name: 'Badminton Federation of Nigeria'},
-    {short: 'BWF', name: 'Badminton World Federation'},
-    {short: 'BCA', name: 'Badminton Confederation of Africa'},
-  ];
+  // Shared with the About Us page so the affiliations stay in sync.
+  protected readonly affiliations = AFFILIATIONS;
 }

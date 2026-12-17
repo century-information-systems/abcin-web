@@ -1,5 +1,17 @@
 <div class="auth-shell">
   <aside class="auth-shell__hero">
+    <a class="auth-home" routerLink="/" aria-label="Back to the ABCIN homepage">
+      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <path
+          d="M3 9.5 10 3l7 6.5M5 8v8a1 1 0 0 0 1 1h3v-5h2v5h3a1 1 0 0 0 1-1V8"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+      Home
+    </a>
     <h1>Register Your Club</h1>
     <p>Join the growing community of badminton clubs in Nigeria</p>
 
@@ -40,12 +52,6 @@
         </svg>
         Back to sign in
       </a>
-
-      <nav class="auth-tabs">
-        <a class="auth-tabs__item" routerLink="/auth/login">Login</a>
-        <span class="auth-tabs__item active">Club Registration</span>
-        <a class="auth-tabs__item" routerLink="/auth/register">Player Registration</a>
-      </nav>
 
       @if (step() !== 'review') {
         <h2>Club Registration</h2>
@@ -131,45 +137,13 @@
 
           <div class="button-row">
             <button type="button" class="btn-secondary" (click)="cancel()">Cancel</button>
-            <button type="button" class="btn-primary" [disabled]="clubForm.invalid || !logoFile()" (click)="goReview()">Create Club Account</button>
+            <button type="button" class="btn-primary" [disabled]="clubForm.invalid || !logoFile()" (click)="goAccount()">Next Step</button>
           </div>
         </form>
       }
 
-      @if (step() === 'review') {
-        <h2>Review Information</h2>
-        <p class="auth-card__subtitle">Please review your club registration information</p>
-
-        <div class="review">
-          <h3 class="review__title">Club Information</h3>
-          <dl class="review__grid">
-            <div>
-              <dt>Club Name</dt>
-              <dd>{{ clubForm.controls.name.value }}</dd>
-            </div>
-            <div>
-              <dt>Club Address</dt>
-              <dd>{{ clubForm.controls.address.value }}</dd>
-            </div>
-            <div>
-              <dt>Club CAC Certificate</dt>
-              <dd>{{ cacFile()?.name || 'Not uploaded' }}</dd>
-            </div>
-            <div>
-              <dt>Club Logo</dt>
-              <dd>{{ logoFile()?.name || 'Not uploaded' }}</dd>
-            </div>
-          </dl>
-        </div>
-
-        <div class="button-row">
-          <button type="button" class="btn-secondary" (click)="step.set('club')">Previous</button>
-          <button type="button" class="btn-primary" (click)="step.set('account')">Next Step</button>
-        </div>
-      }
-
       @if (step() === 'account') {
-        <form [formGroup]="accountForm" (ngSubmit)="finish()">
+        <form [formGroup]="accountForm" (ngSubmit)="goReview()">
           <h2>Account Details</h2>
           <p class="auth-card__subtitle">
             These are the chairman's details — the account your club uses to sign in.
@@ -243,12 +217,80 @@
           }
 
           <div class="button-row">
-            <button type="button" class="btn-secondary" (click)="step.set('review')" [disabled]="submitting()">Previous</button>
-            <button type="submit" class="btn-primary" [class.is-loading]="submitting()" [disabled]="submitting() || accountForm.invalid">
-              Create Club Account
-            </button>
+            <button type="button" class="btn-secondary" (click)="step.set('club')">Previous</button>
+            <button type="submit" class="btn-primary" [disabled]="accountForm.invalid">Review &amp; Finish</button>
           </div>
         </form>
+      }
+
+      @if (step() === 'review') {
+        <h2>Review Information</h2>
+        <p class="auth-card__subtitle">Check everything below before you create the account.</p>
+
+        <div class="review">
+          <h3 class="review__title">Club Information</h3>
+          <dl class="review__grid">
+            <div>
+              <dt>Club Name</dt>
+              <dd>{{ clubForm.controls.name.value }}</dd>
+            </div>
+            <div>
+              <dt>Club Address</dt>
+              <dd>{{ clubForm.controls.address.value }}</dd>
+            </div>
+            <div>
+              <dt>Club CAC Certificate</dt>
+              <dd>
+                @if (cacFile()) {
+                  <span class="review__status review__status--ok">Uploaded — {{ cacFile()?.name }}</span>
+                } @else {
+                  <span class="review__status">Not uploaded (optional)</span>
+                }
+              </dd>
+            </div>
+            <div class="review__logo-row">
+              <dt>Club Logo</dt>
+              <dd>
+                @if (logoPreviewUrl()) {
+                  <span class="review__logo">
+                    <img [src]="logoPreviewUrl()" alt="Club logo preview" />
+                    <span>{{ logoFile()?.name }}</span>
+                  </span>
+                } @else {
+                  <span class="review__status">Not uploaded</span>
+                }
+              </dd>
+            </div>
+          </dl>
+
+          <h3 class="review__title review__title--spaced">Chairman &amp; Account Details</h3>
+          <dl class="review__grid">
+            <div>
+              <dt>Chairman Name</dt>
+              <dd>{{ accountForm.controls.firstName.value }} {{ accountForm.controls.lastName.value }}</dd>
+            </div>
+            <div>
+              <dt>Club Email Address</dt>
+              <dd>{{ accountForm.controls.email.value }}</dd>
+            </div>
+            <div>
+              <dt>Phone Number</dt>
+              <dd>{{ accountForm.controls.phone.value }}</dd>
+            </div>
+          </dl>
+        </div>
+
+        <p class="note">
+          <strong>Note:</strong> this phone number and the password you set will be used by the
+          chairman to sign in.
+        </p>
+
+        <div class="button-row">
+          <button [class.is-loading]="submitting()" type="button" class="btn-secondary" (click)="step.set('account')" [disabled]="submitting()">Previous</button>
+          <button type="button" class="btn-primary" [class.is-loading]="submitting()" [disabled]="submitting()" (click)="finish()">
+            Create Club Account
+          </button>
+        </div>
       }
     </div>
   </main>

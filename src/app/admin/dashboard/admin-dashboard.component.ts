@@ -1,37 +1,41 @@
 import {DatePipe} from '@angular/common';
-import {Component, OnInit, inject, signal} from '@angular/core';
+import {Component, OnInit, computed, inject, signal} from '@angular/core';
 import {RouterLink} from '@angular/router';
 import {Store} from '@ngrx/store';
-import {AdminDashboardData, AdminDashboardEndpoint} from '../../api/endpoints/admin-dashboard.endpoint';
+import {
+  AdminDashboardData,
+  AdminDashboardEndpoint,
+  ChartDistribution,
+  ChartOptions,
+} from '../../api/endpoints/admin-dashboard.endpoint';
 import {AuditLogEndpoint} from '../../api/endpoints/audit-log.endpoint';
 import {AuditLogEntryResource, auditActionLabel} from '../../api/models/audit-log.model';
 import {formatNaira} from '../../api/models/payment.model';
+import {formatLongDay} from '../../shared/date-formats';
+import {AbcinChartType, ChartComponent} from '../../shared/chart/chart.component';
+import {PortalHeaderComponent} from '../../shared/portal-header/portal-header.component';
 import {selectUser} from '../../store/auth/auth.reducer';
-
-// The reporting API is not available yet. Keep its sample series in one place.
-const PREVIEW_TREND = [28, 43, 37, 55, 49, 64];
 
 @Component({
   selector: 'app-admin-dashboard',
   standalone: true,
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, PortalHeaderComponent, ChartComponent],
   template: `
     <div class="dashboard">
-      <header class="heading">
-        <div>
-          <p class="context">ABCIN administration</p>
-          <h1>Good to see you, {{ firstName() }}</h1>
-          <p class="subtitle">Your platform at a glance, with the next decisions in view.</p>
-        </div>
-        <button class="refresh" type="button" (click)="load()" [disabled]="loading()">Refresh overview</button>
-      </header>
+      <app-portal-header
+        eyebrow="ABCIN administration"
+        [title]="'Good to see you, ' + firstName()"
+        lede="Your platform at a glance, with the next decisions in view."
+      >
+        <button heroActions class="btn" type="button" (click)="load()" [disabled]="loading()">Refresh overview</button>
+      </app-portal-header>
 
       @if (data(); as overview) {
         <p class="timestamp">Live figures updated {{ overview.generated_at | date:'d MMM y, HH:mm' }}</p>
         <section class="metrics" aria-label="Platform metrics">
           <a class="metric" routerLink="/admin/clubs"><span>Registered clubs</span><strong>{{ overview.clubs }}</strong><small>View clubs</small></a>
           <a class="metric" routerLink="/admin/players"><span>Registered players</span><strong>{{ overview.players }}</strong><small>View players</small></a>
-          <a class="metric" routerLink="/admin/payments"><span>Confirmed this month</span><strong>{{ formatNaira(overview.confirmed_payments_this_month) }}</strong><small>Completed payments</small></a>
+          <a class="metric" routerLink="/admin/payments"><span>Confirmed this year</span><strong>{{ formatNaira(overview.confirmed_payments_this_year) }}</strong><small>Completed payments</small></a>
           <a class="metric" routerLink="/admin/tournaments"><span>Upcoming tournaments</span><strong>{{ overview.upcoming_tournaments_count }}</strong><small>Published and not ended</small></a>
         </section>
 
@@ -46,11 +50,71 @@ const PREVIEW_TREND = [28, 43, 37, 55, 49, 64];
           </section>
 
           <section class="panel trend" aria-labelledby="trend-title">
-            <div class="section-head"><div><h2 id="trend-title">Payment trend</h2><p>Sample monthly view</p></div><span class="preview">Preview data</span></div>
-            <div class="chart" role="img" aria-label="Preview monthly payment trend, six sample bars">
-              @for (height of trend; track $index) { <div class="chart-column"><span [style.height.%]="height"></span><small>{{ trendLabels[$index] }}</small></div> }
+            <div class="section-head"><div><h2 id="trend-title">Payment trend</h2><p>Completed payments, last six months</p></div></div>
+            <app-chart
+              [points]="trendPoints()"
+              type="line"
+              [height]="220"
+              valueLabel="Naira"
+              categoryLabel="Month"
+              caption="Completed payments over the last six months"
+              emptyText="No completed payments in this window."
+            />
+            <div class="chart-foot">
+              <span class="chart-total">Total: <strong>{{ formatNaira(trendTotal()) }}</strong></span>
+              <a routerLink="/admin/reports" class="text-link">Open reports</a>
             </div>
-            <a routerLink="/admin/reports" class="text-link">Open reports</a>
+          </section>
+
+          <section class="panel breakdown" aria-labelledby="breakdown-title">
+            <div class="section-head">
+              <div>
+                <h2 id="breakdown-title">Breakdown</h2>
+                <p>Slice the register however you need to</p>
+              </div>
+            </div>
+
+            <div class="breakdown-controls">
+              <label>
+                <span>Show</span>
+                <select [value]="metric()" (change)="onMetricChange($event)">
+                  @for (option of options()?.metrics ?? []; track option.value) {
+                    <option [value]="option.value">{{ option.label }}</option>
+                  }
+                </select>
+              </label>
+              <label>
+                <span>Grouped by</span>
+                <select [value]="groupBy()" (change)="onGroupByChange($event)">
+                  @for (option of availableGroupings(); track option.value) {
+                    <option [value]="option.value">{{ option.label }}</option>
+                  }
+                </select>
+              </label>
+              <label>
+                <span>As</span>
+                <select [value]="chartType()" (change)="onChartTypeChange($event)">
+                  <option value="bar">Bars</option>
+                  <option value="doughnut">Doughnut</option>
+                  <option value="line">Line</option>
+                </select>
+              </label>
+            </div>
+
+            @if (breakdownError()) {
+              <p class="breakdown-error" role="alert">{{ breakdownError() }}</p>
+            } @else {
+              <app-chart
+                [points]="breakdown()?.rows ?? []"
+                [type]="chartType()"
+                [horizontal]="chartType() === 'bar' && (breakdown()?.rows?.length ?? 0) > 6"
+                [height]="300"
+                [valueLabel]="metricLabel()"
+                [categoryLabel]="breakdown()?.label ?? ''"
+                [caption]="metricLabel() + ' by ' + (breakdown()?.label ?? '')"
+                emptyText="No data for this combination yet."
+              />
+            }
           </section>
         </div>
 
@@ -58,7 +122,7 @@ const PREVIEW_TREND = [28, 43, 37, 55, 49, 64];
           <section class="panel" aria-labelledby="tournament-title">
             <div class="section-head"><div><h2 id="tournament-title">On the calendar</h2><p>Published tournaments still ahead</p></div><a routerLink="/admin/tournaments" class="text-link">All tournaments</a></div>
             @for (event of overview.upcoming_tournaments; track event.id) {
-              <a class="event" routerLink="/admin/tournaments"><span class="event-date">{{ event.start_date | date:'dd MMM' }}</span><span><strong>{{ event.name }}</strong><small>{{ event.venue }}</small></span></a>
+              <a class="event" routerLink="/admin/tournaments"><span class="event-date">{{ formatDate(event.start_date) }}</span><span><strong>{{ event.name }}</strong><small>{{ event.venue }}</small></span></a>
             } @empty { <p class="empty">No upcoming tournaments. View tournaments to prepare the next event.</p> }
           </section>
           <section class="panel" aria-labelledby="activity-title">
@@ -85,12 +149,67 @@ export class AdminDashboardComponent implements OnInit {
   protected readonly data = signal<AdminDashboardData | null>(null);
   protected readonly activity = signal<AuditLogEntryResource[]>([]);
   protected readonly loading = signal(false);
-  protected readonly trend = PREVIEW_TREND;
-  protected readonly trendLabels = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  // Naira, not kobo: the axis and tooltips read in the unit a person uses.
+  protected readonly trendPoints = computed(() =>
+    (this.data()?.payment_trend ?? []).map((point) => ({label: point.label, count: point.total / 100})),
+  );
+
+  protected readonly options = signal<ChartOptions | null>(null);
+  protected readonly breakdown = signal<ChartDistribution | null>(null);
+  protected readonly breakdownError = signal('');
+  protected readonly metric = signal('players');
+  protected readonly groupBy = signal('state');
+  protected readonly chartType = signal<AbcinChartType>('bar');
+
+  /** Clubs have no gender or category, so the axis list depends on the metric. */
+  protected readonly availableGroupings = computed(() =>
+    (this.options()?.groupings ?? []).filter((grouping) => grouping.metrics.includes(this.metric())),
+  );
+
+  protected readonly metricLabel = computed(
+    () => this.options()?.metrics.find((option) => option.value === this.metric())?.label ?? 'Count',
+  );
+  protected readonly trendTotal = computed(() =>
+    (this.data()?.payment_trend ?? []).reduce((sum, point) => sum + point.total, 0),
+  );
   protected readonly formatNaira = formatNaira;
+  protected readonly formatDate = formatLongDay;
   protected readonly auditActionLabel = auditActionLabel;
   protected firstName(): string { return this.user()?.name?.trim().split(/\s+/)[0] || 'Admin'; }
-  ngOnInit(): void { this.load(); this.audit.recent(3).subscribe({next: entries => this.activity.set(entries.data)}); }
+  protected onMetricChange(event: Event): void {
+    this.metric.set((event.target as HTMLSelectElement).value);
+    // The chosen axis may not apply to the new metric (clubs have no gender),
+    // so fall back to the first one that does rather than sending a pair the
+    // API will refuse.
+    if (!this.availableGroupings().some((grouping) => grouping.value === this.groupBy())) {
+      this.groupBy.set(this.availableGroupings()[0]?.value ?? 'state');
+    }
+    this.loadBreakdown();
+  }
+
+  protected onGroupByChange(event: Event): void {
+    this.groupBy.set((event.target as HTMLSelectElement).value);
+    this.loadBreakdown();
+  }
+
+  protected onChartTypeChange(event: Event): void {
+    this.chartType.set((event.target as HTMLSelectElement).value as AbcinChartType);
+  }
+
+  private loadBreakdown(): void {
+    this.breakdownError.set('');
+    this.endpoint.chart(this.metric(), this.groupBy()).subscribe({
+      next: data => this.breakdown.set(data),
+      error: err => this.breakdownError.set(err.error?.message ?? 'Could not load this breakdown.'),
+    });
+  }
+
+  ngOnInit(): void {
+    this.load();
+    this.audit.recent(3).subscribe({next: entries => this.activity.set(entries.data)});
+    this.endpoint.chartOptions().subscribe({next: options => this.options.set(options)});
+    this.loadBreakdown();
+  }
   protected load(): void {
     this.loading.set(true);
     this.endpoint.summary().subscribe({next: data => { this.data.set(data); this.loading.set(false); }, error: () => this.loading.set(false)});
