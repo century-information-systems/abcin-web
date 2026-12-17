@@ -13,6 +13,9 @@
   position: relative;
   isolation: isolate;
   flex: 1 1 40%;
+  // Without min-width: 0 the panel's wide registration cards force the hero
+  // to collapse to a sliver between 768px and ~1100px.
+  min-width: 0;
   display: none;
   flex-direction: column;
   justify-content: center;
@@ -107,6 +110,7 @@
 
 .auth-shell__panel {
   flex: 1 1 60%;
+  min-width: 0;
   display: flex;
   // flex-start, not center: Login and Register share this one panel via
   // routerLink tabs, and Register's form is much taller than Login's — if
@@ -204,6 +208,7 @@
 
   input,
   select {
+    min-width: 0;
     padding: 0.625rem 0.75rem;
     border: 1px solid #d1d5db;
     border-radius: var(--abcin-radius-sm);

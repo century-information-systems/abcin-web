@@ -4,11 +4,11 @@
 // tiles, the review step's summary grid, and the inline note banner.
 @use '../../shared/auth-shell';
 
-// Registering a club is an institution joining, not a person — the arena and
-// its tournament banners say that better than a single player does.
-// auth-shell.scss reads this custom property.
+// Registering a club is a team joining, not one person — a club squad in
+// matching green-and-white kits on court says that better than an empty arena
+// or a single player does. auth-shell.scss reads this custom property.
 .auth-shell {
-  --auth-hero: url('/images/hero/plateau-governors-cup-arena.jpg');
+  --auth-hero: url('/images/auth/club-register.jpg');
 }
 
 // Required markers are CSS pseudo-content, not DOM text, so the field's
