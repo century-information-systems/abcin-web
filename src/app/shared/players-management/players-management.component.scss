@@ -376,9 +376,9 @@ select:focus {
 
 .detail__photo {
   display: block;
+  flex: 0 0 auto;
   width: 72px;
   height: 72px;
-  margin: 4px 0 18px;
   border-radius: 50%;
   object-fit: cover;
   background: #dcfce7;
@@ -438,18 +438,6 @@ select:focus {
 
 .cap {
   text-transform: capitalize;
-}
-
-.nin-note {
-  display: block;
-  margin-top: 4px;
-  color: #166534;
-  font-size: 0.78rem;
-  font-weight: 700;
-}
-
-.nin-note--bad {
-  color: #b91c1c;
 }
 
 .muted {
@@ -654,4 +642,144 @@ form label {
   .table-wrap {
     margin: -20px -20px 0;
   }
+}
+
+
+/* ---------- Player detail drawer ---------- */
+
+/* Photo, name and status on one line — the photo used to sit on a line of
+   its own with the whole panel width empty beside it. */
+.modal__head--player {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.detail__ident {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* The identity check, as a band rather than a footnote under the NIN. It
+   always says something: "not checked yet" is information an admin needs. */
+.idcheck {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 18px 0;
+  padding: 12px 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #f9fafb;
+}
+
+.idcheck div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.idcheck strong {
+  color: #111827;
+  font-size: 0.85rem;
+}
+
+.idcheck span:not(.idcheck__dot) {
+  color: #4b5563;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.idcheck__dot {
+  flex: 0 0 auto;
+  width: 9px;
+  height: 9px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: #9ca3af;
+}
+
+.idcheck[data-state='ok'] {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+}
+
+.idcheck[data-state='ok'] .idcheck__dot {
+  background: #16a34a;
+}
+
+.idcheck[data-state='warn'] {
+  border-color: #fde68a;
+  background: #fffbeb;
+}
+
+.idcheck[data-state='warn'] .idcheck__dot {
+  background: #d97706;
+}
+
+.idcheck[data-state='bad'] {
+  border-color: #fecaca;
+  background: #fef2f2;
+}
+
+.idcheck[data-state='bad'] .idcheck__dot {
+  background: #dc2626;
+}
+
+/* Long emails must wrap rather than widen the grid column. */
+.detail dd.break {
+  overflow-wrap: anywhere;
+}
+
+/* The NIN reveal toggle — a national ID is masked until asked for. */
+.linkish {
+  margin-left: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #15803d;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.linkish:hover {
+  text-decoration: underline;
+}
+
+.linkish:focus-visible {
+  outline: 2px solid #16a34a;
+  outline-offset: 2px;
+}
+
+.clubs-of {
+  margin: 0 0 18px;
+  padding-top: 16px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.clubs-of h3 {
+  margin: 0 0 10px;
+  color: #6b7280;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.clubs-of ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.clubs-of li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
 }

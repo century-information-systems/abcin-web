@@ -191,8 +191,13 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
           <button type="button" class="modal__scrim" aria-label="Close dialog" (click)="closeDetail()"></button>
 
           <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="player-detail-title">
-            <div class="modal__head">
-              <div>
+            <div class="modal__head modal__head--player">
+              @if (player.photo_url) {
+                <img class="detail__photo" [src]="player.photo_url" [alt]="player.name" />
+              } @else {
+                <span class="detail__photo detail__photo--empty" aria-hidden="true">{{ initialsOf(player.name) }}</span>
+              }
+              <div class="detail__ident">
                 <h2 id="player-detail-title">{{ player.name }}</h2>
                 <p class="modal__meta">
                   <span class="mono">{{ player.player_code ?? 'No player ID yet' }}</span>
@@ -202,21 +207,28 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
               <button type="button" class="modal__close" aria-label="Close" (click)="closeDetail()">×</button>
             </div>
 
-            @if (player.photo_url) {
-              <img class="detail__photo" [src]="player.photo_url" alt="" />
-            } @else {
-              <span class="detail__photo detail__photo--empty" aria-hidden="true">{{ initialsOf(player.name) }}</span>
-            }
+            <!-- Identity check gets its own band: it is the thing an admin is
+                 on this screen to decide, and it was previously a footnote
+                 tucked under the NIN that rendered nothing in the common case. -->
+            <div class="idcheck" [attr.data-state]="ninState(player).tone">
+              <span class="idcheck__dot" aria-hidden="true"></span>
+              <div>
+                <strong>{{ ninState(player).title }}</strong>
+                <span>{{ ninState(player).detail }}</span>
+              </div>
+            </div>
 
             <dl class="detail">
               <div>
                 <dt>NIN</dt>
                 <dd>
-                  {{ player.nin ?? 'Not on file' }}
-                  @if (player.nin_verified_at) {
-                    <small class="nin-note">NIN verified · {{ player.nin_verified_at | date: DATE_LONG }}</small>
-                  } @else if (player.nin_verification_status === 'mismatch' || player.nin_verification_status === 'failed') {
-                    <small class="nin-note nin-note--bad">Last NIN check: {{ player.nin_verification_status }}</small>
+                  @if (player.nin) {
+                    <span class="mono">{{ ninShown() ? player.nin : maskNin(player.nin) }}</span>
+                    <button type="button" class="linkish" (click)="ninShown.set(!ninShown())">
+                      {{ ninShown() ? 'Hide' : 'Show' }}
+                    </button>
+                  } @else {
+                    Not on file
                   }
                 </dd>
               </div>
@@ -225,8 +237,20 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
                 <dd class="cap">{{ player.category ?? '—' }}</dd>
               </div>
               <div>
-                <dt>Contact</dt>
-                <dd>{{ player.email ?? player.phone ?? '—' }}</dd>
+                <dt>Gender</dt>
+                <dd class="cap">{{ player.gender || 'Not recorded' }}</dd>
+              </div>
+              <div>
+                <dt>Date of birth</dt>
+                <dd>{{ player.date_of_birth ? (player.date_of_birth | date: DATE_LONG) : 'Not recorded' }}</dd>
+              </div>
+              <div>
+                <dt>Email</dt>
+                <dd class="break">{{ player.email ?? '—' }}</dd>
+              </div>
+              <div>
+                <dt>Phone</dt>
+                <dd class="mono">{{ player.phone ?? '—' }}</dd>
               </div>
               <div>
                 <dt>Verified</dt>
@@ -235,7 +259,7 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
               @if (canManageAccount()) {
                 <div>
                   <dt>Login account</dt>
-                  <dd>
+                  <dd class="break">
                     @if (player.has_login) {
                       {{ player.account_email ?? player.account_phone ?? 'Linked' }}
                       @if (player.must_change_password) {
@@ -248,6 +272,27 @@ const EMPTY_META: PaginationMeta = {current_page: 1, per_page: 15, total: 0, las
                 </div>
               }
             </dl>
+
+            <!-- Which club a player belongs to is the first thing asked about
+                 them, and it was not on this screen at all. -->
+            <section class="clubs-of">
+              <h3>Clubs</h3>
+              @if (detailLoading()) {
+                <p class="muted">Loading membership…</p>
+              } @else if (player.memberships?.length) {
+                <ul>
+                  @for (membership of player.memberships; track membership.id) {
+                    <li>
+                      <strong>{{ membership.club?.name ?? 'Unknown club' }}</strong>
+                      <span class="pill" [attr.data-status]="membership.status">{{ membership.status }}</span>
+                      <span class="cap muted">{{ membership.type }}</span>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="muted">Not a member of any club yet.</p>
+              }
+            </section>
 
             @if (canVerify() && player.status === 'pending') {
               @if (!player.nin) {
@@ -367,6 +412,8 @@ export class PlayersManagementComponent implements OnInit {
   // Editing another person's login (email/phone/password) — Super Admin
   // only, mirrors PlayerPolicy::manageAccount.
   protected readonly canManageAccount = signal(false);
+  protected readonly detailLoading = signal(false);
+  protected readonly ninShown = signal(false);
   protected readonly accountDialogOpen = signal(false);
   protected readonly accountTarget = signal<PlayerResource | null>(null);
   protected readonly accountSaving = signal(false);
@@ -454,8 +501,75 @@ export class PlayersManagementComponent implements OnInit {
 
   protected view(player: PlayerResource): void {
     this.verifyError.set('');
+    this.ninShown.set(false);
+    // Open on the list row so the panel paints immediately, then fill in the
+    // parts only GET /players/{id} carries: memberships.club and the linked
+    // login account. Without this the drawer could only ever say "Linked"
+    // and had no idea which club the player belonged to.
     this.detail.set(player);
     this.detailOpen.set(true);
+    this.detailLoading.set(true);
+    this.playerEndpoint.details(player.id).subscribe({
+      next: (fresh) => {
+        this.detailLoading.set(false);
+        if (this.detail()?.id === fresh.id) {
+          this.detail.set(fresh);
+        }
+      },
+      error: () => this.detailLoading.set(false),
+    });
+  }
+
+  /**
+   * What the identity check currently says, as one sentence an admin can act
+   * on. `sandbox` is its own state on purpose: it means the lookup ran against
+   * a test key that answers every NIN with the same fixture, so the result
+   * proves nothing about this person.
+   */
+  protected ninState(player: PlayerResource): {tone: string; title: string; detail: string} {
+    if (!player.nin) {
+      return {
+        tone: 'none',
+        title: 'No NIN on file',
+        detail: 'The player must supply a NIN before their identity can be checked.',
+      };
+    }
+
+    switch (player.nin_verification_status) {
+      case 'verified':
+        return {tone: 'ok', title: 'Identity confirmed against NIMC', detail: this.checkedOn(player)};
+      case 'sandbox':
+        return {
+          tone: 'warn',
+          title: 'Checked against a test key',
+          detail: 'The sandbox answers every NIN with the same fixture — this confirms nothing about this player.',
+        };
+      case 'mismatch':
+        return {
+          tone: 'bad',
+          title: 'NIN belongs to someone else',
+          detail: 'NIMC returned a different name. Correct the profile or the NIN before verifying.',
+        };
+      case 'failed':
+        return {tone: 'bad', title: 'Identity check could not complete', detail: 'Try again — the lookup never returned an answer.'};
+      default:
+        return {
+          tone: 'none',
+          title: 'Identity not checked yet',
+          detail: 'Verifying this player will check their NIN against NIMC.',
+        };
+    }
+  }
+
+  private checkedOn(player: PlayerResource): string {
+    return player.nin_verified_at
+      ? `Checked on ${new Date(player.nin_verified_at).toLocaleDateString('en-NG', {day: 'numeric', month: 'long', year: 'numeric'})}.`
+      : 'Checked against the national register.';
+  }
+
+  /** A national identity number — shown masked until an admin asks for it. */
+  protected maskNin(nin: string): string {
+    return nin.length <= 4 ? nin : `${'•'.repeat(nin.length - 4)}${nin.slice(-4)}`;
   }
 
   protected closeDetail(): void {
