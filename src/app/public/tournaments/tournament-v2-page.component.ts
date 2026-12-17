@@ -7,9 +7,10 @@ import {EventEntryV2, TournamentEventV2, TournamentV2} from '../../api/models/to
 import {selectUser} from '../../store/auth/auth.reducer';
 import {formatLongDateRange, formatLongDateTime} from '../../shared/date-formats';
 import {NotificationActions} from '../../store/notification/notification.actions';
+import {AdBoxComponent} from '../ads/ad-box.component';
 
 @Component({
-  selector: 'app-tournament-v2-page', standalone: true, imports: [RouterLink, FormsModule],
+  selector: 'app-tournament-v2-page', standalone: true, imports: [RouterLink, FormsModule, AdBoxComponent],
   template: `
     <main class="page" [class.page--embedded]="embedded()">
       @if (!embedded()) { <a class="back" routerLink="/tournaments">All tournaments</a> }
@@ -48,6 +49,7 @@ import {NotificationActions} from '../../store/notification/notification.actions
               </div>
             }
           }
+          @if (!embedded()) { <app-ad-box /> }
         </aside></div>
         @if (chosen(); as event) {
           <div class="dialog" role="dialog" aria-modal="true" [attr.aria-label]="'Enter ' + event.name"><div class="dialog__panel">

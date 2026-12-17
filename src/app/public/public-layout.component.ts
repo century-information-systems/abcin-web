@@ -6,11 +6,12 @@ import {ROLE_HOME} from '../auth/role';
 import {selectIsAuthenticated, selectRole} from '../store/auth/auth.reducer';
 import {NAV_IMPORTS} from '../shared/shared-imports';
 import {TournamentV2Endpoint} from '../api/endpoints/tournament-v2.endpoint';
+import {AdStripComponent} from './ads/ad-strip.component';
 
 @Component({
   standalone: true,
   selector: 'app-public-layout',
-  imports: [...NAV_IMPORTS, RouterOutlet],
+  imports: [...NAV_IMPORTS, RouterOutlet, AdStripComponent],
   template: `
     <header class="site-header">
       <!-- Band 1 — utility strip: featured tournaments, "More", social -->
@@ -184,6 +185,9 @@ import {TournamentV2Endpoint} from '../api/endpoints/tournament-v2.endpoint';
     <main>
       <router-outlet />
     </main>
+
+    <!-- Paid strip advert on every public page; renders nothing until one is live. -->
+    <app-ad-strip />
 
     <footer class="footer">
       <div class="footer__grid">
