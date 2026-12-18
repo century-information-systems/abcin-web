@@ -68,6 +68,8 @@ export class AdvertisementsManagementComponent implements OnInit {
   protected readonly picked = signal<Record<ImageSlot, PickedImage | null>>({image: null, mobile_image: null});
   /** Errors for the two file inputs, which are not form controls. */
   protected readonly fileErrors = signal<Record<ImageSlot, string | null>>({image: null, mobile_image: null});
+  /** The upload zone a file is being dragged over, for the drop highlight. */
+  protected readonly dragOver = signal<ImageSlot | null>(null);
 
   protected readonly form = this.fb.nonNullable.group({
     title: ['', [Validators.required, Validators.maxLength(120)]],
@@ -233,7 +235,34 @@ export class AdvertisementsManagementComponent implements OnInit {
     // Reset so the same file can be picked again after removal.
     input.value = '';
 
+    await this.acceptFile(slot, file);
+  }
+
+  protected onDragOver(slot: ImageSlot, event: DragEvent): void {
+    event.preventDefault();
+    this.dragOver.set(slot);
+  }
+
+  protected onDragLeave(slot: ImageSlot): void {
+    if (this.dragOver() === slot) {
+      this.dragOver.set(null);
+    }
+  }
+
+  protected async onDrop(slot: ImageSlot, event: DragEvent): Promise<void> {
+    event.preventDefault();
+    this.dragOver.set(null);
+    await this.acceptFile(slot, event.dataTransfer?.files?.[0]);
+  }
+
+  private async acceptFile(slot: ImageSlot, file: File | undefined): Promise<void> {
     if (!file) {
+      return;
+    }
+
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      this.setFileError(slot, 'Use a JPG, PNG or WebP image.');
+
       return;
     }
 

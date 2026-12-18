@@ -11,7 +11,7 @@ import {NAV_IMPORTS} from '../../shared/shared-imports';
   standalone: true,
   imports: [...NAV_IMPORTS],
   template: `
-    <section class="stories-band">
+    <section class="stories-band" [class.stories-band--after-banner]="afterBanner()">
       <div class="section-heading">
         <div>
           <p class="eyebrow">Stay in the game</p>
@@ -45,4 +45,6 @@ import {NAV_IMPORTS} from '../../shared/shared-imports';
 })
 export class LatestStoriesComponent {
   readonly stories = input.required<NewsArticleResource[]>();
+  /** True when the advert banner sits directly above: only room for its dots is kept. */
+  readonly afterBanner = input(false);
 }
