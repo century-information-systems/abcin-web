@@ -15,7 +15,8 @@
   background:
     radial-gradient(circle at 82% 18%, rgb(22 163 74 / 38%), transparent 46%),
     radial-gradient(circle at 8% 90%, rgb(22 163 74 / 22%), transparent 42%),
-    linear-gradient(135deg, #06281a 0%, #0b3b26 45%, #111827 100%);
+    linear-gradient(135deg, rgb(6 40 26 / 83%) 0%, rgb(11 59 38 / 80%) 45%, rgb(17 24 39 / 85%) 100%),
+    url('/images/about/about-hero.jpg') center 30% / cover;
   color: #fff;
   padding: 88px 24px 64px;
 }

@@ -1,4 +1,4 @@
-import {Component, input} from '@angular/core';
+import {Component, computed, input} from '@angular/core';
 import {TournamentResource, formatDateRange} from '../../api/models/tournament.model';
 import {NAV_IMPORTS} from '../../shared/shared-imports';
 
@@ -17,10 +17,11 @@ import {NAV_IMPORTS} from '../../shared/shared-imports';
           <p class="eyebrow">Compete</p>
           <h2>Upcoming Tournaments</h2>
         </div>
+        <a routerLink="/tournaments">View all tournaments <span>→</span></a>
       </div>
 
       <div class="tournament-grid">
-        @for (tournament of tournaments(); track tournament.slug) {
+        @for (tournament of visibleTournaments(); track tournament.slug) {
           <article>
             <div class="tournament-date">
               <strong>{{ formatRange(tournament.start_date, tournament.end_date) }}</strong>
@@ -39,6 +40,9 @@ import {NAV_IMPORTS} from '../../shared/shared-imports';
 })
 export class TournamentsGridComponent {
   readonly tournaments = input.required<TournamentResource[]>();
+
+  /** The home page shows a preview only; the full list lives on /tournaments. */
+  protected readonly visibleTournaments = computed(() => this.tournaments().slice(0, 4));
 
   protected readonly formatRange = formatDateRange;
 }

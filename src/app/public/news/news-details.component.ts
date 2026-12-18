@@ -3,11 +3,12 @@ import {ActivatedRoute} from '@angular/router';
 import {NewsArticleResource} from '../../api/models/news.model';
 import {NewsEndpoint} from '../../api/endpoints/news.endpoint';
 import {NAV_IMPORTS} from '../../shared/shared-imports';
+import {AdBoxComponent} from '../ads/ad-box.component';
 
 @Component({
   standalone: true,
   selector: 'app-news-detail',
-  imports: [...NAV_IMPORTS],
+  imports: [...NAV_IMPORTS, AdBoxComponent],
   template: `
     @if (article(); as story) {
       <article class="detail">
@@ -16,6 +17,7 @@ import {NAV_IMPORTS} from '../../shared/shared-imports';
         <h1>{{ story.title }}</h1>
         <p class="summary">{{ story.summary }}</p>
         <p class="content">{{ story.content }}</p>
+        <app-ad-box />
       </article>
     } @else if (article() === null) {
       <article class="detail">

@@ -139,7 +139,9 @@ const PER_PAGE_OPTIONS = [10, 20, 50];
 
     .hero {
       padding: clamp(40px, 7vw, 72px) 24px;
-      background: #17233b;
+      background:
+        linear-gradient(rgb(23 35 59 / 82%), rgb(23 35 59 / 88%)),
+        url('/images/news/all-stars-single-final-2025.jpg') center 35% / cover;
       color: #fff;
       text-align: center;
     }

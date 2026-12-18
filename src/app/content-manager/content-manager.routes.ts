@@ -30,6 +30,14 @@ export const CONTENT_MANAGER_ROUTES: Routes = [
         loadComponent: () => import('./gallery/gallery-manager').then((m) => m.GalleryManager),
         data: {title: 'Content Manager — Gallery'},
       },
+      {
+        path: 'advertisements',
+        loadComponent: () =>
+          import('../shared/advertisements-management/advertisements-management.component').then(
+            (m) => m.AdvertisementsManagementComponent,
+          ),
+        data: {title: 'Content Manager — Advertisements'},
+      },
       // The same chart the public sees, opened in edit mode.
       {
         path: 'tournaments/:id/chart',

@@ -290,7 +290,11 @@ h1 {
 /* Affiliations — detailed cards for the governing bodies ABCIN works with. */
 .affiliations {
   padding: 88px 5vw;
-  background: var(--abcin-panel);
+  // Dim photo behind a heavy light wash, so the dark text and logo cards stay
+  // the focus.
+  background:
+    linear-gradient(color-mix(in srgb, var(--abcin-panel) 88%, transparent), color-mix(in srgb, var(--abcin-panel) 88%, transparent)),
+    url('/images/affiliations-bg.jpg') center / cover;
   color: var(--abcin-bg);
 }
 

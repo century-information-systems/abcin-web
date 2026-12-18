@@ -22,6 +22,8 @@ import {LatestStoriesComponent} from './latest-stories.component';
 import {WinnersShowcaseComponent} from './winners-showcase.component';
 import {WorldRankingsComponent} from './world-rankings.component';
 import {TournamentsGridComponent} from './tournaments-grid.component';
+import {AdBannerCarouselComponent} from '../ads/ad-banner-carousel.component';
+import {SponsorRowComponent} from '../ads/sponsor-row.component';
 
 @Component({
   standalone: true,
@@ -33,6 +35,8 @@ import {TournamentsGridComponent} from './tournaments-grid.component';
     WorldRankingsComponent,
     TournamentsGridComponent,
     WinnersShowcaseComponent,
+    AdBannerCarouselComponent,
+    SponsorRowComponent,
   ],
   template: `
     <section class="hero">
@@ -73,6 +77,9 @@ import {TournamentsGridComponent} from './tournaments-grid.component';
         </div>
       </div>
     </section>
+
+    <!-- Paid banner adverts; renders nothing until one is live. -->
+    <app-ad-banner-carousel />
 
     <app-featured-tournaments [cards]="featuredTournaments()" />
 
@@ -118,6 +125,9 @@ import {TournamentsGridComponent} from './tournaments-grid.component';
         }
       </ul>
     </section>
+
+    <!-- Paid sponsor logos; renders nothing until one is live. -->
+    <app-sponsor-row />
 
     <section class="leadership" aria-labelledby="leadership-title">
       <div class="leadership__inner">

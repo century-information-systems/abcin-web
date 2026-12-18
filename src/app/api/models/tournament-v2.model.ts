@@ -116,9 +116,18 @@ export interface EventEntryV2 {
   rejection_reason: string | null;
   refund_review_required: boolean;
   my_payment_status?: 'pending' | 'failed' | 'completed' | null;
+  created_at?: string;
   event?: TournamentEventV2;
-  player?: {id: number; name: string};
-  partner?: {id: number; name: string};
-  player_club?: string | null;
-  partner_club?: string | null;
+  player?: EntrantV2;
+  partner?: EntrantV2 | null;
+}
+
+/** A player on an entry. The admin entries list adds their code and primary club. */
+export interface EntrantV2 {
+  id: number;
+  name: string;
+  player_code?: string | null;
+  gender?: string | null;
+  category?: string | null;
+  club?: {id: number; name: string; state: string | null} | null;
 }
