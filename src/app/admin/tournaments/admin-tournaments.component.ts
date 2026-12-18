@@ -18,7 +18,6 @@ import {
   TournamentWinnerDraft,
 } from '../../api/models/tournament-v2.model';
 import {NotificationActions} from '../../store/notification/notification.actions';
-import {PortalHeaderComponent} from '../../shared/portal-header/portal-header.component';
 import {DATE_LONG, DATETIME_LONG, formatLongDateRange, formatLongDateTime} from '../../shared/date-formats';
 
 const blankWinner = (): TournamentWinnerDraft => ({
@@ -45,17 +44,13 @@ const todayLocal = (): string => { const d = new Date(); return `${d.getFullYear
 @Component({
   selector: 'app-admin-tournaments',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink, PortalHeaderComponent],
+  imports: [DatePipe, FormsModule, RouterLink],
   template: `
     <section class="workspace">
-      <app-portal-header
-        eyebrow="Administration"
-        title="Tournaments"
-        lede="Create the event, check entries, and publish the draw."
-      >
-        <span heroMeta class="count">{{ tournaments().length }} event{{ tournaments().length === 1 ? '' : 's' }}</span>
-        <button heroActions type="button" class="btn btn--primary" (click)="newTournament()">New tournament</button>
-      </app-portal-header>
+      <header class="heading">
+        <div><h1>Tournaments</h1><p>Create the event, check entries, and publish the draw.</p></div>
+        <button type="button" class="primary" (click)="newTournament()">New tournament</button>
+      </header>
 
       <nav class="steps" aria-label="Tournament workflow">
         <button type="button" [class.current]="step() === 'details'" [attr.aria-current]="step() === 'details' ? 'step' : null" (click)="step.set('details')">Details</button>
@@ -63,21 +58,23 @@ const todayLocal = (): string => { const d = new Date(); return `${d.getFullYear
         <button type="button" [class.current]="step() === 'preview'" [attr.aria-current]="step() === 'preview' ? 'step' : null" [disabled]="detailsErrorCount() > 0 || eventsErrorCount() > 0" (click)="step.set('preview')">Preview and publish</button>
         <button type="button" [class.current]="step() === 'entries'" [attr.aria-current]="step() === 'entries' ? 'step' : null" [disabled]="!selectedTournament()" (click)="step.set('entries')">Entries</button>
         <button type="button" [class.current]="step() === 'draw'" [attr.aria-current]="step() === 'draw' ? 'step' : null" [disabled]="!selectedTournament()" (click)="step.set('draw')">Draw</button>
-        <button type="button" [class.current]="step() === 'results'" [disabled]="!selectedTournament()" (click)="step.set('results')">Results and winners</button>
+        <button type="button" [class.current]="step() === 'results'" [disabled]="!selectedTournament()" (click)="step.set('results')">Results</button>
       </nav>
 
       @if (step() === 'list') {
-        <div class="list">
+        <div class="table-scroll tournament-table-wrap"><table class="data-table tournament-table"><thead><tr><th>Tournament</th><th>Dates</th><th>Venue</th><th>Events</th><th>Status</th><th>Action</th></tr></thead><tbody>
           @for (tournament of tournaments(); track tournament.id) {
-            <article class="tournament">
-              <div><span class="state">{{ tournament.status }}</span><h2>{{ tournament.name }}</h2>
-                <p>{{ tournament.venue }} · {{ formatRange(tournament.start_date, tournament.end_date) }}</p>
-                <small>{{ tournament.events.length }} events</small></div>
-              <div class="actions"><button type="button" (click)="edit(tournament)">Manage</button>
-                <a [routerLink]="['/tournaments', tournament.slug]">Public page</a></div>
-            </article>
-          } @empty { <p class="empty">No tournaments yet. Create a draft to begin.</p> }
-        </div>
+            <tr>
+              <td><strong>{{ tournament.name }}</strong></td>
+              <td>{{ formatRange(tournament.start_date, tournament.end_date) }}</td>
+              <td>{{ tournament.venue }}</td>
+              <td>{{ tournament.events.length }}</td>
+              <td><span class="state">{{ tournament.status }}</span></td>
+              <td><div class="actions"><button type="button" (click)="edit(tournament)">Manage</button>
+                <a [routerLink]="['/tournaments', tournament.slug]">Public page</a></div></td>
+            </tr>
+          } @empty { <tr><td class="table-empty" colspan="6">No tournaments yet. Create a draft to begin.</td></tr> }
+        </tbody></table></div>
       }
 
       @if (step() === 'details') {
@@ -243,13 +240,9 @@ const todayLocal = (): string => { const d = new Date(); return `${d.getFullYear
       }
       @if (step() === 'results') {
         <div class="panel"><h2>{{ selectedTournament()?.name }} results</h2><p class="hint">Choose an event, then record a result for one of its scheduled matches.</p>
-          <label>Event<select [ngModel]="resultEventId()" (ngModelChange)="openResultEvent($event)"><option [ngValue]="null">Choose event</option>@for (event of selectedTournament()?.events; track event.id) { <option [ngValue]="event.id">{{ event.name }}</option> }</select></label>
+          <label class="event-filter">Event<select [ngModel]="resultEventId()" (ngModelChange)="openResultEvent($event)"><option [ngValue]="null">Choose event</option>@for (event of selectedTournament()?.events; track event.id) { <option [ngValue]="event.id">{{ event.name }}</option> }</select></label>
           @if (resultDraw(); as draw) {
-            @for (match of draw.matches; track match.id) {
-              <article class="entry"><div><strong>{{ resultEntryName(draw, match.entry_a_id) }} vs {{ resultEntryName(draw, match.entry_b_id) }}</strong><p>{{ match.side }} · Round {{ match.round }} · Match {{ match.slot }}{{ match.score ? ' · ' + match.score : '' }}</p></div>
-                @if (match.entry_a_id && match.entry_b_id && !match.winner_entry_id) { <button type="button" (click)="resultMatch.set(match)">Enter result</button> }
-              </article>
-            }
+            <div class="result-list">@for (match of draw.matches; track match.id) { <article class="result-row"><div class="result-round">{{ match.side.replaceAll('_', ' ') }}<small>Round {{ match.round }} · Match {{ match.slot }}</small></div><div class="result-opponents"><span [class.match-winner]="match.winner_entry_id === match.entry_a_id && !!match.winner_entry_id">{{ resultEntryName(draw, match.entry_a_id) }} @if (match.winner_entry_id === match.entry_a_id) { <b>Winner</b> }</span><span [class.match-winner]="match.winner_entry_id === match.entry_b_id && !!match.winner_entry_id">{{ resultEntryName(draw, match.entry_b_id) }} @if (match.winner_entry_id === match.entry_b_id) { <b>Winner</b> }</span></div><div class="result-score">{{ match.score || 'Awaiting result' }}</div><div>@if (match.entry_a_id && match.entry_b_id && !match.winner_entry_id) { <button type="button" (click)="openResultMatch(match)">Enter result</button> }</div></article> }</div>
           } @else if (resultEventId()) { <p class="hint">Generate this event's draw before entering match results.</p> }
           @if (resultMatch(); as match) { <div class="review-dialog" role="dialog" aria-modal="true" aria-label="Enter tournament match result"><div class="review-dialog__panel"><h2>Enter match result</h2>
             <label>Winner<select [(ngModel)]="resultWinner"><option [ngValue]="match.entry_a_id">{{ resultEntryName(resultDraw(), match.entry_a_id) }}</option><option [ngValue]="match.entry_b_id">{{ resultEntryName(resultDraw(), match.entry_b_id) }}</option></select></label>
@@ -326,6 +319,8 @@ export class AdminTournamentsComponent implements OnInit {
   protected readonly tournaments = signal<TournamentV2[]>([]);
   protected readonly catalog = signal<Record<string, EventDefinition>>({});
   protected readonly entries = signal<EventEntryV2[]>([]);
+  protected readonly publishedCount = computed(() => this.tournaments().filter(tournament => tournament.status === 'published').length);
+  protected readonly upcomingCount = computed(() => this.tournaments().filter(tournament => tournament.start_date >= new Date().toISOString().slice(0, 10) && tournament.status !== 'draft').length);
   protected readonly selectedTournament = signal<TournamentV2 | null>(null);
   /** The event whose entries the Entries step shows; null shows every event. */
   protected readonly entryEventId = signal<number | null>(null);
@@ -436,6 +431,7 @@ export class AdminTournamentsComponent implements OnInit {
   protected edit(tournament: TournamentV2): void {
     this.selectedTournament.set(tournament);
     this.touched.clear();
+    this.entryEventId.set(null); this.openResultEvent(null);
     this.bannerFile = null; this.rulesFile = null;
     this.draft = {...tournament, description: tournament.description ?? '', organiser: tournament.organiser ?? '', contact_email: tournament.contact_email ?? '', contact_phone: tournament.contact_phone ?? '', address: tournament.address ?? '', state: tournament.state ?? '', events: tournament.events.map(e => ({code: e.code, format: e.format, capacity: e.capacity, fee_kobo: e.fee_kobo}))};
     this.entryEventId.set(null);
@@ -485,6 +481,7 @@ export class AdminTournamentsComponent implements OnInit {
   protected resultEntryName(draw: BracketViewV2 | null, id: number | null): string {
     return draw?.entrants.find(entry => entry.id === id)?.name ?? 'TBD';
   }
+  protected openResultMatch(match: BracketMatchV2): void { this.resultMatch.set(match); this.resultWinner = null; this.resultScore = ''; this.resultOutcome = 'played'; }
   protected saveMatchResult(match: BracketMatchV2): void {
     if (!this.resultWinner || !this.resultScore.trim()) return;
     this.busy.set(true);
