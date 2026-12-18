@@ -220,3 +220,55 @@ footer { gap: 10px; margin-top: 30px; padding-top: 20px; border-top: 1px solid #
     justify-self: start;
   }
 }
+
+// Required-field markers and inline validation messages for the details / events steps.
+.req { color: #b42318; font-weight: 700; }
+.field-error { color: #b42318; font-size: .76rem; font-weight: 500; line-height: 1.35; }
+input.invalid, select.invalid, textarea.invalid { border-color: #d92d20; background: #fffbfa; }
+input.invalid:focus-visible, select.invalid:focus-visible { outline-color: #f4a49b; }
+.step-hint { margin: 18px 0 0; color: #667085; font-size: .8rem; }
+button.primary:disabled { background: #9fc9b0; border-color: #9fc9b0; cursor: not-allowed; opacity: 1; }
+.steps button:disabled { cursor: not-allowed; opacity: .45; }
+.fields label { align-content: start; }
+
+/* ---------- Entries step: event tabs, status counts, entries table ---------- */
+.entry-events { display: flex; gap: 6px; overflow-x: auto; padding: 4px; margin-bottom: 18px; border: 1px solid #e3e8e5; border-radius: 10px; background: #f7faf8; scrollbar-width: thin; }
+.entry-events button { display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 0; padding: 8px 12px; border: 0; border-radius: 7px; background: transparent; color: #4b5b52; font-size: .8rem; font-weight: 650; white-space: nowrap; }
+.entry-events button:hover { background: #fff; color: #11613c; }
+.entry-events button.current { background: #fff; color: #11613c; font-weight: 800; box-shadow: 0 1px 2px rgb(16 24 40 / 8%); }
+.entry-events__count { min-width: 20px; padding: 1px 7px; border-radius: 999px; background: #e3ebe6; color: #3f5247; font-size: .7rem; font-weight: 800; text-align: center; }
+.entry-events button.current .entry-events__count { background: #e5f5eb; color: #11613c; }
+
+.entry-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+.entry-stat { display: grid; gap: 4px; padding: 14px 16px; border: 1px solid #e3e8e5; border-left: 3px solid #98a59e; border-radius: 10px; background: #fff; }
+.entry-stat span { color: #667085; font-size: .74rem; font-weight: 700; }
+.entry-stat strong { color: #16251c; font-size: 1.45rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.entry-stat--pending { border-left-color: #d68a00; }
+.entry-stat--approved { border-left-color: #16a34a; }
+.entry-stat--rejected { border-left-color: #d92d20; }
+
+.entry-table-wrap { overflow-x: auto; border: 1px solid #e3e8e5; border-radius: 10px; }
+.entry-table { width: 100%; min-width: 820px; border-collapse: collapse; font-size: .84rem; }
+.entry-table th { padding: 11px 14px; background: #f7faf8; border-bottom: 1px solid #e3e8e5; color: #4b5b52; font-size: .72rem; font-weight: 800; letter-spacing: .02em; text-align: left; text-transform: uppercase; white-space: nowrap; }
+.entry-table td { padding: 12px 14px; border-bottom: 1px solid #edf0ed; color: #263b2d; vertical-align: top; }
+.entry-table tbody tr:last-child td { border-bottom: 0; }
+.entry-table tbody tr:hover { background: #fbfdfb; }
+.entry-table__num { width: 1%; color: #98a59e; font-variant-numeric: tabular-nums; }
+.entry-table__date { color: #667085; white-space: nowrap; }
+.entry-table__actions { width: 1%; white-space: nowrap; }
+.entry-table__actions .actions { flex-wrap: nowrap; justify-content: flex-end; }
+.entry-table__actions button { min-height: 32px; padding: 6px 12px; font-size: .78rem; }
+.entrant, .entrant-club { display: flex; flex-direction: column; gap: 2px; line-height: 1.35; }
+.entrant strong { font-size: .86rem; white-space: nowrap; }
+.entrant small { white-space: nowrap; }
+.entrant small, .entrant-club small { color: #667085; font-size: .72rem; }
+.entrant--partner { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #e3e8e5; }
+.entry-status { display: inline-block; padding: 3px 9px; border-radius: 999px; background: #eef1ef; color: #475467; font-size: .72rem; font-weight: 800; white-space: nowrap; }
+.entry-status[data-status='pending_review'] { background: #fff4db; color: #8a5a00; }
+.entry-status[data-status='approved'] { background: #e3f5e9; color: #13633a; }
+.entry-status[data-status='rejected'] { background: #fde8e6; color: #b42318; }
+.entry-status[data-status='payment_due'], .entry-status[data-status='awaiting_partner'] { background: #e8eefc; color: #2f4fa3; }
+.entry-reason, .entry-table .refund { display: block; max-width: 28ch; margin-top: 6px; color: #667085; font-size: .72rem; line-height: 1.4; }
+.entry-table .refund { color: #b42318; font-weight: 700; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 720px) { .entry-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -38,6 +38,19 @@
   text-wrap: balance;
 }
 
+.section-heading > a {
+  color: var(--abcin-brand);
+  font-weight: 800;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.section-heading > a:hover {
+  color: #15803d;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
 .tournament-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
