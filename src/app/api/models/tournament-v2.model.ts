@@ -119,4 +119,6 @@ export interface EventEntryV2 {
   event?: TournamentEventV2;
   player?: {id: number; name: string};
   partner?: {id: number; name: string};
+  player_club?: string | null;
+  partner_club?: string | null;
 }
