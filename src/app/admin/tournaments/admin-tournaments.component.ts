@@ -18,7 +18,6 @@ import {
   TournamentWinnerDraft,
 } from '../../api/models/tournament-v2.model';
 import {NotificationActions} from '../../store/notification/notification.actions';
-import {PortalHeaderComponent} from '../../shared/portal-header/portal-header.component';
 import {DATE_LONG, DATETIME_LONG, formatLongDateRange, formatLongDateTime} from '../../shared/date-formats';
 
 const blankWinner = (): TournamentWinnerDraft => ({
@@ -45,7 +44,7 @@ const todayLocal = (): string => { const d = new Date(); return `${d.getFullYear
 @Component({
   selector: 'app-admin-tournaments',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink, PortalHeaderComponent],
+  imports: [DatePipe, FormsModule, RouterLink],
   template: `
     <section class="workspace">
       <header class="heading">
@@ -320,7 +319,6 @@ export class AdminTournamentsComponent implements OnInit {
   protected readonly tournaments = signal<TournamentV2[]>([]);
   protected readonly catalog = signal<Record<string, EventDefinition>>({});
   protected readonly entries = signal<EventEntryV2[]>([]);
-  protected readonly entryEventId = signal<number | null>(null);
   protected readonly publishedCount = computed(() => this.tournaments().filter(tournament => tournament.status === 'published').length);
   protected readonly upcomingCount = computed(() => this.tournaments().filter(tournament => tournament.start_date >= new Date().toISOString().slice(0, 10) && tournament.status !== 'draft').length);
   protected readonly selectedTournament = signal<TournamentV2 | null>(null);
