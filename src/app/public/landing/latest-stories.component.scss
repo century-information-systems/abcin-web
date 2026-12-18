@@ -122,12 +122,66 @@
   padding: 0.5em;
 }
 
+// ---- Single story: a full-width, centered hero card ------------------------
+// Used only when there's exactly one story — see LatestStoriesComponent.
+// Takes the section's full width rather than being squeezed into the lead
+// card's usual ~60% column with an empty gap beside it.
+
+.story-hero {
+  overflow: hidden;
+  border-radius: var(--abcin-radius-md);
+  background: var(--abcin-white);
+  box-shadow: 0 12px 36px rgb(17 24 39 / 8%);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.story-hero:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 22px 48px rgb(17 24 39 / 14%);
+}
+
+.story-hero .story-image {
+  aspect-ratio: 2.6;
+}
+
+.story-hero:hover .story-image img {
+  transform: scale(1.05);
+}
+
+.story-hero .story-copy {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 36px 24px 44px;
+  text-align: center;
+}
+
+.story-hero .story-copy h3 {
+  min-height: 0;
+  font-size: clamp(1.5rem, 2.6vw, 2.1rem);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+@media (max-width: 760px) {
+  .story-hero .story-image {
+    aspect-ratio: 1.6;
+  }
+
+  .story-hero .story-copy {
+    padding: 26px 20px 32px;
+  }
+}
+
 // ---- Lead story -----------------------------------------------------------
 
 .news-grid article:first-child {
   display: flex;
   flex-direction: column;
-  grid-row: span 3;
+  // Set from the template as --feed-rows: how many feed stories are
+  // actually stacked beside the lead — not a fixed 3, so a lead paired
+  // with only one or two feed rows doesn't reserve empty row-tracks
+  // below them. The mobile breakpoint below resets this to `auto`.
+  grid-row: span var(--feed-rows, 3);
 }
 
 // The image takes whatever height the column has left instead of a fixed
