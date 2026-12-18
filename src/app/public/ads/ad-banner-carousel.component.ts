@@ -2,12 +2,13 @@ import {Component, computed, effect, inject, signal} from '@angular/core';
 import {AdImageComponent} from './ad-image.component';
 import {AdService} from './ad.service';
 
-const ADVANCE_MS = 6000;
+const ADVANCE_MS = 3000;
 const SWIPE_PX = 40;
 
 /**
- * The homepage banner: a carousel of up to 5 adverts directly under the
- * landing page hero. Advances every 6 seconds, pauses on hover and focus,
+ * The homepage banner: a carousel of up to 5 adverts on the landing page,
+ * between the featured tournaments and the news. Advances every 3 seconds,
+ * pauses on hover and focus,
  * has dots to jump to a slide and swipes on touch screens. With the visitor's
  * "reduce motion" setting it never advances on its own. Renders nothing
  * when no banner is live.
@@ -17,7 +18,12 @@ const SWIPE_PX = 40;
   standalone: true,
   imports: [AdImageComponent],
   template: `
-    @if (ads().length) {
+    @if (loading()) {
+      <section class="banner" aria-hidden="true">
+        <p class="banner__label">Advertisement</p>
+        <div class="banner__frame ad-skeleton"></div>
+      </section>
+    } @else if (ads().length) {
       <section
         class="banner"
         aria-roledescription="carousel"
@@ -70,7 +76,7 @@ const SWIPE_PX = 40;
 
     .banner {
       max-width: 1200px;
-      margin: 28px auto 8px;
+      margin: 0 auto;
       padding: 0 20px;
     }
 
@@ -146,7 +152,9 @@ const SWIPE_PX = 40;
   `,
 })
 export class AdBannerCarouselComponent {
-  protected readonly ads = inject(AdService).list('homepage_banner');
+  private readonly adService = inject(AdService);
+  protected readonly ads = this.adService.list('homepage_banner');
+  protected readonly loading = this.adService.loading;
 
   protected readonly hovering = signal(false);
   protected readonly focused = signal(false);

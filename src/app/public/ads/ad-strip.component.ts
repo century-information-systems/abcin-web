@@ -16,7 +16,12 @@ import {AdService, pickWeighted} from './ad.service';
   standalone: true,
   imports: [AdImageComponent],
   template: `
-    @if (ad(); as current) {
+    @if (loading()) {
+      <section class="strip" aria-hidden="true">
+        <p class="strip__label">Advertisement</p>
+        <div class="strip__frame ad-skeleton"></div>
+      </section>
+    } @else if (ad(); as current) {
       <section class="strip" aria-label="Advertisement">
         <p class="strip__label">Advertisement</p>
         <div class="strip__frame">
@@ -62,7 +67,9 @@ import {AdService, pickWeighted} from './ad.service';
   `,
 })
 export class AdStripComponent {
-  private readonly ads = inject(AdService).list('footer_strip');
+  private readonly adService = inject(AdService);
+  private readonly ads = this.adService.list('footer_strip');
+  protected readonly loading = this.adService.loading;
   private readonly navigated = toSignal(
     inject(Router).events.pipe(filter((event) => event instanceof NavigationEnd)),
     {initialValue: null},

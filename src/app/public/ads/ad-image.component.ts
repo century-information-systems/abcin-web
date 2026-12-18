@@ -1,5 +1,5 @@
 import {NgTemplateOutlet} from '@angular/common';
-import {Component, input} from '@angular/core';
+import {Component, input, linkedSignal} from '@angular/core';
 import {PublicAdvertisement} from '../../api/models/advertisement.model';
 
 /**
@@ -13,6 +13,7 @@ import {PublicAdvertisement} from '../../api/models/advertisement.model';
   selector: 'app-ad-image',
   standalone: true,
   imports: [NgTemplateOutlet],
+  host: {'[class.ad-skeleton]': '!loaded()'},
   template: `
     @if (ad().link_url) {
       <a class="ad-link" [href]="ad().link_url" target="_blank" rel="sponsored noopener noreferrer">
@@ -33,6 +34,9 @@ import {PublicAdvertisement} from '../../api/models/advertisement.model';
           [attr.loading]="eager() ? 'eager' : 'lazy'"
           decoding="async"
           [style.object-fit]="fit()"
+          [class.is-loaded]="loaded()"
+          (load)="loaded.set(true)"
+          (error)="loaded.set(true)"
         />
       </picture>
     </ng-template>
@@ -65,6 +69,12 @@ import {PublicAdvertisement} from '../../api/models/advertisement.model';
       display: block;
       width: 100%;
       height: 100%;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    img.is-loaded {
+      opacity: 1;
     }
   `,
 })
@@ -74,4 +84,7 @@ export class AdImageComponent {
   readonly eager = input(false);
   /** `cover` fills the slot; `contain` keeps a logo whole. */
   readonly fit = input<'cover' | 'contain'>('cover');
+
+  /** Resets whenever a different advert is shown, so its image shimmers until it arrives. */
+  protected readonly loaded = linkedSignal({source: () => this.ad().id, computation: () => false});
 }

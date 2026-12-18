@@ -145,6 +145,34 @@
   max-width: 760px;
 }
 
+.photo-form__col {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  min-width: 0;
+}
+
+// Wide screens: images on the left, details on the right, so the form uses
+// the page width instead of leaving a blank band beside it.
+@media (min-width: 1200px) {
+  .photo-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 1.1rem 2.5rem;
+    max-width: 1400px;
+  }
+
+  .photo-form__col--media {
+    padding-right: 2.5rem;
+    border-right: 1px solid #eef0f3;
+    margin-right: -1.25rem;
+  }
+
+  .photo-form .form-actions {
+    grid-column: 1 / -1;
+  }
+}
+
 .photo-form__row {
   display: flex;
   gap: 1rem;
@@ -596,12 +624,15 @@
   width: 100%;
   max-width: 560px;
   overflow: hidden;
-  border: 1px dashed #cbd5e1;
+  border: 2px dashed #cbd5e1;
   border-radius: var(--abcin-radius-sm);
   background: #f8fafc;
   display: flex;
   align-items: center;
   justify-content: center;
+  cursor: pointer;
+  container-type: size;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 
   img {
     position: absolute;
@@ -611,14 +642,115 @@
     object-fit: cover;
   }
 
+  &:hover,
+  &.is-dragover {
+    border-color: var(--abcin-brand);
+    background: #f0fdf4;
+  }
+
+  &.has-image {
+    border-style: solid;
+    border-color: #e2e8f0;
+  }
+
+  &.is-dragover {
+    box-shadow: 0 0 0 4px rgb(22 163 74 / 18%);
+  }
+
   &--mobile {
     max-width: 320px;
   }
 }
 
+// Keyboard users still reach the input: it is only visually hidden, and the
+// frame and button outline when it has focus.
+.visually-hidden-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.slot:has(.visually-hidden-file:focus-visible) {
+  .slot__frame,
+  .upload-button {
+    outline: 2px solid var(--abcin-brand);
+    outline-offset: 2px;
+  }
+}
+
 .slot__empty {
-  font-size: 0.8rem;
-  color: #94a3b8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.75rem;
+  text-align: center;
+  font-size: 0.82rem;
+  color: #64748b;
+
+  strong {
+    color: var(--abcin-brand);
+  }
+
+  small {
+    font-size: 0.72rem;
+    color: #94a3b8;
+  }
+}
+
+.slot__icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: #dcfce7;
+  color: var(--abcin-brand);
+}
+
+// Strip-shaped frames are too short for the stacked prompt: keep one line.
+@container (max-height: 130px) {
+  .slot__empty {
+    flex-direction: row;
+    padding: 0 0.75rem;
+
+    small {
+      display: none;
+    }
+  }
+
+  .slot__icon {
+    width: 1.75rem;
+    height: 1.75rem;
+
+    svg {
+      width: 16px;
+      height: 16px;
+    }
+  }
+}
+
+// On an existing image the replace prompt fades in on hover or drag.
+.slot__replace {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  background: rgb(15 23 42 / 55%);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.slot__frame:hover .slot__replace,
+.slot__frame.is-dragover .slot__replace {
+  opacity: 1;
 }
 
 .slot__tag {
@@ -637,8 +769,38 @@
 
 .slot__controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
+}
+
+.upload-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--abcin-brand);
+  border-radius: var(--abcin-radius-sm);
+  background: #fff;
+  color: var(--abcin-brand);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    background: var(--abcin-brand);
+    color: #fff;
+  }
+}
+
+.slot__filename {
+  max-width: 260px;
+  overflow: hidden;
+  font-size: 0.8rem;
+  color: #475569;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .check {
