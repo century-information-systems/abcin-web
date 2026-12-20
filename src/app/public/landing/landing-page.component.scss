@@ -434,6 +434,11 @@ h1 {
   color: var(--abcin-bg);
 }
 
+// The sponsor row is white like this band, so its own padding is gap enough.
+.leadership--after-sponsors {
+  padding-top: 24px;
+}
+
 .leadership__inner {
   max-width: 1180px;
   margin: 0 auto;
@@ -938,4 +943,19 @@ h1 {
   .affiliations {
     padding: 64px 6vw;
   }
+}
+
+// Holds the advert carousel between the tournaments and the news. Empty (and
+// unpadded) when no banner is live.
+.ad-band {
+  background: var(--abcin-panel-tint);
+}
+
+.ad-band--live {
+  padding-top: 36px;
+}
+
+// Sponsor logos follow directly: keep the affiliations' bottom edge tighter.
+.affiliations--before-sponsors {
+  padding-bottom: 56px;
 }

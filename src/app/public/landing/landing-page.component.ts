@@ -24,6 +24,7 @@ import {WorldRankingsComponent} from './world-rankings.component';
 import {TournamentsGridComponent} from './tournaments-grid.component';
 import {AdBannerCarouselComponent} from '../ads/ad-banner-carousel.component';
 import {SponsorRowComponent} from '../ads/sponsor-row.component';
+import {AdService} from '../ads/ad.service';
 
 @Component({
   standalone: true,
@@ -78,12 +79,16 @@ import {SponsorRowComponent} from '../ads/sponsor-row.component';
       </div>
     </section>
 
-    <!-- Paid banner adverts; renders nothing until one is live. -->
-    <app-ad-banner-carousel />
-
     <app-featured-tournaments [cards]="featuredTournaments()" />
 
-    <app-latest-stories id="news" [stories]="stories()" />
+    <!-- Paid banner adverts, between the tournaments and the news; renders
+         nothing until one is live. The band shares the news section's tint so
+         the two read as one block. -->
+    <div class="ad-band" [class.ad-band--live]="hasBanner()">
+      <app-ad-banner-carousel />
+    </div>
+
+    <app-latest-stories id="news" [stories]="stories()" [afterBanner]="hasBanner()" />
 
     <app-world-rankings id="rankings" [cards]="rankingCards()" />
 
@@ -92,7 +97,7 @@ import {SponsorRowComponent} from '../ads/sponsor-row.component';
 
     <app-tournaments-grid id="tournaments" [tournaments]="tournaments()" />
 
-    <section class="affiliations" aria-labelledby="affiliations-title">
+    <section class="affiliations" [class.affiliations--before-sponsors]="hasSponsors()" aria-labelledby="affiliations-title">
       <div class="affiliations__head">
         <p class="affiliations__eyebrow">Partners in the game</p>
         <h2 id="affiliations-title">Our Affiliations</h2>
@@ -129,7 +134,7 @@ import {SponsorRowComponent} from '../ads/sponsor-row.component';
     <!-- Paid sponsor logos; renders nothing until one is live. -->
     <app-sponsor-row />
 
-    <section class="leadership" aria-labelledby="leadership-title">
+    <section class="leadership" [class.leadership--after-sponsors]="hasSponsors()" aria-labelledby="leadership-title">
       <div class="leadership__inner">
         <header class="leadership__head">
           <div class="leadership__intro">
@@ -222,6 +227,13 @@ import {SponsorRowComponent} from '../ads/sponsor-row.component';
 })
 export class LandingPageComponent implements OnInit, OnDestroy {
   private readonly newsEndpoint = inject(NewsEndpoint);
+  private readonly adService = inject(AdService);
+  private readonly homepageBanners = this.adService.list('homepage_banner');
+  private readonly sponsorLogos = this.adService.list('sponsor_logo');
+  /** A banner (or its loading skeleton) sits right above the news, so the news band closes up the gap. */
+  protected readonly hasBanner = computed(() => this.adService.loading() || this.homepageBanners().length > 0);
+  /** The sponsor row (or its skeleton) sits right above the leadership band, which then closes up the gap. */
+  protected readonly hasSponsors = computed(() => this.adService.loading() || this.sponsorLogos().length > 0);
   private readonly rankingEndpoint = inject(RankingEndpoint);
   private readonly tournamentEndpoint = inject(TournamentV2Endpoint);
   private readonly galleryEndpoint = inject(GalleryEndpoint);
@@ -315,7 +327,7 @@ export class LandingPageComponent implements OnInit, OnDestroy {
 
     this.slideTimer = setInterval(() => {
       this.currentSlide.update((index) => (index + 1) % this.heroSlides.length);
-    }, 6000);
+    }, 3000);
   }
 
   protected readonly leadershipGroups = computed(() => {

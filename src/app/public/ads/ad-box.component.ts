@@ -13,7 +13,12 @@ import {AdService, pickWeighted} from './ad.service';
   standalone: true,
   imports: [AdImageComponent],
   template: `
-    @if (ad(); as current) {
+    @if (loading()) {
+      <div class="box" aria-hidden="true">
+        <p class="box__label">Advertisement</p>
+        <div class="box__frame ad-skeleton"></div>
+      </div>
+    } @else if (ad(); as current) {
       <div class="box" role="group" aria-label="Advertisement">
         <p class="box__label">Advertisement</p>
         <div class="box__frame">
@@ -53,7 +58,9 @@ import {AdService, pickWeighted} from './ad.service';
   `,
 })
 export class AdBoxComponent {
-  private readonly ads = inject(AdService).list('sidebar');
+  private readonly adService = inject(AdService);
+  private readonly ads = this.adService.list('sidebar');
+  protected readonly loading = this.adService.loading;
 
   /** Re-picked only if the live list itself changes, so the box stays put while the visitor reads. */
   protected readonly ad = computed(() => pickWeighted(this.ads()));

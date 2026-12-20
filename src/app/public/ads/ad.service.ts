@@ -19,12 +19,19 @@ const EMPTY: PublicAdvertisements = {
 export class AdService {
   private readonly endpoint = inject(AdvertisementEndpoint);
   private readonly data = signal<PublicAdvertisements>(EMPTY);
+  private readonly pending = signal(true);
+
+  /** True until the advert list has arrived (or failed): slots show a skeleton meanwhile. */
+  readonly loading = this.pending.asReadonly();
 
   constructor() {
     this.endpoint
       .listPublic()
       .pipe(catchError(() => of(EMPTY)))
-      .subscribe((grouped) => this.data.set(grouped));
+      .subscribe((grouped) => {
+        this.data.set(grouped);
+        this.pending.set(false);
+      });
   }
 
   /** The live adverts for one placement, highest priority first. Adverts without an image are dropped. */
